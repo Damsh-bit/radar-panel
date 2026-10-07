@@ -205,14 +205,15 @@ function programarPlanilla(ms = 6000) {
 }
 
 // Mientras corre una búsqueda o auditoría se espera a que termine, para no mandar la misma fila diez veces.
-function sincronizarPlanilla() {
+function sincronizarPlanilla(forzar = false) {
   if (!CONF?.claves.planilla) return Promise.resolve();
   if (planillaEnCurso || TAREA) { programarPlanilla(); return planillaEnCurso || Promise.resolve(); }
-  planillaEnCurso = enviarPlanilla().finally(() => { planillaEnCurso = null; });
+  planillaEnCurso = enviarPlanilla(forzar === true).finally(() => { planillaEnCurso = null; });
   return planillaEnCurso;
 }
 
-async function enviarPlanilla() {
+// forzar: llama a la planilla aunque no haya cambios, para probar la conexión.
+async function enviarPlanilla(forzar) {
   const cambios = [];
   for (const l of leads()) {
     if (l.analisis) await linkDemo(l);
@@ -224,7 +225,7 @@ async function enviarPlanilla() {
   const hasta = E.eventos[0]?.fecha || PLANILLA.eventos;
   const eventos = E.eventos.filter((x) => x.fecha > PLANILLA.eventos).reverse()
     .map((x) => ({ fecha: fechaHora(x.fecha), quien: x.quien || '', texto: x.texto, registro: `${x.fecha} ${x.texto}`.slice(0, 120) }));
-  if (!cambios.length && !borrar.length && !eventos.length) return;
+  if (!forzar && !cambios.length && !borrar.length && !eventos.length) return;
   try {
     for (let i = 0; i === 0 || i < cambios.length; i += 150) {
       const tanda = cambios.slice(i, i + 150);
@@ -911,7 +912,7 @@ function vistaConfig() {
   <section class="bloque"><h2>Reporte en Google Sheets</h2>
     ${CONF?.claves.planilla ? `<p>Cada cambio del panel se manda solo a la planilla: una fila por negocio en la hoja Leads, el historial en Actividad y los totales en Resumen.</p>
       <p class="tenue">${esc(estadoPlanilla())}</p>
-      <div class="fila"><button class="boton" id="btn-planilla">Mandar todo de nuevo</button>${PLANILLA.url ? `<a class="boton" href="${esc(PLANILLA.url)}" target="_blank" rel="noopener">Abrir planilla</a>` : ''}</div>`
+      <div class="fila"><button class="boton" id="btn-planilla">Probar y mandar todo</button>${PLANILLA.url ? `<a class="boton" href="${esc(PLANILLA.url)}" target="_blank" rel="noopener">Abrir planilla</a>` : ''}</div>`
     : '<p>Todavía no está conectada. En la planilla: Extensiones, Apps Script, pegar el archivo <code>planilla/Codigo.gs</code> del repositorio, implementarlo como aplicación web con acceso "Cualquier usuario" y cargar la URL en Vercel como <code>PLANILLA_URL</code>.</p>'}
   </section>
   <section class="bloque"><h2>Datos</h2>
@@ -962,8 +963,8 @@ function montarConfig() {
     await planillaEnCurso;
     PLANILLA.huellas = {};
     PLANILLA.eventos = '';
-    await sincronizarPlanilla();
-    aviso(PLANILLA.error || 'Planilla actualizada.');
+    await sincronizarPlanilla(true);
+    aviso(PLANILLA.error || (leads().length ? 'Planilla actualizada.' : 'Planilla conectada. Todavía no hay negocios para mandar.'));
     mostrar();
   };
 }
