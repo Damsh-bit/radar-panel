@@ -46,7 +46,11 @@ const estadoInicial = () => ({
 });
 let E = estadoInicial();
 let CONF = null;
-function guardar() { clearTimeout(guardar.t); guardar.t = setTimeout(() => idb.escribir('estado', E).catch(() => aviso('No se pudo guardar en este navegador.')), 250); }
+function guardar() {
+  clearTimeout(guardar.t);
+  guardar.t = setTimeout(() => idb.escribir('estado', E).catch(() => aviso('No se pudo guardar en este navegador.')), 250);
+  programarPlanilla();
+}
 
 /* ---------- API ---------- */
 async function api(ruta, cuerpo) {
@@ -148,6 +152,97 @@ async function linkDemo(lead) {
   return url;
 }
 
+/* ---------- reporte en Google Sheets ---------- */
+// Cada cambio se manda solo a la planilla (api/planilla.js → planilla/Codigo.gs). Por navegador se guarda una huella
+// de lo que ya se mandó de cada negocio, así solo viajan los cambios.
+let PLANILLA = { huellas: {}, eventos: '', ultimo: null, error: null, url: null };
+let planillaEnCurso = null;
+const ESTADO_WEB = { ok: 'Tiene web', sin_web: 'Sin web', red_social: 'Solo redes', caida: 'Caída' };
+const fechaHora = (iso) => { if (!iso) return ''; const d = new Date(iso); return `${fechaLocal(d)} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+const huella = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
+const actualizadoLead = (l) => [l.creado, l.auditoria?.auditado, l.analisis?.creado, l.pipeline.actualizado].filter(Boolean).sort().pop() || '';
+
+function filaPlanilla(l) {
+  const a = l.auditoria || {};
+  const an = l.analisis;
+  const p = l.pipeline;
+  const [wa] = numeroWhatsapp(l.telefono, l.telefono_intl, a.whatsapp_web);
+  const demo = an ? p.demo?.url || '' : '';
+  const notas = (p.notas || []).slice().reverse();
+  return {
+    Negocio: l.nombre,
+    Etapa: NOMBRE_ETAPA[p.etapa],
+    Prioridad: a.prioridad ?? '',
+    Nicho: nombreNicho(l.nicho),
+    Zona: nombreZona(l.zona),
+    Localidad: (l.localidad || '').split(',')[0],
+    Teléfono: l.telefono || l.telefono_intl || '',
+    WhatsApp: wa ? `https://wa.me/${wa}` : '',
+    Email: a.email_web || l.email || '',
+    Web: l.web || '',
+    'Estado web': l.auditoria ? ESTADO_WEB[a.estado_web] || a.estado_web : 'Sin auditar',
+    Problemas: (a.motivos || []).join('; '),
+    Rating: l.rating ?? '',
+    Reseñas: l.resenas ?? '',
+    'Google Maps': l.maps_url || '',
+    Dirección: l.direccion || '',
+    Responsable: p.responsable || '',
+    Intentos: p.intentos || 0,
+    'Próximo seguimiento': p.proximo || '',
+    Notas: notas.map((n) => `${fechaHora(n.fecha)} ${n.quien ? `${n.quien}: ` : ''}${n.texto}`).join(' | '),
+    Demo: demo,
+    'Mensaje WhatsApp': an ? (an.mensaje_whatsapp || '').replaceAll('{DEMO_URL}', demo) : '',
+    Creado: fechaHora(l.creado),
+    Actualizado: actualizadoLead(l),
+    ID: l.id,
+  };
+}
+
+function programarPlanilla(ms = 6000) {
+  if (!CONF?.claves.planilla) return;
+  clearTimeout(programarPlanilla.t);
+  programarPlanilla.t = setTimeout(sincronizarPlanilla, ms);
+}
+
+// Mientras corre una búsqueda o auditoría se espera a que termine, para no mandar la misma fila diez veces.
+function sincronizarPlanilla() {
+  if (!CONF?.claves.planilla) return Promise.resolve();
+  if (planillaEnCurso || TAREA) { programarPlanilla(); return planillaEnCurso || Promise.resolve(); }
+  planillaEnCurso = enviarPlanilla().finally(() => { planillaEnCurso = null; });
+  return planillaEnCurso;
+}
+
+async function enviarPlanilla() {
+  const cambios = [];
+  for (const l of leads()) {
+    if (l.analisis) await linkDemo(l);
+    const fila = filaPlanilla(l);
+    const h = huella(JSON.stringify(fila));
+    if (PLANILLA.huellas[l.id] !== h) cambios.push([fila, h]);
+  }
+  const borrar = Object.keys(PLANILLA.huellas).filter((id) => !E.leads[id]);
+  const hasta = E.eventos[0]?.fecha || PLANILLA.eventos;
+  const eventos = E.eventos.filter((x) => x.fecha > PLANILLA.eventos).reverse()
+    .map((x) => ({ fecha: fechaHora(x.fecha), quien: x.quien || '', texto: x.texto, registro: `${x.fecha} ${x.texto}`.slice(0, 120) }));
+  if (!cambios.length && !borrar.length && !eventos.length) return;
+  try {
+    for (let i = 0; i === 0 || i < cambios.length; i += 150) {
+      const tanda = cambios.slice(i, i + 150);
+      const r = await api('planilla', i === 0 ? { leads: tanda.map(([f]) => f), borrar, eventos } : { leads: tanda.map(([f]) => f) });
+      for (const [f, h] of tanda) PLANILLA.huellas[f.ID] = h;
+      if (i === 0) { for (const id of borrar) delete PLANILLA.huellas[id]; PLANILLA.eventos = hasta; }
+      PLANILLA.url = r.url || PLANILLA.url;
+    }
+    PLANILLA.ultimo = ahora();
+    PLANILLA.error = null;
+  } catch (e) {
+    PLANILLA.error = e.message;
+  }
+  await idb.escribir('planilla', PLANILLA).catch(() => {});
+}
+const estadoPlanilla = () => (PLANILLA.error ? `Último envío con error: ${PLANILLA.error}`
+  : PLANILLA.ultimo ? `Último envío: ${new Date(PLANILLA.ultimo).toLocaleString('es-AR')}.` : 'Todavía no se mandó nada.');
+
 /* ---------- tareas largas en tandas ---------- */
 let TAREA = null;
 async function enTandas(items, tamano, paralelas, trabajo, alAvanzar) {
@@ -184,10 +279,10 @@ const bloqueProgreso = (id) => `<div class="progreso" id="${id}-prog" hidden><di
 
 /* ---------- Guía ---------- */
 const PASOS = [
-  { t: 'Buscar', que: 'Busca en Google Maps negocios de los cuatro nichos, localidad por localidad (CABA, GBA, Neuquén y, para energía, Mendoza y San Juan). Trae nombre, teléfono, web, reseñas y dirección.', donde: 'Buscar. Arrancá en modo muestra para medir sin gastar de más.', costo: 'Google Places cobra por búsqueda. El modo muestra hace unas 200.', quien: 'El sistema.' },
+  { t: 'Buscar', que: 'Busca en Google Maps negocios de los cuatro nichos, localidad por localidad (CABA, GBA, Neuquén y, para energía, Mendoza y San Juan). Trae nombre, teléfono, web, reseñas y dirección.', donde: 'Buscar. Arrancá en modo muestra para medir sin gastar de más.', costo: 'Google da 1.000 búsquedas gratis por mes (cada página de resultados cuenta como una). El modo muestra usa unas 200.', quien: 'El sistema.' },
   { t: 'Auditar', que: 'Entra a cada web y revisa si tiene HTTPS, si se adapta al celular, si parece abandonada, si tiene WhatsApp o formulario y qué tan rápido carga. Detecta también si no tienen web o si su "web" es un Instagram.', donde: 'Auditar. Con PageSpeed además mide la velocidad real y saca una captura del celular.', costo: 'Gratis.', quien: 'El sistema.' },
   { t: 'Priorizar', que: 'Cruza qué tan mala es la web con cuántas reseñas tiene el negocio. Un negocio con 200 reseñas y la web rota va primero: tiene clientes y le estamos dejando plata sobre la mesa.', donde: 'Brecha muestra qué nicho y qué zona tienen más oportunidad.', costo: 'Gratis.', quien: 'El sistema.' },
-  { t: 'Analizar', que: 'Claude lee la auditoría y escribe el mensaje de WhatsApp (y el email si hay), elige los problemas a mencionar y redacta los textos de la demo con lo que el negocio realmente ofrece.', donde: 'Analizar. De noche en modo batch, a mitad de precio.', costo: 'Alrededor de medio centavo de dólar por negocio en batch.', quien: 'El sistema.' },
+  { t: 'Analizar', que: 'Claude lee la auditoría y escribe el mensaje de WhatsApp (y el email si hay), elige los problemas a mencionar y redacta los textos de la demo con lo que el negocio realmente ofrece.', donde: 'Analizar. De noche en modo batch, a mitad de precio.', costo: 'Gratis con plantillas (sin clave de Anthropic). Con Claude, alrededor de medio centavo de dólar por negocio en batch.', quien: 'El sistema.' },
   { t: 'Demo', que: 'Cada negocio analizado tiene su propia web de muestra, con su nombre, su teléfono, sus reseñas y un diseño según el rubro. Es el gancho: en vez de "¿querés una web?", "mirá la tuya".', donde: 'En el Lote del día y en cada contacto, botón Ver demo.', costo: 'Gratis: viaja dentro del link.', quien: 'El sistema. Nosotros la revisamos antes de mandar.' },
   { t: 'Contactar', que: 'El Lote del día junta los seguimientos pendientes y los nuevos mejor priorizados, con el mensaje listo. Un clic abre WhatsApp con el texto cargado.', donde: 'Lote del día. Después de mandar, se marca como contactado.', costo: 'Tiempo: unos 45 minutos para 25 mensajes.', quien: 'Nosotros, a mano, uno por uno.' },
   { t: 'Seguir y cerrar', que: 'El panel agenda los seguimientos a los 3 y 7 días y corta al tercer intento. Cuando alguien responde, pasa a conversación: llamada de 15 minutos, propuesta y seña.', donde: 'Contactos: etapas, notas y responsable de cada negocio.', costo: 'Tiempo.', quien: 'Nosotros.' },
@@ -265,8 +360,10 @@ function vistaInicio() {
   if (porAnalizar) acciones.push(`<b>${porAnalizar}</b> negocios prioritarios sin analizar. Andá a <a href="#analizar">Analizar</a>.`);
   if (CONF && !CONF.claves.google) acciones.push('Falta cargar la clave de Google en Vercel para poder buscar. Mirá <a href="#config">Configuración</a>.');
   if (CONF && !CONF.claves.anthropic) acciones.push('Sin clave de Anthropic los mensajes salen de plantillas. Mirá <a href="#config">Configuración</a>.');
+  if (CONF && !CONF.claves.planilla) acciones.push('Falta conectar la planilla de Google para el reporte. Mirá <a href="#config">Configuración</a>.');
+  if (CONF?.claves.planilla && PLANILLA.error) acciones.push(`La planilla no se pudo actualizar: ${esc(PLANILLA.error)}`);
 
-  const claves = CONF ? [['Google Places (buscar)', CONF.claves.google], ['PageSpeed (velocidad y captura)', CONF.claves.pagespeed], ['Anthropic (análisis con Claude)', CONF.claves.anthropic]]
+  const claves = CONF ? [['Google Places (buscar)', CONF.claves.google], ['PageSpeed (velocidad y captura)', CONF.claves.pagespeed], ['Anthropic (análisis con Claude)', CONF.claves.anthropic], ['Google Sheets (reporte)', CONF.claves.planilla]]
     .map(([t, ok]) => `<div class="estado-clave"><span class="punto ${ok ? 'ok' : ''}"></span>${t}: ${ok ? 'cargada' : 'falta'}</div>`).join('') : '<p class="tenue">Cargando…</p>';
 
   return `
@@ -290,6 +387,11 @@ function vistaInicio() {
 }
 
 /* ---------- Buscar ---------- */
+// Google Places (Text Search con teléfono, web y reseñas) da 1.000 llamadas gratis por mes. El conteo es de este navegador.
+const CUPO_PLACES = 1000;
+const claveUsoPlaces = () => `radar-places-${hoy().slice(0, 7)}`;
+const usoPlaces = () => Number(localStorage.getItem(claveUsoPlaces()) || 0);
+const sumarUsoPlaces = (n) => localStorage.setItem(claveUsoPlaces(), String(usoPlaces() + n));
 function armarConsultas(nicho, zona, muestra) {
   const lista = [];
   for (const [kn, n] of Object.entries(CONF.nichos)) {
@@ -315,7 +417,7 @@ function vistaBuscar() {
       <label>Nicho<select name="nicho">${opcionesNicho()}</select></label>
       <label>Zona<select name="zona">${opcionesZona()}</select></label>
       <label>Modo<select name="modo"><option value="muestra">Muestra (barato)</option><option value="completo">Completo</option></select></label>
-      <label>Páginas por búsqueda<select name="paginas"><option>1</option><option>2</option><option selected>3</option></select></label>
+      <label>Páginas por búsqueda<select name="paginas"><option>1</option><option>2</option><option>3</option></select></label>
       <button class="boton primario" type="submit" id="btn-buscar">Buscar</button>
       <button class="boton" type="button" id="btn-cancelar" hidden>Detener</button>
     </form>
@@ -341,7 +443,7 @@ function montarBuscar() {
     form.paginas.disabled = muestra;
     const c = armarConsultas(f.get('nicho'), f.get('zona'), muestra);
     const llamadas = c.length * (muestra ? 1 : Number(f.get('paginas')));
-    $('#resumen-busqueda').textContent = `${num(c.length)} búsquedas, hasta ${num(llamadas)} llamadas a Google Places.`;
+    $('#resumen-busqueda').textContent = `${num(c.length)} búsquedas, hasta ${num(llamadas)} llamadas a Google Places. Este mes van ${num(usoPlaces())} de las ${num(CUPO_PLACES)} gratis (contadas en este navegador).`;
     return c;
   };
   form.addEventListener('change', resumen);
@@ -352,11 +454,14 @@ function montarBuscar() {
     if (!CONF.claves.google) return aviso('Falta la clave de Google en Vercel. Mirá Configuración.');
     const consultas = resumen();
     const paginas = form.modo.value === 'muestra' ? 1 : Number(form.paginas.value);
+    const restan = CUPO_PLACES - usoPlaces();
+    if (consultas.length * paginas > restan && !confirm(`Esta búsqueda puede usar hasta ${num(consultas.length * paginas)} llamadas y te quedan ${num(Math.max(restan, 0))} gratis este mes. Lo que pase del cupo lo cobra Google (o lo corta, si pusiste el límite diario). ¿Seguir?`)) return;
     $('#btn-buscar').disabled = true; $('#btn-cancelar').hidden = false; $('#bus-prog').hidden = false;
     let nuevos = 0;
     const cancelada = await enTandas(consultas, 3, 1, async (tanda) => {
       try {
         const r = await api('buscar', { consultas: tanda, paginas });
+        sumarUsoPlaces(r.llamadas || 0);
         nuevos += agregarLeads(r.leads);
         r.errores.forEach((x) => log('bus', x));
       } catch (err) { log('bus', err.message); }
@@ -799,8 +904,15 @@ function vistaConfig() {
   </section>
   <section class="bloque"><h2>Claves en Vercel</h2>
     ${CONF ? clave('GOOGLE_MAPS_API_KEY', CONF.claves.google) + clave('ANTHROPIC_API_KEY', CONF.claves.anthropic) + clave('PAGESPEED_API_KEY (opcional, usa la de Google si falta)', CONF.claves.pagespeed) : ''}
+    ${CONF ? clave('PLANILLA_URL (reporte en Google Sheets)', CONF.claves.planilla) : ''}
     <p style="margin-top:1rem">Se cargan en Vercel, no acá: proyecto <b>radar-panel</b>, Settings, Environment Variables. Después de agregarlas hay que hacer Redeploy del último deployment para que tomen efecto. Opcionales: <code>CLAUDE_MODEL</code> (por defecto claude-sonnet-5), <code>CLAUDE_MODEL_ECONOMICO</code> (por ejemplo claude-haiku-4-5-20251001), <code>PRIORIDAD_MODELO_PRINCIPAL</code> y <code>NICHOS_MODELO_PRINCIPAL</code>.</p>
-    <p>En Google Cloud: habilitar Places API (New) y PageSpeed Insights API, crear una API key restringida a esas dos y poner una alerta de presupuesto.</p>
+    <p>En Google Cloud: habilitar Places API (New) y PageSpeed Insights API, crear una API key restringida a esas dos y, para no pagar nunca, limitar Text Search a 30 llamadas por día (Places API (New), Cuotas, SearchTextRequest por día): así no se pasa de las 1.000 gratis del mes.</p>
+  </section>
+  <section class="bloque"><h2>Reporte en Google Sheets</h2>
+    ${CONF?.claves.planilla ? `<p>Cada cambio del panel se manda solo a la planilla: una fila por negocio en la hoja Leads, el historial en Actividad y los totales en Resumen.</p>
+      <p class="tenue">${esc(estadoPlanilla())}</p>
+      <div class="fila"><button class="boton" id="btn-planilla">Mandar todo de nuevo</button>${PLANILLA.url ? `<a class="boton" href="${esc(PLANILLA.url)}" target="_blank" rel="noopener">Abrir planilla</a>` : ''}</div>`
+    : '<p>Todavía no está conectada. En la planilla: Extensiones, Apps Script, pegar el archivo <code>planilla/Codigo.gs</code> del repositorio, implementarlo como aplicación web con acceso "Cualquier usuario" y cargar la URL en Vercel como <code>PLANILLA_URL</code>.</p>'}
   </section>
   <section class="bloque"><h2>Datos</h2>
     <p>Los datos se guardan en este navegador. Para compartir la lista con tu socio, exportala y que él la importe: se combinan sin pisarse (gana el cambio más reciente de cada negocio).</p>
@@ -837,11 +949,23 @@ function montarConfig() {
     } catch { aviso('El archivo no es válido.'); }
   };
   $('#btn-borrar').onclick = () => {
-    if (!confirm('¿Borrar todos los datos de este navegador? Exportá antes si los querés conservar.')) return;
+    if (!confirm('¿Borrar todos los datos de este navegador? Exportá antes si los querés conservar. La planilla de Google no se toca.')) return;
+    PLANILLA.huellas = {};
     const ajustes = E.ajustes;
     E = estadoInicial(); E.ajustes = ajustes; guardar(); mostrar();
   };
   $('#btn-salir').onclick = salir;
+  const botonPlanilla = $('#btn-planilla');
+  if (botonPlanilla) botonPlanilla.onclick = async () => {
+    if (TAREA) return aviso('Hay una tarea corriendo: la planilla se actualiza cuando termine.');
+    botonPlanilla.disabled = true;
+    await planillaEnCurso;
+    PLANILLA.huellas = {};
+    PLANILLA.eventos = '';
+    await sincronizarPlanilla();
+    aviso(PLANILLA.error || 'Planilla actualizada.');
+    mostrar();
+  };
 }
 const fechaDe = (x) => x || '';
 function combinar(otro) {
@@ -901,9 +1025,10 @@ async function entrar() {
   $('#acceso').hidden = true;
   $('#app').hidden = false;
   E = { ...estadoInicial(), ...((await idb.leer('estado')) || {}) };
+  PLANILLA = { ...PLANILLA, ...((await idb.leer('planilla')) || {}) };
   if (!E.ajustes.quien) E.ajustes.quien = localStorage.getItem('radar-quien') || '';
   pintarUsuario();
-  cargarConf();
+  cargarConf().then(() => programarPlanilla(1500));
   await mostrar();
 }
 

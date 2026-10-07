@@ -8,8 +8,9 @@ export default async function handler(req, res) {
   const { consultas = [], paginas = 1 } = req.body || {};
   const leads = [];
   const errores = [];
+  const contador = { llamadas: 0 };
   await Promise.all(consultas.slice(0, 6).map(async (c) => {
-    try { leads.push(...await buscar(c, paginas)); } catch (e) { errores.push(`${c.texto}: ${e.message}`); }
+    try { leads.push(...await buscar(c, paginas, contador)); } catch (e) { errores.push(`${c.texto}: ${e.message}`); }
   }));
-  res.json({ leads, errores });
+  res.json({ leads, errores, llamadas: contador.llamadas });
 }

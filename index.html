@@ -119,7 +119,7 @@
 
   <section aria-labelledby="t-costos">
     <h2 id="t-costos">Cuánto cuesta operar</h2>
-    <p>El único costo que crece con el volumen es Claude, y es chico. Calculalo:</p>
+    <p>Se puede operar gratis: sin clave de Anthropic los mensajes salen de plantillas. Con Claude quedan más personalizados, y el único costo que crece con el volumen es ese. Calculalo:</p>
     <form class="calc-costo" id="calc-costo">
       <label>Leads analizados por día <input type="number" name="leads" min="1" max="500" value="30"></label>
       <label>Modelo
@@ -131,7 +131,7 @@
       <label class="check"><input type="checkbox" name="batch" checked> Usar batch (mitad de precio, respuesta en horas)</label>
       <p class="resultado-costo" id="resultado-costo" aria-live="polite"></p>
     </form>
-    <p>Además: Google Places cobra por búsqueda (tiene un cupo gratis por mes; hay que poner una alerta de presupuesto en Google Cloud), PageSpeed es gratis con cuota, y este panel corre en Vercel. El plan gratuito de Vercel es para uso personal: cuando esto facture, conviene pasar al plan Pro.</p>
+    <p>Además: Google Places da 1.000 búsquedas gratis por mes (con un límite de 30 por día en Google Cloud nunca se pasa), PageSpeed es gratis con cuota, el reporte en Google Sheets es gratis y este panel corre en Vercel. El plan gratuito de Vercel es para uso personal: cuando esto facture, conviene pasar al plan Pro.</p>
   </section>
 
   <section aria-labelledby="t-oferta">
