@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Propuesta de web</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link id="fuentes" rel="stylesheet">
+<style>
+
+  :root {
+    --base: #fff;
+    --tinta: #111;
+    --acento: #333;
+    --sobre-acento: #fff;
+    --suave: #eee;
+    --linea: #ccc;
+    --display: system-ui;
+    --texto: system-ui;
+    --radio: 4px;
+    --ancho: 72rem;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--base); color: var(--tinta); font: 400 1.0625rem/1.6 var(--texto); }
+  img { max-width: 100%; display: block; }
+  a { color: inherit; }
+  :focus-visible { outline: 3px solid var(--acento); outline-offset: 3px; }
+  .contenedor { width: min(100% - 2.5rem, var(--ancho)); margin-inline: auto; }
+
+  .aviso { background: var(--tinta); color: var(--base); font-size: .875rem; padding: .55rem 0; }
+  .aviso p { margin: 0; }
+
+  header.principal { border-bottom: 1px solid var(--linea); }
+  header.principal .contenedor { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-block: 1rem; }
+  .marca { display: flex; align-items: center; gap: .75rem; font: 600 1.15rem/1.2 var(--display); text-decoration: none; }
+  .marca img { max-height: 2.5rem; width: auto; }
+
+  .boton { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 3rem; padding: .75rem 1.4rem;
+           border-radius: var(--radio); font: 600 1rem/1.2 var(--texto); text-decoration: none; border: 2px solid var(--tinta); }
+  .boton.primario { background: var(--acento); color: var(--sobre-acento); border-color: var(--acento); }
+  .boton.secundario { background: transparent; }
+  .boton:hover { filter: brightness(.95); }
+  header.principal .boton { min-height: 2.6rem; padding: .5rem 1rem; }
+
+  .hero { padding-block: clamp(3rem, 8vw, 6.5rem) clamp(2.5rem, 6vw, 4.5rem); }
+  .hero .nombre { font: 600 1.1rem/1.3 var(--display); opacity: .8; margin: 0 0 1rem; }
+  .hero h1 { font: var(--peso) clamp(2.4rem, 6.5vw, 4.6rem)/1.02 var(--display); letter-spacing: var(--tracking); margin: 0; max-width: 16ch; }
+  .hero .bajada { font-size: clamp(1.1rem, 2vw, 1.3rem); max-width: 42ch; margin: 1.5rem 0 2rem; }
+  .acciones { display: flex; flex-wrap: wrap; gap: .75rem; }
+  .google { margin-top: 1.75rem; font-size: .95rem; }
+  .google strong { font-weight: 600; }
+
+  /* Firma visual de cada rubro */
+  .firma { margin-top: 3rem; }
+  .cota { position: relative; height: 2.5rem; border-inline: 2px solid var(--tinta); }
+  .cota::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 2px solid var(--tinta); }
+  .cota span { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: var(--base); padding: 0 .8rem;
+               font: 600 .95rem/1 var(--display); letter-spacing: .02em; }
+  .franja { height: .9rem; background: repeating-linear-gradient(-45deg, var(--acento) 0 14px, var(--tinta) 14px 28px); border-radius: 2px; }
+  .regla { height: 2px; width: 6rem; background: var(--acento); }
+  .halo { height: 5rem; border-radius: 999px; background: radial-gradient(closest-side, var(--suave), transparent); }
+
+  section { padding-block: clamp(3rem, 7vw, 5.5rem); }
+  section.alterna { background: var(--suave); }
+  h2 { font: var(--peso) clamp(1.8rem, 4vw, 2.6rem)/1.1 var(--display); letter-spacing: var(--tracking); margin: 0 0 2rem; max-width: 24ch; }
+  h3 { font: 600 1.2rem/1.3 var(--display); margin: 0 0 .4rem; }
+
+  .servicios { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 0 3rem; }
+  .servicio { border-top: 2px solid var(--tinta); padding: 1.25rem 0 1.75rem; }
+  .servicio p { margin: 0; max-width: 46ch; }
+
+  .diferenciales { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 2rem; }
+  .diferencial p { margin: 0; }
+  .diferencial h3::before { content: ""; display: block; width: 2rem; height: 4px; background: var(--acento); margin-bottom: .9rem; }
+
+  .sobre { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 3rem; align-items: start; }
+  .sobre p { margin: 0; max-width: 60ch; }
+  .dato { border-left: 3px solid var(--acento); padding-left: 1rem; margin-bottom: 1.25rem; }
+  .dato small { display: block; opacity: .75; }
+
+  details { border-bottom: 1px solid var(--linea); padding-block: 1rem; max-width: 50rem; }
+  summary { cursor: pointer; font: 600 1.1rem/1.4 var(--display); list-style: none; display: flex; justify-content: space-between; gap: 1rem; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "+"; font-size: 1.4rem; line-height: 1; }
+  details[open] summary::after { content: "–"; }
+  details p { margin: .75rem 0 0; max-width: 60ch; }
+
+  .contacto { background: var(--tinta); color: var(--base); }
+  .contacto h2 { color: var(--base); }
+  .contacto .boton.secundario { border-color: var(--base); color: var(--base); }
+  .contacto .lineas { margin-top: 2rem; display: grid; gap: .4rem; }
+
+  footer { padding-block: 2rem; font-size: .9rem; }
+  footer p { margin: 0; }
+
+  .flotante { position: fixed; right: 1rem; bottom: 1rem; display: none; box-shadow: 0 6px 20px rgba(0,0,0,.18); }
+  @media (max-width: 40rem) {
+    .flotante { display: inline-flex; }
+    header.principal .boton { display: none; }
+    .sobre { grid-template-columns: 1fr; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .hero h1, .hero .bajada { animation: entrada .7s ease-out both; }
+    .hero .bajada { animation-delay: .12s; }
+    @keyframes entrada { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+  }
+
+  [hidden] { display: none !important; }
+  .cargando { min-height: 100vh; display: grid; place-items: center; font: 1rem system-ui, sans-serif; color: #555; padding: 2rem; text-align: center; }
+</style>
+</head>
+<body>
+<div class="cargando" id="cargando">Cargando la propuesta…</div>
+<div id="demo" hidden>
+<div class="aviso"><div class="contenedor"><p id="txt-aviso"></p></div></div>
+<header class="principal"><div class="contenedor">
+  <a class="marca" href="#"><span data-t="nombre"></span></a>
+  <a class="boton primario" data-contacto data-t="cta"></a>
+</div></header>
+<main>
+  <div class="hero contenedor">
+    <p class="nombre" id="txt-lugar"></p>
+    <h1 data-t="th"></h1>
+    <p class="bajada" data-t="bh"></p>
+    <div class="acciones">
+      <a class="boton primario" data-contacto data-t="cta"></a>
+      <a class="boton secundario" id="btn-llamar" hidden>Llamar</a>
+    </div>
+    <p class="google" id="txt-google" hidden></p>
+    <div class="firma" id="firma"></div>
+  </div>
+  <section id="servicios"><div class="contenedor"><h2 data-t="titulo_servicios"></h2><div class="servicios" id="lista-servicios"></div></div></section>
+  <section class="alterna"><div class="contenedor"><h2 data-t="titulo_diferenciales"></h2><div class="diferenciales" id="lista-diferenciales"></div></div></section>
+  <section id="bloque-sobre"><div class="contenedor sobre"><div><h2 id="titulo-sobre"></h2><p data-t="so"></p></div><div id="datos-sobre"></div></div></section>
+  <section class="alterna"><div class="contenedor"><h2>Preguntas frecuentes</h2><div id="lista-preguntas"></div></div></section>
+  <section class="contacto" id="contacto"><div class="contenedor">
+    <h2 data-t="titulo_contacto"></h2>
+    <div class="acciones"><a class="boton primario" data-contacto data-t="cta"></a><a class="boton secundario" id="btn-mapa" target="_blank" rel="noopener" hidden>Cómo llegar</a></div>
+    <div class="lineas" id="lineas-contacto"></div>
+  </div></section>
+</main>
+<footer><div class="contenedor"><p id="txt-pie"></p></div></footer>
+<a class="boton primario flotante" data-contacto data-t="cta"></a>
+</div>
+<script>
+const TEMAS = {"construccion": {"fuentes": "family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600", "display": "'Barlow Condensed', 'Arial Narrow', sans-serif", "texto": "'Barlow', system-ui, sans-serif", "peso_display": "700", "tracking": "-0.01em", "radio": "2px", "base": "#E7E8E4", "tinta": "#1F2428", "acento": "#F2B600", "sobre_acento": "#1F2428", "suave": "#D9DBD6", "linea": "#B9BDB8", "firma": "cota", "titulo_servicios": "Qué hacemos", "titulo_diferenciales": "Cómo trabajamos", "titulo_contacto": "Contanos sobre tu obra"}, "salud": {"fuentes": "family=Newsreader:opsz,wght@6..72,500&family=Figtree:wght@400;600", "display": "'Newsreader', Georgia, serif", "texto": "'Figtree', system-ui, sans-serif", "peso_display": "500", "tracking": "-0.015em", "radio": "999px", "base": "#F3F7F6", "tinta": "#173A34", "acento": "#2F7F70", "sobre_acento": "#FFFFFF", "suave": "#DCEBE6", "linea": "#BFD6CF", "firma": "halo", "titulo_servicios": "Tratamientos", "titulo_diferenciales": "Por qué elegirnos", "titulo_contacto": "Coordiná tu consulta"}, "legal": {"fuentes": "family=Libre+Caslon+Text:wght@400;700&family=Source+Sans+3:wght@400;600", "display": "'Libre Caslon Text', Georgia, serif", "texto": "'Source Sans 3', system-ui, sans-serif", "peso_display": "400", "tracking": "-0.01em", "radio": "3px", "base": "#FFFFFF", "tinta": "#15233B", "acento": "#8E6B2E", "sobre_acento": "#FFFFFF", "suave": "#EEF1F6", "linea": "#CDD3DD", "firma": "regla", "titulo_servicios": "Áreas de práctica", "titulo_diferenciales": "Cómo trabajamos", "titulo_contacto": "Contanos tu caso"}, "energia": {"fuentes": "family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;600", "display": "'IBM Plex Sans Condensed', 'Arial Narrow', sans-serif", "texto": "'IBM Plex Sans', system-ui, sans-serif", "peso_display": "700", "tracking": "-0.005em", "radio": "2px", "base": "#EEF2F5", "tinta": "#0F2436", "acento": "#E2601A", "sobre_acento": "#FFFFFF", "suave": "#DDE5EC", "linea": "#B8C6D2", "firma": "franja", "titulo_servicios": "Servicios", "titulo_diferenciales": "Capacidades", "titulo_contacto": "Solicitá una cotización"}};
+const BASE = {"construccion": {"diferenciales": [{"titulo": "Presupuesto claro", "texto": "Sabés qué incluye cada etapa antes de empezar."}, {"titulo": "Seguimiento", "texto": "Reportes de avance con fotos durante toda la obra."}, {"titulo": "Equipo propio", "texto": "Coordinamos cada gremio para evitar demoras."}], "preguntas": [{"pregunta": "¿Cómo se arma el presupuesto?", "respuesta": "Visitamos el terreno o la propiedad, revisamos el proyecto y te entregamos un presupuesto por etapas."}, {"pregunta": "¿Trabajan con proyecto propio o de otro estudio?", "respuesta": "Con ambos. Podemos proyectar o ejecutar un proyecto existente."}, {"pregunta": "¿En qué zonas trabajan?", "respuesta": "Consultanos por WhatsApp y te confirmamos la cobertura para tu obra."}], "cta": "Pedir presupuesto"}, "salud": {"diferenciales": [{"titulo": "Turnos por WhatsApp", "texto": "Coordinás tu consulta sin llamadas ni esperas."}, {"titulo": "Explicaciones claras", "texto": "Entendés cada paso antes de decidir."}, {"titulo": "Acompañamiento", "texto": "Respondemos tus dudas antes y después del tratamiento."}], "preguntas": [{"pregunta": "¿Cómo saco turno?", "respuesta": "Escribinos por WhatsApp y te ofrecemos los horarios disponibles."}, {"pregunta": "¿La primera consulta tiene costo?", "respuesta": "Consultanos por WhatsApp y te informamos las condiciones vigentes."}, {"pregunta": "¿Qué tengo que llevar?", "respuesta": "Estudios previos si los tenés y tu documento."}], "cta": "Pedir turno"}, "legal": {"diferenciales": [{"titulo": "Respuesta rápida", "texto": "Coordinás tu consulta por WhatsApp."}, {"titulo": "Lenguaje claro", "texto": "Te explicamos todo sin tecnicismos innecesarios."}, {"titulo": "Honorarios transparentes", "texto": "Sabés desde el principio cómo se calculan."}], "preguntas": [{"pregunta": "¿Cómo es la primera consulta?", "respuesta": "Puede ser presencial o virtual. Coordinala por WhatsApp."}, {"pregunta": "¿Qué documentación necesito?", "respuesta": "Depende del caso. Te lo indicamos al coordinar la consulta."}, {"pregunta": "¿Atienden en otras zonas?", "respuesta": "Consultanos y te confirmamos si podemos tomar tu caso."}], "cta": "Consultar mi caso"}, "energia": {"diferenciales": [{"titulo": "Seguridad", "texto": "Procedimientos documentados en cada trabajo."}, {"titulo": "Respuesta", "texto": "Base operativa cerca de las locaciones."}, {"titulo": "Documentación", "texto": "Legajos y habilitaciones disponibles para compras."}], "preguntas": [{"pregunta": "¿Cómo solicito una cotización?", "respuesta": "Envianos el alcance del trabajo y te respondemos con una propuesta."}, {"pregunta": "¿Trabajan con contratistas?", "respuesta": "Sí, con operadoras y con empresas contratistas."}, {"pregunta": "¿Tienen documentación para alta de proveedor?", "respuesta": "Sí. Pedila por correo y la enviamos."}], "cta": "Pedir cotización"}};
+
+async function descomprimir(b64) {
+  const bin = atob(b64.replace(/-/g, '+').replace(/_/g, '/'));
+  const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+  const flujo = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+  return JSON.parse(await new Response(flujo).text());
+}
+const el = (tag, props = {}, hijos = []) => { const e = Object.assign(document.createElement(tag), props); e.append(...hijos); return e; };
+
+async function iniciar() {
+  const d = await descomprimir(location.hash.slice(1));
+  const tema = TEMAS[d.ni] || TEMAS.construccion;
+  const base = BASE[d.ni] || BASE.construccion;
+  const c = d.c || {};
+  const raiz = document.documentElement.style;
+  const vars = { base: tema.base, tinta: tema.tinta, acento: tema.acento, 'sobre-acento': tema.sobre_acento, suave: tema.suave, linea: tema.linea,
+    display: tema.display, texto: tema.texto, radio: tema.radio, peso: tema.peso_display, tracking: tema.tracking };
+  for (const [k, v] of Object.entries(vars)) raiz.setProperty(`--${k}`, v);
+  document.getElementById('fuentes').href = `https://fonts.googleapis.com/css2?${tema.fuentes}&display=swap`;
+  document.title = `${d.n}: propuesta de web`;
+
+  const textos = { nombre: d.n, cta: c.cta || base.cta, th: c.th || '', bh: c.bh || '', so: c.so || '',
+    titulo_servicios: tema.titulo_servicios, titulo_diferenciales: tema.titulo_diferenciales, titulo_contacto: tema.titulo_contacto };
+  for (const n of document.querySelectorAll('[data-t]')) n.textContent = textos[n.dataset.t] || '';
+  const contacto = d.w ? `https://wa.me/${d.w}` : d.tt ? `tel:+${d.tt}` : '#contacto';
+  for (const a of document.querySelectorAll('[data-contacto]')) a.href = contacto;
+  document.getElementById('txt-aviso').textContent = `Propuesta de rediseño preparada para ${d.n}${d.mk ? ` por ${d.mk}` : ''}. No es el sitio oficial.`;
+  document.getElementById('txt-lugar').textContent = d.l ? `${d.n} en ${d.l}` : d.n;
+  document.getElementById('txt-pie').textContent = `Demo preparada${d.mk ? ` por ${d.mk}` : ''} para ${d.n}.`;
+  if (d.tt) Object.assign(document.getElementById('btn-llamar'), { href: `tel:+${d.tt}`, hidden: false });
+  if (d.r && d.rc) {
+    const g = document.getElementById('txt-google');
+    g.hidden = false;
+    g.append(el('strong', { textContent: `${String(d.r).replace('.', ',')} de 5` }), ` en Google, con ${d.rc} reseñas`);
+  }
+  const firma = document.getElementById('firma');
+  if (tema.firma === 'cota') firma.append(el('div', { className: 'cota' }, [el('span', { textContent: d.l || 'Obra' })]));
+  else firma.append(el('div', { className: { franja: 'franja', halo: 'halo' }[tema.firma] || 'regla' }));
+
+  document.getElementById('lista-servicios').append(...(c.s || []).map(([t, x]) => el('article', { className: 'servicio' }, [el('h3', { textContent: t }), el('p', { textContent: x })])));
+  document.getElementById('lista-diferenciales').append(...base.diferenciales.map((x) => el('div', { className: 'diferencial' }, [el('h3', { textContent: x.titulo }), el('p', { textContent: x.texto })])));
+  document.getElementById('lista-preguntas').append(...base.preguntas.map((x) => el('details', {}, [el('summary', { textContent: x.pregunta }), el('p', { textContent: x.respuesta })])));
+  if (c.so) {
+    document.getElementById('titulo-sobre').textContent = `Sobre ${d.n}`;
+    const datos = document.getElementById('datos-sobre');
+    if (d.d) datos.append(el('div', { className: 'dato' }, [el('small', { textContent: 'Dirección' }), d.d]));
+    if (d.t) datos.append(el('div', { className: 'dato' }, [el('small', { textContent: 'Teléfono' }), d.t]));
+  } else document.getElementById('bloque-sobre').hidden = true;
+  const lineas = document.getElementById('lineas-contacto');
+  if (d.t) lineas.append(el('span', { textContent: d.t }));
+  if (d.d) lineas.append(el('span', { textContent: d.d }));
+  if (d.m) Object.assign(document.getElementById('btn-mapa'), { href: d.m, hidden: false });
+
+  document.getElementById('cargando').hidden = true;
+  document.getElementById('demo').hidden = false;
+}
+iniciar().catch(() => { document.getElementById('cargando').textContent = 'No se pudo abrir la propuesta. Probá abrir el link en Chrome o Safari actualizados.'; });
+</script>
+</body>
+</html>

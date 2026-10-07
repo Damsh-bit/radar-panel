@@ -1,0 +1,926 @@
+// Radar: panel de prospección. Todo el estado vive en el navegador (IndexedDB) y se comparte exportando/importando.
+
+/* ---------- utilidades ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const num = (n, d = 0) => Number(n || 0).toLocaleString('es-AR', { maximumFractionDigits: d, minimumFractionDigits: d });
+const ahora = () => new Date().toISOString();
+const fechaLocal = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const hoy = () => fechaLocal();
+const enDias = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return fechaLocal(d); };
+const pausa = (ms) => new Promise((ok) => setTimeout(ok, ms));
+const slug = (t) => String(t || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase().slice(0, 48) || 'demo';
+
+function aviso(texto) {
+  const el = $('#aviso');
+  el.textContent = texto;
+  el.classList.add('visible');
+  clearTimeout(aviso.t);
+  aviso.t = setTimeout(() => el.classList.remove('visible'), 2800);
+}
+
+/* ---------- almacenamiento local (IndexedDB) ---------- */
+const idb = {
+  abrir() {
+    return this.db ??= new Promise((ok, mal) => {
+      const r = indexedDB.open('radar', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('kv');
+      r.onsuccess = () => ok(r.result);
+      r.onerror = () => mal(r.error);
+    });
+  },
+  async leer(clave) {
+    const db = await this.abrir();
+    return new Promise((ok, mal) => { const r = db.transaction('kv').objectStore('kv').get(clave); r.onsuccess = () => ok(r.result); r.onerror = () => mal(r.error); });
+  },
+  async escribir(clave, valor) {
+    const db = await this.abrir();
+    return new Promise((ok, mal) => { const t = db.transaction('kv', 'readwrite'); t.objectStore('kv').put(valor, clave); t.oncomplete = ok; t.onerror = () => mal(t.error); });
+  },
+};
+
+const estadoInicial = () => ({
+  version: 1, leads: {}, batches: [], eventos: [],
+  ajustes: { quien: '', firma: '', marca: '', firma_web: '', umbral: 45, tamano_lote: 30 },
+});
+let E = estadoInicial();
+let CONF = null;
+function guardar() { clearTimeout(guardar.t); guardar.t = setTimeout(() => idb.escribir('estado', E).catch(() => aviso('No se pudo guardar en este navegador.')), 250); }
+
+/* ---------- API ---------- */
+async function api(ruta, cuerpo) {
+  const r = await fetch(`/api/${ruta}`, {
+    method: cuerpo ? 'POST' : 'GET',
+    headers: { 'content-type': 'application/json', 'x-clave': localStorage.getItem('radar-clave') || '' },
+    body: cuerpo ? JSON.stringify(cuerpo) : undefined,
+  });
+  const datos = await r.json().catch(() => ({ error: `El servidor respondió ${r.status}.` }));
+  if (r.status === 401 && ruta !== 'login') { salir(); throw new Error(datos.error); }
+  if (!r.ok) throw new Error(datos.error || `Error ${r.status}`);
+  return datos;
+}
+
+/* ---------- leads y pipeline ---------- */
+const ETAPAS = ['nuevo', 'contactado', 'respondio', 'llamada', 'propuesta', 'ganado', 'perdido', 'baja'];
+const NOMBRE_ETAPA = { nuevo: 'Nuevo', contactado: 'Contactado', respondio: 'Respondió', llamada: 'Llamada', propuesta: 'Propuesta', ganado: 'Ganado', perdido: 'Perdido', baja: 'Baja' };
+const pipelineNuevo = () => ({ etapa: 'nuevo', intentos: 0, proximo: null, notas: [], responsable: null, actualizado: ahora() });
+const leads = () => Object.values(E.leads);
+const umbral = () => Number(E.ajustes.umbral) || 45;
+const prioridad = (l) => l.auditoria?.prioridad ?? -1;
+const nombreNicho = (k) => CONF?.nichos?.[k]?.nombre || k || '';
+const nombreZona = (k) => CONF?.zonas?.[k]?.nombre || k || '';
+
+function registrar(texto) {
+  E.eventos.unshift({ fecha: ahora(), quien: E.ajustes.quien, texto });
+  E.eventos.length = Math.min(E.eventos.length, 300);
+}
+
+function agregarLeads(lista) {
+  let nuevos = 0;
+  for (const l of lista) {
+    if (!l?.id || !l.nombre || E.leads[l.id]) continue;
+    E.leads[l.id] = { ...l, creado: ahora(), auditoria: null, analisis: null, pipeline: pipelineNuevo() };
+    nuevos++;
+  }
+  return nuevos;
+}
+
+function marcar(lead, etapa, nota) {
+  const p = lead.pipeline;
+  p.etapa = etapa;
+  if (etapa === 'contactado') {
+    p.intentos = (p.intentos || 0) + 1;
+    p.proximo = p.intentos === 1 ? enDias(3) : p.intentos === 2 ? enDias(4) : null;
+  } else {
+    p.proximo = null;
+  }
+  if (!p.responsable) p.responsable = E.ajustes.quien || null;
+  if (nota) p.notas.push({ fecha: ahora(), quien: E.ajustes.quien, texto: nota });
+  p.actualizado = ahora();
+  registrar(`${lead.nombre}: ${NOMBRE_ETAPA[etapa]}${nota ? ` (${nota})` : ''}`);
+  guardar();
+}
+
+/* ---------- teléfonos argentinos → WhatsApp ---------- */
+const digitos = (t) => String(t || '').replace(/\D/g, '');
+function numeroWhatsapp(nacional, internacional, waWeb) {
+  let wa = digitos(waWeb);
+  if (wa) return [wa.length === 10 ? `549${wa}` : wa, 'web'];
+  const intl = String(internacional || '').trim();
+  if (intl.startsWith('+54 9') || intl.startsWith('+549')) return [digitos(intl), 'celular'];
+  const partes = String(nacional || '').trim().split(' ');
+  if (partes.length >= 2 && partes[0].startsWith('0')) {
+    const area = partes[0].slice(1);
+    const resto = digitos(partes.slice(1).join(''));
+    if (resto.startsWith('15')) return [`549${area}${resto.slice(2)}`, 'celular'];
+    if (area && resto) return [`54${area}${resto}`, 'fijo'];
+  }
+  const d = digitos(intl);
+  return d ? [d, 'fijo'] : [null, ''];
+}
+const CONFIANZA = { web: 'WhatsApp de su web', celular: 'celular de Google', fijo: 'posible fijo: verificá', '': 'sin teléfono' };
+
+/* ---------- demos: el contenido viaja comprimido en el link ---------- */
+async function comprimir(obj) {
+  const flujo = new Blob([new TextEncoder().encode(JSON.stringify(obj))]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+  const bytes = new Uint8Array(await new Response(flujo).arrayBuffer());
+  let bin = '';
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+async function linkDemo(lead) {
+  const an = lead.analisis;
+  if (!an) return null;
+  if (lead.pipeline.demo?.clave === an.creado) return lead.pipeline.demo.url;
+  const c = an.contenido_demo || {};
+  const [wa, conf] = numeroWhatsapp(lead.telefono, lead.telefono_intl, lead.auditoria?.whatsapp_web);
+  const datos = {
+    v: 1, n: lead.nombre, ni: lead.nicho, l: (lead.localidad || '').split(',')[0], d: lead.direccion || '',
+    t: lead.telefono || '', tt: digitos(lead.telefono_intl || lead.telefono), w: conf === 'fijo' ? '' : (wa || ''),
+    m: lead.maps_url || '', r: lead.rating || 0, rc: lead.resenas || 0, mk: E.ajustes.marca || '',
+    c: { th: c.titulo_hero, bh: c.bajada_hero, s: (c.servicios || []).map((s) => [s.titulo, s.texto]), so: c.sobre || '', cta: c.cta || '' },
+  };
+  const url = `${location.origin}/d/${slug(lead.nombre)}#${await comprimir(datos)}`;
+  lead.pipeline.demo = { url, clave: an.creado };
+  guardar();
+  return url;
+}
+
+/* ---------- tareas largas en tandas ---------- */
+let TAREA = null;
+async function enTandas(items, tamano, paralelas, trabajo, alAvanzar) {
+  TAREA = { cancelar: false };
+  let hechos = 0;
+  const tandas = [];
+  for (let i = 0; i < items.length; i += tamano) tandas.push(items.slice(i, i + tamano));
+  for (let i = 0; i < tandas.length; i += paralelas) {
+    if (TAREA.cancelar) break;
+    await Promise.all(tandas.slice(i, i + paralelas).map(async (t) => { await trabajo(t); hechos += t.length; alAvanzar?.(hechos, items.length); }));
+    guardar();
+  }
+  const cancelada = TAREA.cancelar;
+  TAREA = null;
+  return cancelada;
+}
+function progreso(id, hechos, total, texto) {
+  const barra = document.getElementById(`${id}-barra`);
+  if (barra) barra.style.width = `${Math.round((hechos / Math.max(total, 1)) * 100)}%`;
+  const t = document.getElementById(`${id}-texto`);
+  if (t) t.textContent = texto ?? `${hechos} de ${total}`;
+}
+function log(id, texto) {
+  const el = document.getElementById(`${id}-log`);
+  if (!el) return;
+  el.hidden = false;
+  el.textContent = `${texto}\n${el.textContent}`.slice(0, 6000);
+}
+const bloqueProgreso = (id) => `<div class="progreso" id="${id}-prog" hidden><div id="${id}-barra"></div></div><p id="${id}-texto" class="tenue"></p><pre class="registro" id="${id}-log" hidden></pre>`;
+
+/* =========================================================================================
+   VISTAS
+   ========================================================================================= */
+
+/* ---------- Guía ---------- */
+const PASOS = [
+  { t: 'Buscar', que: 'Busca en Google Maps negocios de los cuatro nichos, localidad por localidad (CABA, GBA, Neuquén y, para energía, Mendoza y San Juan). Trae nombre, teléfono, web, reseñas y dirección.', donde: 'Buscar. Arrancá en modo muestra para medir sin gastar de más.', costo: 'Google Places cobra por búsqueda. El modo muestra hace unas 200.', quien: 'El sistema.' },
+  { t: 'Auditar', que: 'Entra a cada web y revisa si tiene HTTPS, si se adapta al celular, si parece abandonada, si tiene WhatsApp o formulario y qué tan rápido carga. Detecta también si no tienen web o si su "web" es un Instagram.', donde: 'Auditar. Con PageSpeed además mide la velocidad real y saca una captura del celular.', costo: 'Gratis.', quien: 'El sistema.' },
+  { t: 'Priorizar', que: 'Cruza qué tan mala es la web con cuántas reseñas tiene el negocio. Un negocio con 200 reseñas y la web rota va primero: tiene clientes y le estamos dejando plata sobre la mesa.', donde: 'Brecha muestra qué nicho y qué zona tienen más oportunidad.', costo: 'Gratis.', quien: 'El sistema.' },
+  { t: 'Analizar', que: 'Claude lee la auditoría y escribe el mensaje de WhatsApp (y el email si hay), elige los problemas a mencionar y redacta los textos de la demo con lo que el negocio realmente ofrece.', donde: 'Analizar. De noche en modo batch, a mitad de precio.', costo: 'Alrededor de medio centavo de dólar por negocio en batch.', quien: 'El sistema.' },
+  { t: 'Demo', que: 'Cada negocio analizado tiene su propia web de muestra, con su nombre, su teléfono, sus reseñas y un diseño según el rubro. Es el gancho: en vez de "¿querés una web?", "mirá la tuya".', donde: 'En el Lote del día y en cada contacto, botón Ver demo.', costo: 'Gratis: viaja dentro del link.', quien: 'El sistema. Nosotros la revisamos antes de mandar.' },
+  { t: 'Contactar', que: 'El Lote del día junta los seguimientos pendientes y los nuevos mejor priorizados, con el mensaje listo. Un clic abre WhatsApp con el texto cargado.', donde: 'Lote del día. Después de mandar, se marca como contactado.', costo: 'Tiempo: unos 45 minutos para 25 mensajes.', quien: 'Nosotros, a mano, uno por uno.' },
+  { t: 'Seguir y cerrar', que: 'El panel agenda los seguimientos a los 3 y 7 días y corta al tercer intento. Cuando alguien responde, pasa a conversación: llamada de 15 minutos, propuesta y seña.', donde: 'Contactos: etapas, notas y responsable de cada negocio.', costo: 'Tiempo.', quien: 'Nosotros.' },
+];
+
+function vistaGuia() {
+  return $('#tpl-guia').innerHTML;
+}
+function montarGuia() {
+  const form = $('#calc-embudo');
+  const pintar = () => {
+    const v = Object.fromEntries([...new FormData(form)].map(([k, x]) => [k, Number(x)]));
+    for (const o of $$('output', form)) o.textContent = `${num(v[o.dataset.para])}${o.dataset.sufijo || ''}`;
+    const contactos = v.contactos * v.dias;
+    const respuestas = contactos * v.respuesta / 100;
+    const llamadas = respuestas * v.llamada / 100;
+    const ventas = llamadas * v.cierre / 100;
+    const escalones = [['Contactos', contactos], ['Respuestas', respuestas], ['Llamadas', llamadas], ['Ventas', ventas]];
+    const ancho = (x) => `${Math.max(6, Math.sqrt(x / Math.max(contactos, 1)) * 100)}%`;
+    $('#embudo').innerHTML = escalones.map(([t, x]) => `<div class="escalon"><span>${t} por mes</span><div class="barra" style="width:${ancho(x)}">${num(x, x < 10 ? 1 : 0)}</div></div>`).join('')
+      + `<div class="totales">
+          <div><b>USD ${num(ventas * v.ticket)}</b><span>por mes en webs</span></div>
+          <div><b>USD ${num(ventas * 12 * v.plan / 100 * v.mensual)}</b><span>por mes de planes, al cumplir un año</span></div>
+          <div><b>${num(ventas * 12)}</b><span>webs vendidas en un año</span></div>
+        </div><p class="tenue" style="font-size:.85rem;margin-top:.6rem">Las barras están en escala comprimida para que se vean las cuatro.</p>`;
+  };
+  form.addEventListener('input', pintar);
+  pintar();
+
+  const pasos = $('#pasos');
+  const mostrarPaso = (i) => {
+    const p = PASOS[i];
+    for (const b of $$('[data-paso]', pasos)) b.setAttribute('aria-selected', String(Number(b.dataset.paso) === i));
+    $('#paso-detalle').innerHTML = `<h3>${esc(p.t)}</h3><dl><dt>Qué hace</dt><dd>${esc(p.que)}</dd><dt>Dónde</dt><dd>${esc(p.donde)}</dd><dt>Costo</dt><dd>${esc(p.costo)}</dd><dt>Quién</dt><dd>${esc(p.quien)}</dd></dl>`;
+  };
+  pasos.addEventListener('click', (e) => { const b = e.target.closest('[data-paso]'); if (b) mostrarPaso(Number(b.dataset.paso)); });
+  mostrarPaso(0);
+
+  const costo = $('#calc-costo');
+  const pintarCosto = () => {
+    const f = new FormData(costo);
+    const porLead = f.get('modelo') === 'haiku' ? 0.0042 : 0.011;
+    const factor = f.get('batch') ? 0.5 : 1;
+    const mes = Number(f.get('leads') || 0) * 22 * porLead * factor;
+    $('#resultado-costo').innerHTML = `<b>USD ${num(mes, 2)}</b> por mes, unos USD ${num(porLead * factor, 4)} por negocio analizado. Estimación: el panel registra el costo real de cada análisis.`;
+  };
+  costo.addEventListener('input', pintarCosto);
+  costo.addEventListener('change', pintarCosto);
+  pintarCosto();
+}
+
+/* ---------- Inicio ---------- */
+function vistaInicio() {
+  const L = leads();
+  const auditados = L.filter((l) => l.auditoria);
+  const calientes = auditados.filter((l) => prioridad(l) >= umbral());
+  const analizados = L.filter((l) => l.analisis);
+  const etapa = (e) => L.filter((l) => l.pipeline.etapa === e).length;
+  const contactados = L.filter((l) => !['nuevo'].includes(l.pipeline.etapa)).length;
+  const respondieron = ['respondio', 'llamada', 'propuesta', 'ganado'].reduce((a, e) => a + etapa(e), 0);
+  const seguimientos = L.filter((l) => l.pipeline.etapa === 'contactado' && l.pipeline.proximo && l.pipeline.proximo <= hoy()).length;
+  const listos = L.filter((l) => l.analisis && l.pipeline.etapa === 'nuevo' && prioridad(l) >= umbral()).length;
+  const sinAuditar = L.length - auditados.length;
+  const porAnalizar = calientes.filter((l) => !l.analisis && l.pipeline.etapa === 'nuevo').length;
+  const batches = E.batches.filter((b) => !b.procesado);
+  const conCosto = analizados.filter((l) => l.analisis.costo_usd != null);
+  const gasto = conCosto.reduce((a, l) => a + l.analisis.costo_usd, 0);
+
+  const acciones = [];
+  if (!L.length) acciones.push('Empezá por <a href="#buscar">Buscar</a> en modo muestra, o importá un CSV.');
+  if (seguimientos) acciones.push(`Tenés <b>${seguimientos}</b> seguimientos para hoy en el <a href="#lote">Lote del día</a>.`);
+  if (listos) acciones.push(`Hay <b>${listos}</b> negocios analizados listos para contactar en el <a href="#lote">Lote del día</a>.`);
+  if (batches.length) acciones.push(`Hay <b>${batches.length}</b> batch pendiente de traer en <a href="#analizar">Analizar</a>.`);
+  if (sinAuditar) acciones.push(`<b>${sinAuditar}</b> negocios sin auditar. Andá a <a href="#auditar">Auditar</a>.`);
+  if (porAnalizar) acciones.push(`<b>${porAnalizar}</b> negocios prioritarios sin analizar. Andá a <a href="#analizar">Analizar</a>.`);
+  if (CONF && !CONF.claves.google) acciones.push('Falta cargar la clave de Google en Vercel para poder buscar. Mirá <a href="#config">Configuración</a>.');
+  if (CONF && !CONF.claves.anthropic) acciones.push('Sin clave de Anthropic los mensajes salen de plantillas. Mirá <a href="#config">Configuración</a>.');
+
+  const claves = CONF ? [['Google Places (buscar)', CONF.claves.google], ['PageSpeed (velocidad y captura)', CONF.claves.pagespeed], ['Anthropic (análisis con Claude)', CONF.claves.anthropic]]
+    .map(([t, ok]) => `<div class="estado-clave"><span class="punto ${ok ? 'ok' : ''}"></span>${t}: ${ok ? 'cargada' : 'falta'}</div>`).join('') : '<p class="tenue">Cargando…</p>';
+
+  return `
+  <div class="cabecera"><div><h1>Hola${E.ajustes.quien ? `, ${esc(E.ajustes.quien)}` : ''}</h1><p>Cómo viene la máquina y qué conviene hacer ahora.</p></div></div>
+  <div class="kpis">
+    <div class="kpi"><b>${num(L.length)}</b><span>negocios encontrados</span></div>
+    <div class="kpi"><b>${num(auditados.length)}</b><span>auditados</span></div>
+    <div class="kpi caliente"><b>${num(calientes.length)}</b><span>prioritarios (${umbral()}+)</span></div>
+    <div class="kpi"><b>${num(analizados.length)}</b><span>analizados</span></div>
+    <div class="kpi"><b>${num(contactados)}</b><span>contactados</span></div>
+    <div class="kpi"><b>${num(respondieron)}</b><span>respondieron</span></div>
+    <div class="kpi ganado"><b>${num(etapa('ganado'))}</b><span>ventas</span></div>
+  </div>
+  <section class="bloque"><h2>Qué hacer ahora</h2>${acciones.length ? `<ul class="acciones-sugeridas">${acciones.map((a) => `<li>${a}</li>`).join('')}</ul>` : '<p>Todo al día.</p>'}</section>
+  <div class="fila" style="align-items:stretch">
+    <section class="bloque" style="flex:1 1 18rem"><h2>Claves en Vercel</h2>${claves}</section>
+    <section class="bloque" style="flex:1 1 18rem"><h2>Gasto en Claude</h2>
+      <p><b style="font-size:1.5rem">USD ${num(gasto, 4)}</b><br><span class="tenue">${num(conCosto.length)} análisis con IA${conCosto.length ? `, USD ${num(gasto / conCosto.length, 4)} por negocio` : ''}</span></p></section>
+  </div>
+  <section class="bloque"><h2>Actividad reciente</h2>${E.eventos.length ? `<ul class="notas">${E.eventos.slice(0, 12).map((e) => `<li>${esc(e.texto)}<br><small>${new Date(e.fecha).toLocaleString('es-AR')}${e.quien ? `, ${esc(e.quien)}` : ''}</small></li>`).join('')}</ul>` : '<p class="tenue">Todavía no hay movimiento.</p>'}</section>`;
+}
+
+/* ---------- Buscar ---------- */
+function armarConsultas(nicho, zona, muestra) {
+  const lista = [];
+  for (const [kn, n] of Object.entries(CONF.nichos)) {
+    if (nicho && kn !== nicho) continue;
+    const busquedas = muestra ? n.busquedas.slice(0, 2) : n.busquedas;
+    for (const kz of n.zonas) {
+      if (zona && kz !== zona) continue;
+      for (const localidad of CONF.zonas[kz].localidades) {
+        for (const busqueda of busquedas) lista.push({ nicho: kn, zona: kz, localidad, busqueda, texto: `${busqueda} en ${localidad}, Argentina` });
+      }
+    }
+  }
+  return lista;
+}
+const opcionesNicho = (vacio = 'Todos los nichos') => `${vacio ? `<option value="">${vacio}</option>` : ''}${Object.entries(CONF.nichos).map(([k, n]) => `<option value="${k}">${esc(n.nombre)}</option>`).join('')}`;
+const opcionesZona = (vacio = 'Todas las zonas') => `${vacio ? `<option value="">${vacio}</option>` : ''}${Object.entries(CONF.zonas).map(([k, z]) => `<option value="${k}">${esc(z.nombre)}</option>`).join('')}`;
+
+function vistaBuscar() {
+  return `
+  <div class="cabecera"><div><h1>Buscar negocios</h1><p>Busca en Google Maps por nicho y localidad. En modo muestra usa las dos búsquedas principales de cada nicho y una página de resultados: alcanza para medir la brecha sin gastar de más.</p></div></div>
+  <section class="bloque">
+    <form id="form-buscar" class="fila">
+      <label>Nicho<select name="nicho">${opcionesNicho()}</select></label>
+      <label>Zona<select name="zona">${opcionesZona()}</select></label>
+      <label>Modo<select name="modo"><option value="muestra">Muestra (barato)</option><option value="completo">Completo</option></select></label>
+      <label>Páginas por búsqueda<select name="paginas"><option>1</option><option>2</option><option selected>3</option></select></label>
+      <button class="boton primario" type="submit" id="btn-buscar">Buscar</button>
+      <button class="boton" type="button" id="btn-cancelar" hidden>Detener</button>
+    </form>
+    <p id="resumen-busqueda" class="tenue" style="margin-top:.8rem"></p>
+    ${bloqueProgreso('bus')}
+  </section>
+  <section class="bloque">
+    <h2>Importar un CSV</h2>
+    <p>Sirve para cargar exportaciones de Outscraper, Apify o una planilla propia. Reconoce columnas como name, website, phone, address, rating, reviews y email.</p>
+    <form id="form-csv" class="fila">
+      <label>Archivo<input type="file" name="archivo" accept=".csv,text/csv" required></label>
+      <label>Nicho<select name="nicho" required>${opcionesNicho('')}</select></label>
+      <label>Zona<select name="zona">${opcionesZona('Sin zona')}</select></label>
+      <button class="boton" type="submit">Importar</button>
+    </form>
+  </section>`;
+}
+function montarBuscar() {
+  const form = $('#form-buscar');
+  const resumen = () => {
+    const f = new FormData(form);
+    const muestra = f.get('modo') === 'muestra';
+    form.paginas.disabled = muestra;
+    const c = armarConsultas(f.get('nicho'), f.get('zona'), muestra);
+    const llamadas = c.length * (muestra ? 1 : Number(f.get('paginas')));
+    $('#resumen-busqueda').textContent = `${num(c.length)} búsquedas, hasta ${num(llamadas)} llamadas a Google Places.`;
+    return c;
+  };
+  form.addEventListener('change', resumen);
+  resumen();
+  $('#btn-cancelar').onclick = () => { if (TAREA) TAREA.cancelar = true; };
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    if (!CONF.claves.google) return aviso('Falta la clave de Google en Vercel. Mirá Configuración.');
+    const consultas = resumen();
+    const paginas = form.modo.value === 'muestra' ? 1 : Number(form.paginas.value);
+    $('#btn-buscar').disabled = true; $('#btn-cancelar').hidden = false; $('#bus-prog').hidden = false;
+    let nuevos = 0;
+    const cancelada = await enTandas(consultas, 3, 1, async (tanda) => {
+      try {
+        const r = await api('buscar', { consultas: tanda, paginas });
+        nuevos += agregarLeads(r.leads);
+        r.errores.forEach((x) => log('bus', x));
+      } catch (err) { log('bus', err.message); }
+    }, (h, t) => progreso('bus', h, t, `${h} de ${t} búsquedas. ${nuevos} negocios nuevos.`));
+    registrar(`Búsqueda: ${nuevos} negocios nuevos${cancelada ? ' (detenida)' : ''}`);
+    guardar();
+    $('#btn-buscar').disabled = false; $('#btn-cancelar').hidden = true;
+    aviso(`${nuevos} negocios nuevos.`);
+  };
+  $('#form-csv').onsubmit = async (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    const filas = leerCsv(await f.get('archivo').text());
+    const lista = filas.map((fila) => filaALead(fila, f.get('nicho'), f.get('zona') || null)).filter(Boolean);
+    const nuevos = agregarLeads(lista);
+    registrar(`Importación CSV: ${nuevos} negocios nuevos`);
+    guardar();
+    aviso(`Importados ${nuevos} negocios nuevos de ${lista.length} filas.`);
+  };
+}
+
+function leerCsv(texto) {
+  const filas = [];
+  let fila = [], campo = '', comillas = false;
+  const sep = (texto.split('\n')[0].match(/;/g) || []).length > (texto.split('\n')[0].match(/,/g) || []).length ? ';' : ',';
+  for (let i = 0; i < texto.length; i++) {
+    const c = texto[i];
+    if (comillas) {
+      if (c === '"' && texto[i + 1] === '"') { campo += '"'; i++; } else if (c === '"') comillas = false; else campo += c;
+    } else if (c === '"') comillas = true;
+    else if (c === sep) { fila.push(campo); campo = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && texto[i + 1] === '\n') i++; fila.push(campo); filas.push(fila); fila = []; campo = ''; }
+    else campo += c;
+  }
+  if (campo || fila.length) { fila.push(campo); filas.push(fila); }
+  const [cabecera, ...resto] = filas.filter((f) => f.some((x) => x.trim()));
+  if (!cabecera) return [];
+  const claves = cabecera.map((h) => h.replace(/^\uFEFF/, '').trim().toLowerCase());
+  return resto.map((f) => Object.fromEntries(claves.map((k, i) => [k, (f[i] || '').trim()])));
+}
+const ALIAS = {
+  nombre: ['nombre', 'name', 'title', 'business_name'], web: ['web', 'website', 'site', 'url', 'sitio'],
+  telefono: ['telefono', 'teléfono', 'phone', 'phone_number'], telefono_intl: ['telefono_intl', 'international_phone', 'phone_international'],
+  direccion: ['direccion', 'dirección', 'address', 'full_address'], rating: ['rating', 'calificacion', 'stars', 'totalscore'],
+  resenas: ['resenas', 'reseñas', 'reviews', 'reviews_count', 'userratingcount', 'reviewscount'], place_id: ['place_id', 'placeid', 'google_id'],
+  maps_url: ['maps_url', 'location_link', 'google_maps_url'], localidad: ['localidad', 'city', 'ciudad'], email: ['email', 'email_1', 'correo'],
+};
+const valorCsv = (fila, campo) => ALIAS[campo].map((a) => fila[a]).find((v) => v) || null;
+function filaALead(fila, nicho, zona) {
+  const nombre = valorCsv(fila, 'nombre');
+  if (!nombre) return null;
+  const web = valorCsv(fila, 'web');
+  const rating = valorCsv(fila, 'rating');
+  return {
+    id: valorCsv(fila, 'place_id') || `csv-${slug(nombre)}-${slug(web || '').slice(0, 20)}`,
+    place_id: valorCsv(fila, 'place_id'), nicho, zona, localidad: valorCsv(fila, 'localidad'), busqueda: 'importado', nombre,
+    direccion: valorCsv(fila, 'direccion'), telefono: valorCsv(fila, 'telefono'), telefono_intl: valorCsv(fila, 'telefono_intl'),
+    web, email: valorCsv(fila, 'email'), maps_url: valorCsv(fila, 'maps_url'),
+    rating: rating ? Number(String(rating).replace(',', '.')) : null, resenas: Number(valorCsv(fila, 'resenas') || 0) || 0, fuente: 'csv',
+  };
+}
+
+/* ---------- Auditar ---------- */
+function vistaAuditar() {
+  const pendientes = leads().filter((l) => !l.auditoria).length;
+  return `
+  <div class="cabecera"><div><h1>Auditar webs</h1><p>Revisa HTTPS, adaptación al celular, copyright viejo, plataforma, WhatsApp, formulario y email. Con PageSpeed además mide la velocidad móvil y guarda una captura del celular que después usa Claude.</p></div></div>
+  <section class="bloque">
+    <p><b>${num(pendientes)}</b> negocios sin auditar de ${num(leads().length)}.</p>
+    <form id="form-auditar" class="fila">
+      <label>Cuántos<input type="number" name="limite" min="1" value="${Math.min(Math.max(pendientes, 1), 300)}"></label>
+      <label class="check"><input type="checkbox" name="psi"> Incluir PageSpeed (lento: unos 20 segundos por web)</label>
+      <label class="check"><input type="checkbox" name="todos"> Volver a auditar los ya auditados</label>
+      <button class="boton primario" type="submit" id="btn-auditar">Auditar</button>
+      <button class="boton" type="button" id="btn-cancelar" hidden>Detener</button>
+    </form>
+    ${bloqueProgreso('aud')}
+  </section>`;
+}
+function montarAuditar() {
+  $('#btn-cancelar').onclick = () => { if (TAREA) TAREA.cancelar = true; };
+  $('#form-auditar').onsubmit = async (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    const psi = Boolean(f.get('psi'));
+    const lista = leads().filter((l) => f.get('todos') || !l.auditoria).sort((a, b) => (b.resenas || 0) - (a.resenas || 0)).slice(0, Number(f.get('limite')));
+    if (!lista.length) return aviso('No hay negocios para auditar.');
+    $('#btn-auditar').disabled = true; $('#btn-cancelar').hidden = false; $('#aud-prog').hidden = false;
+    let calientes = 0;
+    await enTandas(lista, psi ? 3 : 10, 3, async (tanda) => {
+      try {
+        const r = await api('auditar', { psi, leads: tanda.map(({ id, web, rating, resenas }) => ({ id, web, rating, resenas })) });
+        for (const [id, a] of Object.entries(r.resultados)) {
+          if (!E.leads[id]) continue;
+          E.leads[id].auditoria = a;
+          if (a.prioridad >= umbral()) calientes++;
+        }
+      } catch (err) { log('aud', err.message); }
+    }, (h, t) => progreso('aud', h, t, `${h} de ${t} auditados. ${calientes} prioritarios.`));
+    registrar(`Auditoría: ${lista.length} webs, ${calientes} prioritarias`);
+    guardar();
+    $('#btn-auditar').disabled = false; $('#btn-cancelar').hidden = true;
+    aviso('Auditoría terminada.');
+  };
+}
+
+/* ---------- Brecha ---------- */
+function vistaBrecha() {
+  const auditados = leads().filter((l) => l.auditoria);
+  if (!auditados.length) return `<div class="cabecera"><div><h1>Brecha digital</h1></div></div><p class="vacio">Todavía no hay auditorías. Buscá y auditá primero.</p>`;
+  const anioViejo = new Date().getFullYear() - 3;
+  const grupos = {};
+  for (const l of auditados) (grupos[`${l.nicho}|${l.zona || '-'}`] ??= []).push(l);
+  const pct = (arr, f) => (arr.length ? Math.round((arr.filter(f).length / arr.length) * 100) : null);
+  const filas = Object.entries(grupos).map(([k, arr]) => {
+    const [nicho, zona] = k.split('|');
+    const conWeb = arr.filter((l) => l.auditoria.estado_web === 'ok');
+    const conPsi = conWeb.filter((l) => l.auditoria.psi_movil != null);
+    return {
+      nicho, zona, n: arr.length,
+      sinWeb: pct(arr, (l) => l.auditoria.estado_web === 'sin_web'), redes: pct(arr, (l) => l.auditoria.estado_web === 'red_social'),
+      caida: pct(arr, (l) => l.auditoria.estado_web === 'caida'), https: pct(conWeb, (l) => !l.auditoria.https || l.auditoria.ssl_ok === 0),
+      movil: pct(conWeb, (l) => !l.auditoria.viewport), lenta: pct(conPsi, (l) => l.auditoria.psi_movil < 50),
+      vieja: pct(conWeb, (l) => l.auditoria.copyright_anio && l.auditoria.copyright_anio <= anioViejo),
+      contacto: pct(conWeb, (l) => !l.auditoria.whatsapp_web && !l.auditoria.tiene_form),
+      serios: pct(arr, (l) => l.auditoria.estado_web !== 'ok' || !l.auditoria.viewport),
+      calientes: arr.filter((l) => prioridad(l) >= umbral()).length,
+    };
+  });
+  const ranking = Object.values(filas.reduce((acc, f) => {
+    const r = (acc[f.nicho] ??= { nicho: f.nicho, n: 0, serios: 0, calientes: 0 });
+    r.n += f.n; r.serios += (f.serios * f.n) / 100; r.calientes += f.calientes;
+    return acc;
+  }, {})).sort((a, b) => b.calientes - a.calientes);
+  const p = (x) => (x == null ? '–' : `${x}%`);
+  return `
+  <div class="cabecera"><div><h1>Brecha digital</h1><p>Qué nicho y qué zona tienen peores webs y más prospectos prioritarios. "Problemas serios" es no tener web, usar solo redes, tenerla caída o no adaptada al celular.</p></div></div>
+  <section class="bloque"><h2>Ranking de nichos</h2>
+    <div class="tabla-scroll"><table><thead><tr><th>Nicho</th><th class="num">Auditados</th><th class="num">Con problemas serios</th><th class="num">Prioritarios</th></tr></thead><tbody>
+    ${ranking.map((r) => `<tr><td>${esc(nombreNicho(r.nicho))}</td><td class="num">${num(r.n)}</td><td class="num">${Math.round((r.serios / r.n) * 100)}%</td><td class="num"><b>${num(r.calientes)}</b></td></tr>`).join('')}
+    </tbody></table></div></section>
+  <section class="bloque"><h2>Por nicho y zona</h2>
+    <div class="tabla-scroll"><table><thead><tr><th>Nicho</th><th>Zona</th><th class="num">Auditados</th><th class="num">Sin web</th><th class="num">Solo redes</th><th class="num">Caída</th><th class="num">Sin HTTPS</th><th class="num">No apta celular</th><th class="num">Lenta</th><th class="num">Copyright viejo</th><th class="num">Sin WhatsApp ni form</th><th class="num">Prioritarios</th></tr></thead><tbody>
+    ${filas.sort((a, b) => a.nicho.localeCompare(b.nicho) || b.calientes - a.calientes).map((f) => `<tr><td>${esc(nombreNicho(f.nicho))}</td><td>${esc(nombreZona(f.zona))}</td><td class="num">${f.n}</td><td class="num">${p(f.sinWeb)}</td><td class="num">${p(f.redes)}</td><td class="num">${p(f.caida)}</td><td class="num">${p(f.https)}</td><td class="num">${p(f.movil)}</td><td class="num">${p(f.lenta)}</td><td class="num">${p(f.vieja)}</td><td class="num">${p(f.contacto)}</td><td class="num"><b>${f.calientes}</b></td></tr>`).join('')}
+    </tbody></table></div></section>`;
+}
+
+/* ---------- Analizar ---------- */
+const enBatchPendiente = () => new Set(E.batches.filter((b) => !b.procesado).flatMap((b) => Object.values(b.mapa)));
+const candidatosAnalisis = (rehacer) => {
+  const pendientes = enBatchPendiente();
+  return leads().filter((l) => l.auditoria && prioridad(l) >= umbral() && (rehacer || !l.analisis)
+    && !['baja', 'perdido'].includes(l.pipeline.etapa) && !pendientes.has(l.id)).sort((a, b) => prioridad(b) - prioridad(a));
+};
+const leadParaApi = (l) => ({ id: l.id, nombre: l.nombre, nicho: l.nicho, localidad: l.localidad, rating: l.rating, resenas: l.resenas, email: l.email, auditoria: l.auditoria });
+
+function vistaAnalizar() {
+  const cand = candidatosAnalisis(false).length;
+  const conCosto = leads().filter((l) => l.analisis?.costo_usd != null);
+  const porModelo = conCosto.reduce((a, l) => { const m = (a[l.analisis.modelo] ??= { n: 0, usd: 0, ti: 0, to: 0 }); m.n++; m.usd += l.analisis.costo_usd; m.ti += l.analisis.tokens_entrada || 0; m.to += l.analisis.tokens_salida || 0; return a; }, {});
+  const modelos = CONF?.modelos?.disponibles || [];
+  return `
+  <div class="cabecera"><div><h1>Analizar con Claude</h1><p>Escribe el mensaje, elige los problemas a mencionar y redacta los textos de la demo. Analizá solo lo que van a contactar en uno o dos días: un análisis que no se usa es plata tirada.</p></div></div>
+  ${CONF && !CONF.claves.anthropic ? '<p class="nota">No hay clave de Anthropic cargada: se usan plantillas (gratis, pero menos personalizadas). El modo batch necesita la clave.</p>' : ''}
+  <section class="bloque">
+    <p><b>${num(cand)}</b> negocios prioritarios sin analizar.</p>
+    <form id="form-analizar" class="fila">
+      <label>Cuántos<input type="number" name="cantidad" min="1" value="${Math.max(1, Math.min(cand || 1, Number(E.ajustes.tamano_lote) || 30))}"></label>
+      <label>Modo<select name="modo"><option value="directo">Directo (en el momento)</option><option value="batch">Batch (mitad de precio, en horas)</option></select></label>
+      <label>Modelo<select name="modelo"><option value="">Automático${CONF ? ` (${esc(CONF.modelos.principal)}${CONF.modelos.economico ? ` / ${esc(CONF.modelos.economico)}` : ''})` : ''}</option>${modelos.map((m) => `<option value="${esc(m)}">${esc(m)}</option>`).join('')}</select></label>
+      <label class="check"><input type="checkbox" name="rehacer"> Rehacer los ya analizados</label>
+      <button class="boton primario" type="submit" id="btn-analizar">Analizar</button>
+    </form>
+    ${bloqueProgreso('ana')}
+  </section>
+  <section class="bloque"><h2>Batches</h2>
+    ${E.batches.length ? `<div class="tabla-scroll"><table><thead><tr><th>Enviado</th><th class="num">Negocios</th><th>Estado</th><th></th></tr></thead><tbody>
+    ${E.batches.slice().reverse().map((b) => `<tr><td>${new Date(b.creado).toLocaleString('es-AR')}</td><td class="num">${Object.keys(b.mapa).length}</td><td>${b.procesado ? 'Resultados guardados' : esc(b.estado || 'en proceso')}</td><td>${b.procesado ? '' : `<button class="boton chico" data-batch="${esc(b.id)}">Traer resultados</button>`}</td></tr>`).join('')}
+    </tbody></table></div>` : '<p class="tenue">No enviaron batches todavía.</p>'}
+  </section>
+  <section class="bloque"><h2>Consumo</h2>
+    ${conCosto.length ? `<div class="tabla-scroll"><table><thead><tr><th>Modelo</th><th class="num">Análisis</th><th class="num">Tokens entrada</th><th class="num">Tokens salida</th><th class="num">USD</th><th class="num">USD por negocio</th></tr></thead><tbody>
+    ${Object.entries(porModelo).map(([m, x]) => `<tr><td>${esc(m)}</td><td class="num">${x.n}</td><td class="num">${num(x.ti)}</td><td class="num">${num(x.to)}</td><td class="num">${num(x.usd, 4)}</td><td class="num">${num(x.usd / x.n, 4)}</td></tr>`).join('')}
+    </tbody></table></div>` : '<p class="tenue">Sin análisis con IA todavía.</p>'}
+  </section>`;
+}
+function guardarAnalisis(id, datos) {
+  if (!E.leads[id]) return;
+  E.leads[id].analisis = { ...datos, creado: ahora() };
+}
+function montarAnalizar() {
+  $('#form-analizar').onsubmit = async (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    const lista = candidatosAnalisis(Boolean(f.get('rehacer'))).slice(0, Number(f.get('cantidad')));
+    if (!lista.length) return aviso('No hay negocios para analizar. ¿Auditaste? ¿El umbral es muy alto?');
+    const ajustes = { firma: E.ajustes.firma || E.ajustes.quien, marca: E.ajustes.marca, firma_web: E.ajustes.firma_web };
+    const modelo = f.get('modelo') || undefined;
+    $('#btn-analizar').disabled = true;
+    try {
+      if (f.get('modo') === 'batch') {
+        const r = await api('analizar', { accion: 'batch-enviar', leads: lista.map(leadParaApi), ajustes, modelo });
+        E.batches.push({ id: r.id, creado: ahora(), estado: r.estado, mapa: r.mapa, procesado: false });
+        registrar(`Batch enviado con ${lista.length} negocios`);
+        guardar();
+        aviso('Batch enviado. Volvé en unas horas y tocá "Traer resultados".');
+        mostrar();
+        return;
+      }
+      $('#ana-prog').hidden = false;
+      let conIA = 0;
+      await enTandas(lista, 3, 2, async (tanda) => {
+        try {
+          const r = await api('analizar', { accion: 'directo', leads: tanda.map(leadParaApi), ajustes, modelo });
+          for (const [id, datos] of Object.entries(r.resultados)) { guardarAnalisis(id, datos); if (datos.modelo !== 'plantilla') conIA++; }
+          r.errores?.forEach((x) => log('ana', x));
+        } catch (err) { log('ana', err.message); }
+      }, (h, t) => progreso('ana', h, t));
+      registrar(`Análisis: ${lista.length} negocios (${conIA} con IA)`);
+      guardar();
+      aviso('Análisis terminado. Ya aparecen en el Lote del día.');
+    } catch (err) { aviso(err.message); } finally { const b = $('#btn-analizar'); if (b) b.disabled = false; }
+  };
+  $('#vista').onclick = async (e) => {
+    const b = e.target.closest('[data-batch]');
+    if (!b) return;
+    const lote = E.batches.find((x) => x.id === b.dataset.batch);
+    b.disabled = true;
+    try {
+      const leadsPorCustomId = Object.fromEntries(Object.entries(lote.mapa).filter(([, id]) => E.leads[id]).map(([cid, id]) => [cid, leadParaApi(E.leads[id])]));
+      const ajustes = { firma: E.ajustes.firma || E.ajustes.quien, marca: E.ajustes.marca, firma_web: E.ajustes.firma_web };
+      const r = await api('analizar', { accion: 'batch-resultados', id: lote.id, leadsPorCustomId, ajustes });
+      lote.estado = r.estado;
+      if (r.estado !== 'ended') { aviso('Todavía está en proceso. Probá más tarde.'); guardar(); mostrar(); return; }
+      for (const [id, datos] of Object.entries(r.resultados)) guardarAnalisis(id, datos);
+      lote.procesado = true;
+      registrar(`Batch recibido: ${Object.keys(r.resultados).length} análisis`);
+      guardar();
+      aviso('Resultados guardados.');
+      mostrar();
+    } catch (err) { aviso(err.message); b.disabled = false; }
+  };
+}
+
+/* ---------- Lote del día ---------- */
+const SEGUIMIENTOS = {
+  1: (n, d) => `Hola, te escribí hace unos días con una propuesta para la web de ${n}: ${d} ¿Llegaste a verla? Si te sirve, lo charlamos 15 minutos esta semana.`,
+  2: (n, d) => `Te escribo por última vez sobre esto: la demo de ${n} queda en ${d} por si en algún momento querés retomarlo. Si preferís que no te escriba más, avisame y listo. Saludos, ${E.ajustes.firma || E.ajustes.quien}.`,
+};
+function filtroResponsable(l, filtro) {
+  if (filtro === 'todos') return true;
+  if (filtro === 'mios') return !l.pipeline.responsable || l.pipeline.responsable === E.ajustes.quien;
+  return !l.pipeline.responsable;
+}
+function vistaLote() {
+  const filtro = sessionStorage.getItem('radar-filtro-lote') || 'mios';
+  const L = leads().filter((l) => filtroResponsable(l, filtro));
+  const seg = L.filter((l) => l.pipeline.etapa === 'contactado' && l.pipeline.proximo && l.pipeline.proximo <= hoy() && l.analisis);
+  const nuevos = L.filter((l) => l.analisis && l.pipeline.etapa === 'nuevo' && prioridad(l) >= umbral()).sort((a, b) => prioridad(b) - prioridad(a)).slice(0, Number(E.ajustes.tamano_lote) || 30);
+  return `
+  <div class="cabecera"><div><h1>Lote del día</h1><p>Revisá la demo, ajustá el mensaje si hace falta, mandalo por WhatsApp y marcalo como contactado. Primero los seguimientos.</p></div>
+    <label>Mostrar<select id="filtro-lote"><option value="mios"${filtro === 'mios' ? ' selected' : ''}>Míos y sin asignar</option><option value="libres"${filtro === 'libres' ? ' selected' : ''}>Sin asignar</option><option value="todos"${filtro === 'todos' ? ' selected' : ''}>Todos</option></select></label></div>
+  ${seg.length ? `<h2>Seguimientos de hoy (${seg.length})</h2><div class="lote">${seg.map((l) => tarjeta(l, true)).join('')}</div>` : ''}
+  <h2 style="margin-top:1.5rem">Primer contacto (${nuevos.length})</h2>
+  ${nuevos.length ? `<div class="lote">${nuevos.map((l) => tarjeta(l, false)).join('')}</div>` : '<p class="vacio">No hay negocios analizados listos. Pasá por <a href="#analizar">Analizar</a>.</p>'}`;
+}
+function tarjeta(l, esSeguimiento) {
+  const a = l.auditoria || {};
+  const [wa, conf] = numeroWhatsapp(l.telefono, l.telefono_intl, a.whatsapp_web);
+  const email = a.email_web || l.email;
+  const problemas = (l.analisis.problemas || []).slice(0, 3);
+  return `<article class="tarjeta${esSeguimiento ? ' seguimiento' : ''}" data-id="${esc(l.id)}" data-seg="${esSeguimiento ? l.pipeline.intentos : ''}">
+    <header><h3>${esc(l.nombre)}</h3><span class="prio ${prioridad(l) >= 75 ? 'alta' : ''}">${prioridad(l)}</span></header>
+    <p class="meta">${esc(nombreNicho(l.nicho))}, ${esc(l.localidad || '')}. ${l.rating ? `${String(l.rating).replace('.', ',')} en Google (${l.resenas} reseñas). ` : ''}${a.url_final && a.estado_web === 'ok' ? `<a href="${esc(a.url_final)}" target="_blank" rel="noopener">Su web</a>. ` : 'Sin web propia. '}${esSeguimiento ? `Intento ${l.pipeline.intentos + 1} de 3.` : ''}</p>
+    ${!esSeguimiento && problemas.length ? `<ul>${problemas.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}
+    <label>Mensaje<textarea data-mensaje>Preparando el link de la demo…</textarea></label>
+    <div class="botones">
+      <button class="boton wa" data-accion="wa" ${wa ? `data-numero="${wa}"` : 'disabled'}>WhatsApp</button>
+      ${email && !esSeguimiento ? `<button class="boton" data-accion="email" data-email="${esc(email)}">Email</button>` : ''}
+      ${l.telefono ? `<a class="boton" href="tel:${esc(digitos(l.telefono_intl || l.telefono))}">Llamar</a>` : ''}
+      <button class="boton" data-accion="copiar">Copiar</button>
+      <a class="boton" data-demo target="_blank" rel="noopener">Ver demo</a>
+      <span class="confianza">${CONFIANZA[wa ? conf : '']}</span>
+    </div>
+    <div class="botones">
+      <button class="boton primario" data-accion="contactado">Marcar contactado</button>
+      <button class="boton" data-accion="respondio">Respondió</button>
+      <button class="boton peligro" data-accion="baja">No le escribimos más</button>
+      <button class="boton" data-accion="detalle">Detalle</button>
+    </div>
+  </article>`;
+}
+async function montarLote() {
+  $('#filtro-lote').onchange = (e) => { sessionStorage.setItem('radar-filtro-lote', e.target.value); mostrar(); };
+  for (const t of $$('.tarjeta')) {
+    const l = E.leads[t.dataset.id];
+    const url = await linkDemo(l);
+    t.querySelector('[data-demo]').href = url;
+    const texto = t.dataset.seg ? (SEGUIMIENTOS[Number(t.dataset.seg)] || SEGUIMIENTOS[2])(l.nombre, url) : (l.analisis.mensaje_whatsapp || '').replaceAll('{DEMO_URL}', url);
+    t.querySelector('[data-mensaje]').value = texto;
+  }
+  $('#vista').onclick = async (e) => {
+    const b = e.target.closest('[data-accion]');
+    if (!b) return;
+    const t = b.closest('.tarjeta');
+    const l = E.leads[t.dataset.id];
+    const texto = t.querySelector('[data-mensaje]').value;
+    const accion = b.dataset.accion;
+    if (accion === 'wa') window.open(`https://wa.me/${b.dataset.numero}?text=${encodeURIComponent(texto)}`, '_blank', 'noopener');
+    else if (accion === 'email') {
+      const url = await linkDemo(l);
+      location.href = `mailto:${b.dataset.email}?subject=${encodeURIComponent(l.analisis.email_asunto || `Una propuesta para la web de ${l.nombre}`)}&body=${encodeURIComponent((l.analisis.email_cuerpo || texto).replaceAll('{DEMO_URL}', url))}`;
+    } else if (accion === 'copiar') { await navigator.clipboard.writeText(texto); aviso('Mensaje copiado.'); }
+    else if (accion === 'detalle') abrirDetalle(l.id);
+    else {
+      marcar(l, accion === 'baja' ? 'baja' : accion);
+      t.style.opacity = '.4';
+      aviso(accion === 'contactado' ? `Listo. El seguimiento queda para el ${l.pipeline.proximo || '—'}.` : 'Actualizado.');
+      setTimeout(mostrar, 500);
+    }
+  };
+}
+
+/* ---------- Contactos (CRM) ---------- */
+function vistaCrm() {
+  const f = JSON.parse(sessionStorage.getItem('radar-filtro-crm') || '{}');
+  const texto = (f.q || '').toLowerCase();
+  const lista = leads().filter((l) => (!f.etapa || l.pipeline.etapa === f.etapa) && (!f.nicho || l.nicho === f.nicho)
+    && (!f.resp || (f.resp === '-' ? !l.pipeline.responsable : l.pipeline.responsable === f.resp))
+    && (!texto || `${l.nombre} ${l.localidad} ${l.web || ''}`.toLowerCase().includes(texto)))
+    .sort((a, b) => prioridad(b) - prioridad(a));
+  const responsables = [...new Set(leads().map((l) => l.pipeline.responsable).filter(Boolean))];
+  return `
+  <div class="cabecera"><div><h1>Contactos</h1><p>Todos los negocios, con su etapa y responsable. Tocá uno para ver el detalle, cambiar la etapa o agregar notas.</p></div></div>
+  <form id="filtros-crm" class="fila" style="margin-bottom:1rem">
+    <label>Buscar<input name="q" value="${esc(f.q || '')}" placeholder="Nombre, localidad o web"></label>
+    <label>Etapa<select name="etapa"><option value="">Todas</option>${ETAPAS.map((e) => `<option value="${e}"${f.etapa === e ? ' selected' : ''}>${NOMBRE_ETAPA[e]}</option>`).join('')}</select></label>
+    <label>Nicho<select name="nicho">${opcionesNicho().replace(`value="${f.nicho}"`, `value="${f.nicho}" selected`)}</select></label>
+    <label>Responsable<select name="resp"><option value="">Todos</option><option value="-"${f.resp === '-' ? ' selected' : ''}>Sin asignar</option>${responsables.map((r) => `<option${f.resp === r ? ' selected' : ''}>${esc(r)}</option>`).join('')}</select></label>
+  </form>
+  ${lista.length ? `<p class="tenue">${num(lista.length)} negocios${lista.length > 300 ? ', mostrando los 300 de mayor prioridad' : ''}.</p>
+  <div class="tabla-scroll"><table><thead><tr><th>Negocio</th><th>Nicho</th><th>Localidad</th><th class="num">Prioridad</th><th>Etapa</th><th>Responsable</th><th>Seguimiento</th></tr></thead><tbody>
+  ${lista.slice(0, 300).map((l) => `<tr class="clic" data-id="${esc(l.id)}"><td>${esc(l.nombre)}</td><td>${esc(nombreNicho(l.nicho))}</td><td>${esc((l.localidad || '').split(',')[0])}</td><td class="num">${prioridad(l) < 0 ? '–' : prioridad(l)}</td><td><span class="chip ${l.pipeline.etapa}">${NOMBRE_ETAPA[l.pipeline.etapa]}</span></td><td>${esc(l.pipeline.responsable || '')}</td><td>${esc(l.pipeline.proximo || '')}</td></tr>`).join('')}
+  </tbody></table></div>` : '<p class="vacio">No hay negocios con esos filtros.</p>'}`;
+}
+function montarCrm() {
+  const form = $('#filtros-crm');
+  const aplicar = () => { sessionStorage.setItem('radar-filtro-crm', JSON.stringify(Object.fromEntries(new FormData(form)))); mostrar(); };
+  form.onchange = aplicar;
+  form.q.oninput = () => { clearTimeout(aplicar.t); aplicar.t = setTimeout(aplicar, 400); };
+  form.onsubmit = (e) => { e.preventDefault(); aplicar(); };
+  $('#vista').onclick = (e) => { const tr = e.target.closest('tr[data-id]'); if (tr) abrirDetalle(tr.dataset.id); };
+}
+
+async function abrirDetalle(id) {
+  const l = E.leads[id];
+  if (!l) return;
+  const a = l.auditoria || {};
+  const an = l.analisis;
+  const d = $('#detalle');
+  const demo = an ? await linkDemo(l) : null;
+  d.innerHTML = `<div class="interior">
+    <button class="boton chico cerrar" data-cerrar>Cerrar</button>
+    <h2>${esc(l.nombre)}</h2>
+    <dl>
+      <dt>Nicho</dt><dd>${esc(nombreNicho(l.nicho))}</dd>
+      <dt>Localidad</dt><dd>${esc(l.localidad || '')}</dd>
+      <dt>Dirección</dt><dd>${esc(l.direccion || '–')}</dd>
+      <dt>Teléfono</dt><dd>${esc(l.telefono || '–')}</dd>
+      <dt>Web</dt><dd>${l.web ? `<a href="${esc(l.web)}" target="_blank" rel="noopener">${esc(l.web)}</a>` : '–'}</dd>
+      <dt>Email</dt><dd>${esc(a.email_web || l.email || '–')}</dd>
+      <dt>Google</dt><dd>${l.rating ? `${l.rating} (${l.resenas} reseñas)` : '–'}${l.maps_url ? `, <a href="${esc(l.maps_url)}" target="_blank" rel="noopener">ver en Maps</a>` : ''}</dd>
+      <dt>Prioridad</dt><dd>${a.prioridad ?? '–'}${a.prioridad != null ? ` (web ${a.score_oportunidad}, negocio ${a.score_valor})` : ''}</dd>
+    </dl>
+    ${a.motivos?.length ? `<h3>Problemas detectados</h3><ul>${a.motivos.map((m) => `<li>${esc(m)}</li>`).join('')}</ul>` : ''}
+    ${an ? `<h3>Mensaje</h3><p style="white-space:pre-wrap">${esc((an.mensaje_whatsapp || '').replaceAll('{DEMO_URL}', demo))}</p>
+      ${an.email_cuerpo ? `<details><summary>Email: ${esc(an.email_asunto)}</summary><p style="white-space:pre-wrap">${esc(an.email_cuerpo.replaceAll('{DEMO_URL}', demo))}</p></details>` : ''}
+      <p class="tenue">Generado con ${esc(an.modelo)}${an.costo_usd != null ? `, USD ${num(an.costo_usd, 4)}` : ''}.</p>
+      <p><a class="boton" href="${esc(demo)}" target="_blank" rel="noopener">Ver demo</a></p>` : ''}
+    <h3>Seguimiento</h3>
+    <form id="form-detalle" class="fila">
+      <label>Etapa<select name="etapa">${ETAPAS.map((e) => `<option value="${e}"${l.pipeline.etapa === e ? ' selected' : ''}>${NOMBRE_ETAPA[e]}</option>`).join('')}</select></label>
+      <label>Responsable<input name="responsable" value="${esc(l.pipeline.responsable || '')}"></label>
+      <label>Próximo seguimiento<input type="date" name="proximo" value="${esc(l.pipeline.proximo || '')}"></label>
+      <button class="boton primario" type="submit">Guardar</button>
+    </form>
+    <h3 style="margin-top:1.2rem">Notas</h3>
+    <ul class="notas">${(l.pipeline.notas || []).slice().reverse().map((n) => `<li>${esc(n.texto)}<br><small>${new Date(n.fecha).toLocaleString('es-AR')}${n.quien ? `, ${esc(n.quien)}` : ''}</small></li>`).join('') || '<li class="tenue">Sin notas.</li>'}</ul>
+    <form id="form-nota" class="fila"><label>Nueva nota<input name="texto" required placeholder="Ej.: pidió presupuesto, llamar el martes 18 h"></label><button class="boton" type="submit">Agregar</button></form>
+    <p style="margin-top:1.2rem"><button class="boton chico" data-reanalizar>Analizar de nuevo</button> <button class="boton chico peligro" data-eliminar>Eliminar negocio</button></p>
+  </div>`;
+  d.showModal();
+  d.onclick = async (e) => {
+    if (e.target === d || e.target.closest('[data-cerrar]')) { d.close(); return; }
+    if (e.target.closest('[data-eliminar]') && confirm(`¿Eliminar ${l.nombre}?`)) { delete E.leads[id]; registrar(`Eliminado: ${l.nombre}`); guardar(); d.close(); mostrar(); }
+    if (e.target.closest('[data-reanalizar]')) {
+      if (!l.auditoria) return aviso('Primero hay que auditarlo.');
+      e.target.disabled = true;
+      try {
+        const r = await api('analizar', { accion: 'directo', leads: [leadParaApi(l)], ajustes: { firma: E.ajustes.firma || E.ajustes.quien, marca: E.ajustes.marca, firma_web: E.ajustes.firma_web } });
+        guardarAnalisis(id, r.resultados[id]); guardar(); abrirDetalle(id);
+      } catch (err) { aviso(err.message); e.target.disabled = false; }
+    }
+  };
+  $('#form-detalle').onsubmit = (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    const etapa = f.get('etapa');
+    if (etapa !== l.pipeline.etapa) marcar(l, etapa);
+    l.pipeline.responsable = f.get('responsable') || null;
+    l.pipeline.proximo = f.get('proximo') || null;
+    l.pipeline.actualizado = ahora();
+    guardar(); aviso('Guardado.'); d.close(); mostrar();
+  };
+  $('#form-nota').onsubmit = (e) => {
+    e.preventDefault();
+    l.pipeline.notas.push({ fecha: ahora(), quien: E.ajustes.quien, texto: new FormData(e.target).get('texto') });
+    l.pipeline.actualizado = ahora();
+    registrar(`Nota en ${l.nombre}`);
+    guardar(); abrirDetalle(id);
+  };
+}
+
+/* ---------- Configuración ---------- */
+function vistaConfig() {
+  const A = E.ajustes;
+  const clave = (k, ok) => `<div class="estado-clave"><span class="punto ${ok ? 'ok' : ''}"></span><code>${k}</code>: ${ok ? 'cargada' : 'falta'}</div>`;
+  return `
+  <div class="cabecera"><div><h1>Configuración</h1></div></div>
+  <section class="bloque"><h2>Cómo firmamos</h2>
+    <form id="form-ajustes" class="fila">
+      <label>Tu nombre<input name="quien" value="${esc(A.quien)}" required></label>
+      <label>Firma de los mensajes<input name="firma" value="${esc(A.firma)}" placeholder="Si queda vacío, tu nombre"></label>
+      <label>Marca<input name="marca" value="${esc(A.marca)}" placeholder="Nombre del estudio"></label>
+      <label>Web para la firma<input name="firma_web" value="${esc(A.firma_web)}" placeholder="https://…"></label>
+      <label>Prioridad mínima<input type="number" name="umbral" min="0" max="100" value="${esc(A.umbral)}"></label>
+      <label>Tamaño del lote<input type="number" name="tamano_lote" min="1" max="200" value="${esc(A.tamano_lote)}"></label>
+      <button class="boton primario" type="submit">Guardar</button>
+    </form>
+  </section>
+  <section class="bloque"><h2>Claves en Vercel</h2>
+    ${CONF ? clave('GOOGLE_MAPS_API_KEY', CONF.claves.google) + clave('ANTHROPIC_API_KEY', CONF.claves.anthropic) + clave('PAGESPEED_API_KEY (opcional, usa la de Google si falta)', CONF.claves.pagespeed) : ''}
+    <p style="margin-top:1rem">Se cargan en Vercel, no acá: proyecto <b>radar-panel</b>, Settings, Environment Variables. Después de agregarlas hay que hacer Redeploy del último deployment para que tomen efecto. Opcionales: <code>CLAUDE_MODEL</code> (por defecto claude-sonnet-5), <code>CLAUDE_MODEL_ECONOMICO</code> (por ejemplo claude-haiku-4-5-20251001), <code>PRIORIDAD_MODELO_PRINCIPAL</code> y <code>NICHOS_MODELO_PRINCIPAL</code>.</p>
+    <p>En Google Cloud: habilitar Places API (New) y PageSpeed Insights API, crear una API key restringida a esas dos y poner una alerta de presupuesto.</p>
+  </section>
+  <section class="bloque"><h2>Datos</h2>
+    <p>Los datos se guardan en este navegador. Para compartir la lista con tu socio, exportala y que él la importe: se combinan sin pisarse (gana el cambio más reciente de cada negocio).</p>
+    <p class="tenue">${num(leads().length)} negocios, ${num(E.batches.length)} batches, ${num(E.eventos.length)} eventos.</p>
+    <div class="fila">
+      <button class="boton" id="btn-exportar">Exportar archivo</button>
+      <label class="boton" style="display:inline-flex">Importar archivo<input type="file" id="archivo-importar" accept=".json,application/json" hidden></label>
+      <button class="boton peligro" id="btn-borrar">Borrar todo</button>
+      <button class="boton" id="btn-salir">Cerrar sesión</button>
+    </div>
+  </section>`;
+}
+function montarConfig() {
+  $('#form-ajustes').onsubmit = (e) => {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.target));
+    Object.assign(E.ajustes, f, { umbral: Number(f.umbral), tamano_lote: Number(f.tamano_lote) });
+    localStorage.setItem('radar-quien', E.ajustes.quien);
+    guardar(); pintarUsuario(); aviso('Guardado.');
+  };
+  $('#btn-exportar').onclick = () => {
+    const blob = new Blob([JSON.stringify(E)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `radar-${hoy()}-${slug(E.ajustes.quien || 'datos')}.json`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+  $('#archivo-importar').onchange = async (e) => {
+    try {
+      const otro = JSON.parse(await e.target.files[0].text());
+      const n = combinar(otro);
+      guardar(); aviso(`Importado: ${n.nuevos} negocios nuevos y ${n.actualizados} actualizados.`); mostrar();
+    } catch { aviso('El archivo no es válido.'); }
+  };
+  $('#btn-borrar').onclick = () => {
+    if (!confirm('¿Borrar todos los datos de este navegador? Exportá antes si los querés conservar.')) return;
+    const ajustes = E.ajustes;
+    E = estadoInicial(); E.ajustes = ajustes; guardar(); mostrar();
+  };
+  $('#btn-salir').onclick = salir;
+}
+const fechaDe = (x) => x || '';
+function combinar(otro) {
+  let nuevos = 0, actualizados = 0;
+  for (const [id, l] of Object.entries(otro.leads || {})) {
+    const mio = E.leads[id];
+    if (!mio) { E.leads[id] = l; nuevos++; continue; }
+    let cambio = false;
+    if (fechaDe(l.auditoria?.auditado) > fechaDe(mio.auditoria?.auditado)) { mio.auditoria = l.auditoria; cambio = true; }
+    if (fechaDe(l.analisis?.creado) > fechaDe(mio.analisis?.creado)) { mio.analisis = l.analisis; cambio = true; }
+    const notas = new Map([...(mio.pipeline.notas || []), ...(l.pipeline?.notas || [])].map((n) => [`${n.fecha}|${n.texto}`, n]));
+    if (fechaDe(l.pipeline?.actualizado) > fechaDe(mio.pipeline.actualizado)) { mio.pipeline = { ...l.pipeline }; cambio = true; }
+    mio.pipeline.notas = [...notas.values()].sort((a, b) => a.fecha.localeCompare(b.fecha));
+    if (cambio) actualizados++;
+  }
+  const ids = new Set(E.batches.map((b) => b.id));
+  for (const b of otro.batches || []) if (!ids.has(b.id)) E.batches.push(b);
+  const eventos = new Map([...E.eventos, ...(otro.eventos || [])].map((x) => [`${x.fecha}|${x.texto}`, x]));
+  E.eventos = [...eventos.values()].sort((a, b) => b.fecha.localeCompare(a.fecha)).slice(0, 300);
+  return { nuevos, actualizados };
+}
+
+/* ---------- router y arranque ---------- */
+const VISTAS = {
+  guia: [vistaGuia, montarGuia], inicio: [vistaInicio], buscar: [vistaBuscar, montarBuscar], auditar: [vistaAuditar, montarAuditar],
+  brecha: [vistaBrecha], analizar: [vistaAnalizar, montarAnalizar], lote: [vistaLote, montarLote], crm: [vistaCrm, montarCrm], config: [vistaConfig, montarConfig],
+};
+async function mostrar() {
+  const nombre = VISTAS[location.hash.slice(1)] ? location.hash.slice(1) : 'guia';
+  const [vista, montar] = VISTAS[nombre];
+  if (!CONF && nombre !== 'guia') {
+    $('#vista').innerHTML = '<p class="tenue">Cargando configuración…</p>';
+    await cargarConf();
+  }
+  const main = $('#vista');
+  main.onclick = null;
+  main.innerHTML = vista();
+  window.scrollTo(0, 0);
+  for (const a of $$('.lateral a[href^="#"]')) {
+    if (a.getAttribute('href') === `#${nombre}` && !a.classList.contains('marca')) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  }
+  await montar?.();
+}
+let confPromesa = null;
+function cargarConf() {
+  confPromesa ??= api('estado').then((c) => { CONF = c; }).catch((e) => { confPromesa = null; aviso(e.message); });
+  return confPromesa;
+}
+function pintarUsuario() { $('#usuario').textContent = E.ajustes.quien ? `Sesión de ${E.ajustes.quien}` : ''; }
+function salir() {
+  localStorage.removeItem('radar-clave');
+  $('#app').hidden = true;
+  $('#acceso').hidden = false;
+}
+async function entrar() {
+  $('#acceso').hidden = true;
+  $('#app').hidden = false;
+  E = { ...estadoInicial(), ...((await idb.leer('estado')) || {}) };
+  if (!E.ajustes.quien) E.ajustes.quien = localStorage.getItem('radar-quien') || '';
+  pintarUsuario();
+  cargarConf();
+  await mostrar();
+}
+
+$('#form-acceso').onsubmit = async (e) => {
+  e.preventDefault();
+  const clave = $('#clave').value;
+  const quien = $('#quien').value.trim();
+  $('#error-acceso').textContent = '';
+  try {
+    await fetch('/api/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ clave }) })
+      .then(async (r) => { if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'No se pudo entrar.'); });
+    localStorage.setItem('radar-clave', clave);
+    localStorage.setItem('radar-quien', quien);
+    await entrar();
+    E.ajustes.quien = quien; pintarUsuario(); guardar();
+  } catch (err) { $('#error-acceso').textContent = err.message; }
+};
+window.addEventListener('hashchange', () => { if (TAREA) aviso('La tarea sigue corriendo en segundo plano.'); mostrar(); });
+
+if (localStorage.getItem('radar-clave')) entrar(); else { $('#acceso').hidden = false; $('#quien').value = localStorage.getItem('radar-quien') || ''; }

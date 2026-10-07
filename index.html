@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Radar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:ital,wght@0,400;0,600;0,800;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/estilos.css">
+</head>
+<body>
+
+<section id="acceso" class="acceso" hidden>
+  <form id="form-acceso" class="acceso-caja">
+    <h1>Radar</h1>
+    <p>El panel para encontrar negocios con webs flojas, venderles una nueva y llevar cada contacto hasta la venta.</p>
+    <label for="clave">Contraseña</label>
+    <input id="clave" type="password" autocomplete="current-password" required>
+    <label for="quien">Tu nombre</label>
+    <input id="quien" type="text" placeholder="Así sabemos quién contactó a quién" required>
+    <button class="boton primario" type="submit">Entrar</button>
+    <p class="error" id="error-acceso" role="alert"></p>
+  </form>
+</section>
+
+<div id="app" class="app" hidden>
+  <nav class="lateral" aria-label="Secciones">
+    <a class="marca" href="#guia">Radar</a>
+    <p class="grupo">Entender</p>
+    <a href="#guia">Guía</a>
+    <p class="grupo">Operar</p>
+    <a href="#inicio">Inicio</a>
+    <a href="#buscar">Buscar</a>
+    <a href="#auditar">Auditar</a>
+    <a href="#brecha">Brecha</a>
+    <a href="#analizar">Analizar</a>
+    <a href="#lote">Lote del día</a>
+    <a href="#crm">Contactos</a>
+    <p class="grupo">Ajustes</p>
+    <a href="#config">Configuración</a>
+    <p class="usuario" id="usuario"></p>
+  </nav>
+  <main id="vista" class="vista" tabindex="-1"></main>
+</div>
+
+<dialog id="detalle" class="detalle"></dialog>
+<div id="aviso" class="aviso" role="status" aria-live="polite"></div>
+
+<template id="tpl-guia">
+<article class="guia">
+  <header class="guia-hero">
+    <h1>Vendemos webs a negocios que ya tienen clientes, pero no una web que les traiga más.</h1>
+    <p class="bajada">Radar busca esos negocios en Google Maps, revisa sus webs, prioriza a los que más les conviene cambiar, les arma una demo y nos deja el mensaje listo. Nosotros hacemos lo que no se automatiza: hablar, vender y entregar.</p>
+  </header>
+
+  <section class="embudo-seccion" aria-labelledby="t-numeros">
+    <h2 id="t-numeros">Los números del mes</h2>
+    <p>Mové los valores para ver qué pasa. Son hipótesis para arrancar: las reales las vamos a medir en el panel con las primeras cien conversaciones.</p>
+    <div class="embudo-grilla">
+      <form class="controles" id="calc-embudo">
+        <label>Contactos por día <output data-para="contactos"></output><input type="range" name="contactos" min="5" max="80" step="5" value="30"></label>
+        <label>Días hábiles por mes <output data-para="dias"></output><input type="range" name="dias" min="10" max="26" value="22"></label>
+        <label>Responden <output data-para="respuesta" data-sufijo="%"></output><input type="range" name="respuesta" min="2" max="25" value="8"></label>
+        <label>De los que responden, aceptan una llamada <output data-para="llamada" data-sufijo="%"></output><input type="range" name="llamada" min="10" max="80" step="5" value="40"></label>
+        <label>Llamadas que terminan en venta <output data-para="cierre" data-sufijo="%"></output><input type="range" name="cierre" min="5" max="60" step="5" value="30"></label>
+        <label>Precio promedio de la web (USD) <output data-para="ticket"></output><input type="range" name="ticket" min="400" max="3000" step="100" value="900"></label>
+        <label>Clientes que toman el plan mensual <output data-para="plan" data-sufijo="%"></output><input type="range" name="plan" min="0" max="100" step="10" value="60"></label>
+        <label>Plan mensual (USD) <output data-para="mensual"></output><input type="range" name="mensual" min="20" max="150" step="5" value="50"></label>
+      </form>
+      <div class="embudo" id="embudo" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="t-nichos">
+    <h2 id="t-nichos">Por qué estos cuatro nichos</h2>
+    <p>No alcanza con que un rubro "tenga plata": tiene que estar entrando plata ahora, cada cliente tiene que valer mucho y sus webs tienen que estar flojas. En mayo de 2026 las empresas empleadoras del país eran 3,3% menos que un año antes (Neuquén fue la única provincia que creció), así que elegimos rubros con movimiento. Y la brecha existe: en un relevamiento de comercios de Mendoza, tres de cada cuatro no tenían web, aunque casi todos estaban en redes.</p>
+    <div class="nichos">
+      <section class="nicho">
+        <h3>Constructoras y desarrolladoras</h3>
+        <p>La construcción creció 2,8% en el primer semestre de 2026 según el INDEC y los permisos de obra saltaron 16,6% en mayo. Una operación inmobiliaria promedio en CABA ronda los USD 120.000 (Colegio de Escribanos). Cada emprendimiento nuevo necesita su propia landing: el mismo cliente nos compra varias veces.</p>
+        <p class="oferta">Web con obras + landing por emprendimiento. Hipótesis: USD 900–1.800 la web, 400–800 cada landing, 40–80 por mes.</p>
+      </section>
+      <section class="nicho">
+        <h3>Salud privada de alto ticket</h3>
+        <p>Implantes, ortodoncia, cirugía plástica y medicina estética. Argentina hizo más de un millón de procedimientos estéticos en 2022 y quedó séptima en el ranking mundial (ISAPS). El paciente paga de su bolsillo y compara online antes de pedir turno.</p>
+        <p class="oferta">Web con tratamientos + turnos por WhatsApp. Hipótesis: USD 700–1.400, 30–60 por mes. Ojo: nada de prometer resultados.</p>
+      </section>
+      <section class="nicho">
+        <h3>Estudios jurídicos por especialidad</h3>
+        <p>Hay unos 126.000 abogados en el país (FACA): el mercado está saturado y la mayoría no tiene presupuesto. Apuntamos a estudios de tres o más abogados en sucesiones, laboral, accidentes, empresarial y familia, donde un caso vale mucho y la gente elige por la web y las reseñas.</p>
+        <p class="oferta">Web por especialidad + consulta por WhatsApp. Hipótesis: USD 600–1.200, 30–60 por mes. Tono sobrio: los colegios regulan la publicidad.</p>
+      </section>
+      <section class="nicho">
+        <h3>Proveedores de energía y minería</h3>
+        <p>Vaca Muerta mueve una cadena de unas 800 pymes certificadas y Neuquén es la provincia que más empresas suma. Venden contratos grandes a operadoras y sus webs suelen ser de hace diez años. Advertencia: un informe de GAPP dice que el 65% de los proveedores tiene capacidad ociosa, así que vamos a los que están ganando contratos.</p>
+        <p class="oferta">Web B2B bilingüe. Hipótesis: USD 1.500–3.000, 60–120 por mes. Menos ventas, más caras.</p>
+      </section>
+    </div>
+  </section>
+
+  <section aria-labelledby="t-maquina">
+    <h2 id="t-maquina">Cómo funciona la máquina</h2>
+    <p>Siete pasos. Los cuatro primeros los hace el sistema; los últimos tres son nuestros.</p>
+    <div class="pasos" id="pasos">
+      <ol class="pasos-lista" role="tablist">
+        <li><button role="tab" data-paso="0" aria-selected="true">Buscar</button></li>
+        <li><button role="tab" data-paso="1">Auditar</button></li>
+        <li><button role="tab" data-paso="2">Priorizar</button></li>
+        <li><button role="tab" data-paso="3">Analizar</button></li>
+        <li><button role="tab" data-paso="4">Demo</button></li>
+        <li><button role="tab" data-paso="5">Contactar</button></li>
+        <li><button role="tab" data-paso="6">Seguir y cerrar</button></li>
+      </ol>
+      <div class="paso-detalle" id="paso-detalle" role="tabpanel"></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="t-costos">
+    <h2 id="t-costos">Cuánto cuesta operar</h2>
+    <p>El único costo que crece con el volumen es Claude, y es chico. Calculalo:</p>
+    <form class="calc-costo" id="calc-costo">
+      <label>Leads analizados por día <input type="number" name="leads" min="1" max="500" value="30"></label>
+      <label>Modelo
+        <select name="modelo">
+          <option value="sonnet">Sonnet 5 (mejor redacción)</option>
+          <option value="haiku">Haiku 4.5 (más barato)</option>
+        </select>
+      </label>
+      <label class="check"><input type="checkbox" name="batch" checked> Usar batch (mitad de precio, respuesta en horas)</label>
+      <p class="resultado-costo" id="resultado-costo" aria-live="polite"></p>
+    </form>
+    <p>Además: Google Places cobra por búsqueda (tiene un cupo gratis por mes; hay que poner una alerta de presupuesto en Google Cloud), PageSpeed es gratis con cuota, y este panel corre en Vercel. El plan gratuito de Vercel es para uso personal: cuando esto facture, conviene pasar al plan Pro.</p>
+  </section>
+
+  <section aria-labelledby="t-oferta">
+    <h2 id="t-oferta">La oferta</h2>
+    <div class="tabla-scroll">
+      <table>
+        <thead><tr><th>Nicho</th><th>Paquete</th><th>Precio (USD, hipótesis)</th><th>Plan mensual</th></tr></thead>
+        <tbody>
+          <tr><td>Constructoras</td><td>Web con obras + landing por emprendimiento</td><td>900–1.800 + 400–800 por landing</td><td>40–80</td></tr>
+          <tr><td>Salud privada</td><td>Web con tratamientos + turnos por WhatsApp</td><td>700–1.400</td><td>30–60</td></tr>
+          <tr><td>Estudios jurídicos</td><td>Web por especialidad + consulta por WhatsApp</td><td>600–1.200</td><td>30–60</td></tr>
+          <tr><td>Energía y minería</td><td>Web institucional bilingüe</td><td>1.500–3.000</td><td>60–120</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>El plan mensual incluye hosting, dominio, copias de seguridad, cambios chicos y la ficha de Google al día. Es lo que arma ingresos que se repiten: siempre se ofrece. Cobro: 50% para arrancar y 50% antes de publicar.</p>
+  </section>
+
+  <section aria-labelledby="t-contacto">
+    <h2 id="t-contacto">Cómo contactamos</h2>
+    <ol class="linea-tiempo">
+      <li><strong>Día 0.</strong> WhatsApp (o email si no hay teléfono) con uno o dos problemas concretos de su web y el link a su demo.</li>
+      <li><strong>Día 3.</strong> Seguimiento corto: "¿llegaste a verla?" y ofrecer 15 minutos.</li>
+      <li><strong>Día 7.</strong> Último mensaje: la demo queda online y ofrecemos no escribir más.</li>
+    </ol>
+    <p>Cualquier respuesta saca al contacto de la secuencia y pasa a conversación. Un "no" es baja para siempre. Nunca mentimos: no nos hacemos pasar por clientes y las demos avisan que son una propuesta. Los WhatsApp se mandan a mano, uno por uno, desde un número de WhatsApp Business que no sea el personal.</p>
+  </section>
+
+  <section aria-labelledby="t-llamada">
+    <h2 id="t-llamada">La llamada de 15 minutos</h2>
+    <ol>
+      <li><strong>Encuadre.</strong> "La idea es entender cómo te llegan los clientes y ver si una web nueva tiene sentido. Si no lo tiene, te lo digo."</li>
+      <li><strong>Preguntas.</strong> ¿Cómo te llega la mayoría de los clientes? ¿Cuántas consultas por mes? ¿Cuánto vale un cliente nuevo? ¿Quién más decide?</li>
+      <li><strong>Demo.</strong> En su celular. Solo dos cosas: el botón de WhatsApp y cómo se ve su nombre en Google.</li>
+      <li><strong>Oferta.</strong> Un paquete, un precio, un plazo. "Si un cliente nuevo te deja tanto, la web se paga con uno."</li>
+      <li><strong>Cierre.</strong> "¿Arrancamos? Te paso la seña y el formulario, y en siete días está publicada."</li>
+    </ol>
+    <details><summary>"Ya tengo web."</summary><p>"La vi. El tema no es tenerla sino que te traiga consultas: hoy en el celular no se ve bien y no hay forma de escribirte."</p></details>
+    <details><summary>"Me alcanza con Instagram."</summary><p>"Instagram sirve para quien ya te sigue. Quien te busca en Google por primera vez espera una web, y hoy encuentra a tu competencia."</p></details>
+    <details><summary>"Es caro."</summary><p>"¿Cuánto te deja un cliente? Si con uno la pagás, el riesgo es bajo. Si querés, arrancamos con menos y sumamos después."</p></details>
+    <details><summary>"Ahora no."</summary><p>"Dale, ¿te escribo en un mes? La demo queda online por si querés mostrársela a alguien."</p></details>
+  </section>
+
+  <section aria-labelledby="t-reparto">
+    <h2 id="t-reparto">Cómo nos repartimos</h2>
+    <p>Una forma simple: uno se ocupa de buscar, contactar y hacer las llamadas; el otro, de entregar las webs y el plan mensual. En el panel cada contacto tiene un responsable, así nadie le escribe dos veces al mismo negocio.</p>
+    <p class="nota"><strong>Importante:</strong> los datos del panel se guardan en el navegador de cada uno. Para trabajar sobre la misma lista, uno exporta el archivo desde Configuración y el otro lo importa (se combinan sin pisarse). Lo mejor es que uno sea el dueño de la lista y le pase el archivo al otro al final del día.</p>
+  </section>
+
+  <section aria-labelledby="t-rutina">
+    <h2 id="t-rutina">La rutina</h2>
+    <ul>
+      <li><strong>A la noche:</strong> Analizar en modo batch lo que se manda al día siguiente.</li>
+      <li><strong>A la mañana:</strong> traer los resultados del batch y abrir el Lote del día. Primero los seguimientos, después los nuevos.</li>
+      <li><strong>Durante el día:</strong> responder todo el mismo día y hacer las llamadas agendadas.</li>
+      <li><strong>Los viernes:</strong> buscar y auditar una tanda nueva, mirar la Brecha y el Inicio, y decidir qué nicho acelerar.</li>
+    </ul>
+  </section>
+</article>
+</template>
+
+<script type="module" src="/app.js"></script>
+</body>
+</html>
