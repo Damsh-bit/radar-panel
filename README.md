@@ -29,8 +29,5 @@ Ver [.env.example](.env.example). Las obligatorias son `PANEL_PASSWORD`, `GOOGLE
 
 ## Deploy
 
-No tiene Git conectado en Vercel: se publica con la CLI desde esta carpeta.
-
-```bash
-npx vercel --prod
-```
+El proyecto de Vercel está conectado a [Damsh-bit/radar-panel](https://github.com/Damsh-bit/radar-panel):
+cada push a `main` publica en producción y cada push a otra rama genera un deploy de vista previa.
