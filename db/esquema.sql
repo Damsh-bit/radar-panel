@@ -1,0 +1,47 @@
+-- Base de datos de Radar (Postgres en Supabase, proyecto radar-panel).
+-- Las tablas viven en el esquema "radar", que la API pública de Supabase no expone: solo entra el panel
+-- (api/datos.js) con el usuario radar_app por el pooler.
+
+create schema if not exists radar;
+
+-- Un negocio por fila. "datos" es el objeto completo del panel (búsqueda, auditoría, análisis y seguimiento).
+-- Al borrar queda la fila sin datos, así los otros navegadores se enteran y lo borran también.
+create table if not exists radar.leads (
+  id text primary key,
+  datos jsonb,
+  actualizado timestamptz not null default now(),
+  quien text,
+  borrado timestamptz
+);
+create index if not exists leads_actualizado on radar.leads (actualizado, id);
+
+-- Historial de actividad (lo que se ve en Inicio y en la hoja Actividad de Google Sheets).
+create table if not exists radar.eventos (
+  id bigint generated always as identity primary key,
+  fecha timestamptz not null,
+  quien text,
+  texto text not null,
+  creado timestamptz not null default now(),
+  unique (fecha, texto)
+);
+create index if not exists eventos_creado on radar.eventos (creado);
+
+-- Batches de análisis enviados a Claude.
+create table if not exists radar.batches (
+  id text primary key,
+  datos jsonb not null,
+  actualizado timestamptz not null default now()
+);
+
+-- Ajustes de cada uno (firma, marca, umbral, tamaño del lote).
+create table if not exists radar.ajustes (
+  quien text primary key,
+  datos jsonb not null,
+  actualizado timestamptz not null default now()
+);
+
+-- Usuario del panel (la contraseña se crea aparte y va en DATABASE_URL, en Vercel):
+--   create role radar_app login password '...';
+grant usage on schema radar to radar_app;
+grant select, insert, update, delete on all tables in schema radar to radar_app;
+alter default privileges in schema radar grant select, insert, update, delete on tables to radar_app;

@@ -12,6 +12,7 @@ export default async function handler(req, res) {
       pagespeed: Boolean(process.env.PAGESPEED_API_KEY || process.env.GOOGLE_MAPS_API_KEY),
       anthropic: Boolean(process.env.ANTHROPIC_API_KEY),
       planilla: Boolean(process.env.PLANILLA_URL),
+      base: Boolean(process.env.DATABASE_URL),
     },
     modelos: { principal: modeloPrincipal(), economico: modeloEconomico(), disponibles: Object.keys(PRECIOS), precios: PRECIOS },
     nichos,

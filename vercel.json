@@ -1,5 +1,7 @@
 {
+  "regions": ["gru1"],
   "functions": { "api/*.js": { "maxDuration": 60 } },
+  "crons": [{ "path": "/api/latido", "schedule": "0 12 * * *" }],
   "rewrites": [{ "source": "/d/:slug", "destination": "/d/index.html" }],
   "headers": [
     { "source": "/d/(.*)", "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }] },

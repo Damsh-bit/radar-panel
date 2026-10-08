@@ -37,10 +37,12 @@
     <a href="#brecha">Brecha</a>
     <a href="#analizar">Analizar</a>
     <a href="#lote">Lote del día</a>
-    <a href="#crm">Contactos</a>
+    <p class="grupo">Seguir</p>
+    <a href="#planilla">Planilla</a>
+    <a href="#crm">Negocios</a>
     <p class="grupo">Ajustes</p>
     <a href="#config">Configuración</a>
-    <p class="usuario" id="usuario"></p>
+    <p class="usuario"><span id="usuario"></span><span class="sync" id="estado-sync"></span></p>
   </nav>
   <main id="vista" class="vista" tabindex="-1"></main>
 </div>
@@ -131,7 +133,7 @@
       <label class="check"><input type="checkbox" name="batch" checked> Usar batch (mitad de precio, respuesta en horas)</label>
       <p class="resultado-costo" id="resultado-costo" aria-live="polite"></p>
     </form>
-    <p>Además: Google Places da 1.000 búsquedas gratis por mes (con un límite de 30 por día en Google Cloud nunca se pasa), PageSpeed es gratis con cuota, el reporte en Google Sheets es gratis y este panel corre en Vercel. El plan gratuito de Vercel es para uso personal: cuando esto facture, conviene pasar al plan Pro.</p>
+    <p>Además: Google Places da 1.000 búsquedas gratis por mes (con un límite de 30 por día en Google Cloud nunca se pasa), PageSpeed es gratis con cuota, el reporte en Google Sheets y la base de datos (Supabase) son gratis y este panel corre en Vercel. El plan gratuito de Vercel es para uso personal: cuando esto facture, conviene pasar al plan Pro.</p>
   </section>
 
   <section aria-labelledby="t-oferta">
@@ -178,7 +180,7 @@
   <section aria-labelledby="t-reparto">
     <h2 id="t-reparto">Cómo nos repartimos</h2>
     <p>Una forma simple: uno se ocupa de buscar, contactar y hacer las llamadas; el otro, de entregar las webs y el plan mensual. En el panel cada contacto tiene un responsable, así nadie le escribe dos veces al mismo negocio.</p>
-    <p class="nota"><strong>Importante:</strong> los datos del panel se guardan en el navegador de cada uno. Para trabajar sobre la misma lista, uno exporta el archivo desde Configuración y el otro lo importa (se combinan sin pisarse). Lo mejor es que uno sea el dueño de la lista y le pase el archivo al otro al final del día.</p>
+    <p class="nota"><strong>Trabajamos sobre la misma lista:</strong> todo se guarda en una base de datos compartida, así que lo que carga uno lo ve el otro en segundos. En la <a href="#planilla">Planilla</a> queda quién contactó a cada negocio, en qué quedó y cómo va su web. Si el otro ya le escribió a un negocio, el Lote del día avisa antes de mandarle otro mensaje.</p>
   </section>
 
   <section aria-labelledby="t-rutina">
@@ -186,7 +188,7 @@
     <ul>
       <li><strong>A la noche:</strong> Analizar en modo batch lo que se manda al día siguiente.</li>
       <li><strong>A la mañana:</strong> traer los resultados del batch y abrir el Lote del día. Primero los seguimientos, después los nuevos.</li>
-      <li><strong>Durante el día:</strong> responder todo el mismo día y hacer las llamadas agendadas.</li>
+      <li><strong>Durante el día:</strong> responder todo el mismo día, hacer las llamadas agendadas y anotar en la Planilla en qué quedó cada uno.</li>
       <li><strong>Los viernes:</strong> buscar y auditar una tanda nueva, mirar la Brecha y el Inicio, y decidir qué nicho acelerar.</li>
     </ul>
   </section>

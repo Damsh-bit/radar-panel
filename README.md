@@ -15,20 +15,41 @@ Producción: https://radar-panel-sandy.vercel.app (proyecto `radar-panel` en el 
    textos de la web de muestra (`/d/<slug>`). Sin `ANTHROPIC_API_KEY` usa plantillas.
 5. **Contactar y seguir** (`app.js`): lote del día con links de WhatsApp, seguimientos a los 3 y 7 días y pipeline
    nuevo → contactado → respondió → llamada → propuesta → ganado / perdido / baja.
-6. **Reporte** (`api/planilla.js`, `planilla/Codigo.gs`): cada cambio se manda solo a una planilla de Google Sheets
+6. **Planilla** (`app.js`): el CRM. Los negocios analizados pasan a una tabla con pestañas (Para contactar, Contactados,
+   En conversación, Clientes, Descartados, Todos) donde se edita en la celda el estado, quién lo contactó y cuándo, el
+   próximo seguimiento, quién está a cargo, cómo va su web nueva y las notas. Se descarga como CSV para Excel.
+7. **Reporte** (`api/planilla.js`, `planilla/Codigo.gs`): cada cambio se manda solo a una planilla de Google Sheets
    (hojas Leads, Actividad y Resumen).
 
 Rubros, zonas y precios de cada oferta: `lib/config.js`.
 
 ## Stack
 
-HTML + JavaScript sin framework ni dependencias. Funciones serverless de Vercel en `api/` (Node 24).
-Los datos de los leads viven en el navegador (IndexedDB) y se comparten exportando e importando.
+HTML + JavaScript sin framework. Funciones serverless de Vercel en `api/` (Node 24, región `gru1`, São Paulo).
+Única dependencia: `postgres` (driver de la base).
+
+## Base de datos
+
+Postgres en Supabase: proyecto `radar-panel` (ref `fwzrewhsnyueismftffo`, región `sa-east-1`) de la organización
+"Papi y Padri". Tablas en el esquema `radar` ([db/esquema.sql](db/esquema.sql)): `leads` (un negocio por fila, en
+JSON), `eventos` (actividad), `batches` y `ajustes` (uno por persona). La API pública de Supabase no expone ese esquema:
+solo entra el panel con el usuario `radar_app`.
+
+- `api/datos.js` baja lo que cambió (por páginas, con un cursor por fecha) y sube los cambios de cada navegador.
+  Cada negocio se junta con lo que ya hay en la base ([lib/fusion.js](lib/fusion.js)): auditoría, análisis y
+  seguimiento ganan por su fecha y las notas se suman. Los borrados quedan como fila vacía para que el otro se entere.
+- Cada navegador guarda una copia en IndexedDB para abrir rápido y seguir andando sin internet. Cada 20 segundos (con
+  la pestaña a la vista) trae lo que cambió el otro. La primera vez sube lo que tenía de antes de la base.
+- `DATABASE_URL` usa el pooler en **modo sesión** (puerto 5432). En modo transacción (6543) las consultas en paralelo
+  se quedan colgadas.
+- `api/latido.js` corre una vez por día (cron de Vercel) para que Supabase no pause la base por inactividad.
 
 ## Variables de entorno
 
-Ver [.env.example](.env.example). Las obligatorias son `PANEL_PASSWORD` y `GOOGLE_MAPS_API_KEY`. Sin `ANTHROPIC_API_KEY`
-los mensajes salen de plantillas, y `PLANILLA_URL` activa el reporte en Google Sheets.
+Ver [.env.example](.env.example). Las obligatorias son `PANEL_PASSWORD`, `GOOGLE_MAPS_API_KEY` y `DATABASE_URL` (sin
+ella los datos quedan solo en cada navegador). Sin `ANTHROPIC_API_KEY` los mensajes salen de plantillas, y
+`PLANILLA_URL` activa el reporte en Google Sheets. Las de la base están cargadas solo en Production: los deploys de
+vista previa no tocan los datos reales.
 
 ## Operar gratis
 
@@ -38,6 +59,7 @@ los mensajes salen de plantillas, y `PLANILLA_URL` activa el reporte en Google S
 - **PageSpeed**: gratis.
 - **Claude**: opcional. Sin clave, plantillas.
 - **Google Sheets**: gratis, con Apps Script.
+- **Supabase**: plan gratis (500 MB de base). Pausa las bases que pasan una semana sin uso: el latido diario lo evita.
 - **Vercel**: plan Hobby (es para uso personal; cuando facture, plan Pro).
 
 ## Reporte en Google Sheets

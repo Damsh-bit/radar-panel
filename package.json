@@ -1,1 +1,1 @@
-{"name":"radar-panel","private":true,"type":"module"}
+{"name":"radar-panel","private":true,"type":"module","dependencies":{"postgres":"3.4.9"}}

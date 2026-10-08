@@ -1,4 +1,6 @@
-// Radar: panel de prospección. Todo el estado vive en el navegador (IndexedDB) y se comparte exportando/importando.
+// Radar: panel de prospección. Los datos viven en la base compartida (api/datos.js) y cada navegador guarda una copia
+// en IndexedDB para abrir rápido. Sin base configurada, todo queda en el navegador y se comparte exportando/importando.
+import { estable, fusionarLead } from '/lib/fusion.js';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -11,6 +13,15 @@ const hoy = () => fechaLocal();
 const enDias = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return fechaLocal(d); };
 const pausa = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const slug = (t) => String(t || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase().slice(0, 48) || 'demo';
+const huella = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
+function haceCuanto(iso) {
+  if (!iso) return '';
+  const min = Math.round((Date.now() - new Date(iso)) / 60000);
+  if (min < 1) return 'reci\u00e9n';
+  if (min < 60) return `hace ${min} min`;
+  if (min < 24 * 60) return `hace ${Math.round(min / 60)} h`;
+  return new Date(iso).toLocaleDateString('es-AR');
+}
 
 function aviso(texto) {
   const el = $('#aviso');
@@ -47,9 +58,13 @@ const estadoInicial = () => ({
 let E = estadoInicial();
 let CONF = null;
 function guardar() {
-  clearTimeout(guardar.t);
-  guardar.t = setTimeout(() => idb.escribir('estado', E).catch(() => aviso('No se pudo guardar en este navegador.')), 250);
+  guardarLocal();
   programarPlanilla();
+  programarSync();
+}
+function guardarLocal() {
+  clearTimeout(guardarLocal.t);
+  guardarLocal.t = setTimeout(() => idb.escribir('estado', E).catch(() => aviso('No se pudo guardar en este navegador.')), 250);
 }
 
 /* ---------- API ---------- */
@@ -65,9 +80,183 @@ async function api(ruta, cuerpo) {
   return datos;
 }
 
+/* ---------- base de datos compartida ---------- */
+// Cada vuelta baja lo que cambió en la base y después sube lo de este navegador. De cada negocio se guarda la huella
+// de la última versión de la base: si la copia local no coincide, tiene cambios para subir.
+const estadoSync = () => ({ huellas: {}, batches: {}, ajustes: '', marca: null, id: '', ahora: null, borrar: [], eventos: [], usuarios: [], migrado: false, ultimo: null, error: null });
+let SYNC = estadoSync();
+let syncEnCurso = null;
+let syncOtraVez = false;
+let cargaInicial = null;
+const conBase = () => Boolean(CONF?.claves.base);
+// La captura del celular pesa mucho: para la huella alcanza con su largo (cambia junto con la fecha de la auditoría).
+const huellaLead = (l) => huella(estable(l.auditoria?.captura ? { ...l, auditoria: { ...l.auditoria, captura: l.auditoria.captura.length } } : l));
+const ajustesCompartidos = () => { const { quien, ...resto } = E.ajustes; return resto; };
+// Cambia el contenido sin cambiar el objeto, así las vistas y diálogos abiertos siguen apuntando al mismo negocio.
+const reemplazar = (destino, origen) => { for (const k of Object.keys(destino)) delete destino[k]; return Object.assign(destino, origen); };
+
+function programarSync(ms = 1500) {
+  if (!conBase()) return;
+  clearTimeout(programarSync.t);
+  programarSync.t = setTimeout(sincronizar, ms);
+}
+
+function sincronizar() {
+  if (!conBase()) return Promise.resolve();
+  if (syncEnCurso) { syncOtraVez = true; return syncEnCurso; }
+  syncEnCurso = (async () => {
+    let cambios = 0;
+    try {
+      // La primera vez sube también la actividad que este navegador tenía de antes de la base.
+      if (!SYNC.migrado) { SYNC.eventos.unshift(...E.eventos.slice().reverse()); SYNC.migrado = true; }
+      do { syncOtraVez = false; cambios += await bajar(); cambios += await subir(); } while (syncOtraVez);
+      SYNC.ultimo = ahora();
+      SYNC.error = null;
+    } catch (e) {
+      SYNC.error = e.message;
+    }
+    await idb.escribir('sync', SYNC).catch(() => {});
+    syncEnCurso = null;
+    pintarSync();
+    if (cambios) { guardarLocal(); repintar(); }
+  })();
+  return syncEnCurso;
+}
+
+async function bajar() {
+  let cambios = 0;
+  let primera = true;
+  for (;;) {
+    const r = await api('datos', { accion: 'bajar', primera, marca: SYNC.marca, id: SYNC.id, desde: SYNC.ahora, quien: E.ajustes.quien });
+    for (const s of r.leads) {
+      if (SYNC.borrar.includes(s.id)) continue;
+      const h = huellaLead(s);
+      if (SYNC.huellas[s.id] === h) continue;
+      const local = E.leads[s.id];
+      // Si acá había cambios sin subir, se juntan con los de la base y se suben en esta misma vuelta.
+      if (!local) E.leads[s.id] = s;
+      else reemplazar(local, huellaLead(local) === SYNC.huellas[s.id] ? s : fusionarLead(s, local));
+      SYNC.huellas[s.id] = h;
+      cambios++;
+    }
+    for (const id of r.borrados) {
+      if (!E.leads[id] && !(id in SYNC.huellas)) continue;
+      delete E.leads[id];
+      delete SYNC.huellas[id];
+      cambios++;
+    }
+    if (primera) {
+      SYNC.ahora = r.ahora;
+      SYNC.usuarios = r.usuarios;
+      cambios += combinarEventos(r.eventos);
+      for (const b of r.batches) {
+        const h = huella(estable(b));
+        if (SYNC.batches[b.id] === h) continue;
+        const local = E.batches.find((x) => x.id === b.id);
+        if (!local) E.batches.push(b);
+        else if (huella(estable(local)) === SYNC.batches[b.id]) reemplazar(local, b);
+        else local.procesado ||= b.procesado;
+        SYNC.batches[b.id] = h;
+        cambios++;
+      }
+      if (r.ajustes) {
+        const h = huella(estable(r.ajustes));
+        if (h !== SYNC.ajustes) {
+          if (!SYNC.ajustes || huella(estable(ajustesCompartidos())) === SYNC.ajustes) { Object.assign(E.ajustes, r.ajustes); cambios++; }
+          SYNC.ajustes = h;
+        }
+      }
+    }
+    SYNC.marca = r.cursor.marca;
+    SYNC.id = r.cursor.id;
+    primera = false;
+    if (!r.mas) return cambios;
+  }
+}
+
+async function subir() {
+  const cambios = [];
+  for (const l of leads()) { const h = huellaLead(l); if (h !== SYNC.huellas[l.id]) cambios.push([l, h]); }
+  const batches = E.batches.map((b) => [b, huella(estable(b))]).filter(([b, h]) => SYNC.batches[b.id] !== h);
+  const aj = ajustesCompartidos();
+  const hAj = huella(estable(aj));
+  const ajustes = E.ajustes.quien && hAj !== SYNC.ajustes ? aj : null;
+  const borrar = SYNC.borrar.slice();
+  const eventos = SYNC.eventos.slice();
+  if (!cambios.length && !batches.length && !ajustes && !borrar.length && !eventos.length) return 0;
+  // De a tandas de hasta 2 MB: Vercel no acepta pedidos de más de 4,5 MB.
+  const tandas = [[]];
+  let bytes = 0;
+  for (const c of cambios) {
+    const t = JSON.stringify(c[0]).length;
+    if (tandas.at(-1).length && (bytes + t > 2_000_000 || tandas.at(-1).length >= 150)) { tandas.push([]); bytes = 0; }
+    tandas.at(-1).push(c);
+    bytes += t;
+  }
+  let actualizados = 0;
+  for (const [i, tanda] of tandas.entries()) {
+    const extra = i === 0 ? { borrar, eventos, batches: batches.map(([b]) => b), ajustes } : {};
+    const r = await api('datos', { accion: 'subir', quien: E.ajustes.quien, leads: tanda.map(([l]) => l), ...extra });
+    // La base devuelve solo los negocios que quedaron distintos de lo que se mandó (porque el otro también los tocó).
+    const devueltos = new Map(r.leads.map((l) => [l.id, l]));
+    for (const [l, h] of tanda) {
+      const m = devueltos.get(l.id);
+      SYNC.huellas[l.id] = m ? huellaLead(m) : h;
+      const local = E.leads[l.id];
+      if (m && local) { reemplazar(local, huellaLead(local) === h ? m : fusionarLead(m, local)); actualizados++; }
+    }
+    for (const id of r.borrados) { if (E.leads[id]) { delete E.leads[id]; actualizados++; } delete SYNC.huellas[id]; }
+    if (i === 0) {
+      SYNC.borrar = SYNC.borrar.filter((id) => !borrar.includes(id));
+      for (const id of borrar) delete SYNC.huellas[id];
+      SYNC.eventos.splice(0, eventos.length);
+      for (const [b, h] of batches) SYNC.batches[b.id] = h;
+      if (ajustes) SYNC.ajustes = hAj;
+    }
+  }
+  return actualizados;
+}
+
+function combinarEventos(lista) {
+  const vistos = new Set(E.eventos.map((x) => `${x.fecha}|${x.texto}`));
+  const nuevos = (lista || []).filter((x) => !vistos.has(`${x.fecha}|${x.texto}`));
+  if (!nuevos.length) return 0;
+  E.eventos = [...E.eventos, ...nuevos].sort((a, b) => b.fecha.localeCompare(a.fecha)).slice(0, 300);
+  return nuevos.length;
+}
+
+function borrarLead(id) {
+  delete E.leads[id];
+  delete SYNC.huellas[id];
+  if (conBase() && !SYNC.borrar.includes(id)) SYNC.borrar.push(id);
+}
+
+function pintarSync() {
+  const el = $('#estado-sync');
+  if (!el) return;
+  el.textContent = !conBase() ? 'Datos solo en este navegador'
+    : SYNC.error ? 'Sin conexión con la base' : SYNC.ultimo ? `Base al día (${haceCuanto(SYNC.ultimo)})` : 'Conectando con la base…';
+  el.classList.toggle('error', Boolean(conBase() && SYNC.error));
+}
+
+// Lo que llega de la base se ve solo, salvo que alguien esté escribiendo, haya un diálogo abierto o una tarea corriendo.
+const VISTAS_VIVAS = ['inicio', 'brecha', 'crm', 'planilla', 'lote'];
+function repintar() {
+  if (!VISTAS_VIVAS.includes(vistaActual()) || TAREA || $('#app').hidden) return;
+  const foco = document.activeElement;
+  if ($('#detalle').open || $('#vista').dataset.editado || ($('#vista').contains(foco) && foco.matches('input, textarea, select'))) {
+    repintar.pendiente = true;
+    return;
+  }
+  repintar.pendiente = false;
+  mostrar({ conservarScroll: true });
+}
+
 /* ---------- leads y pipeline ---------- */
 const ETAPAS = ['nuevo', 'contactado', 'respondio', 'llamada', 'propuesta', 'ganado', 'perdido', 'baja'];
 const NOMBRE_ETAPA = { nuevo: 'Nuevo', contactado: 'Contactado', respondio: 'Respondió', llamada: 'Llamada', propuesta: 'Propuesta', ganado: 'Ganado', perdido: 'Perdido', baja: 'Baja' };
+// Cómo va la web que le hacemos al cliente (después de la venta).
+const ESTADO_WEB_CLIENTE = { '': '—', haciendo: 'En desarrollo', revision: 'En revisión', publicada: 'Publicada' };
 const pipelineNuevo = () => ({ etapa: 'nuevo', intentos: 0, proximo: null, notas: [], responsable: null, actualizado: ahora() });
 const leads = () => Object.values(E.leads);
 const umbral = () => Number(E.ajustes.umbral) || 45;
@@ -76,8 +265,10 @@ const nombreNicho = (k) => CONF?.nichos?.[k]?.nombre || k || '';
 const nombreZona = (k) => CONF?.zonas?.[k]?.nombre || k || '';
 
 function registrar(texto) {
-  E.eventos.unshift({ fecha: ahora(), quien: E.ajustes.quien, texto });
+  const evento = { fecha: ahora(), quien: E.ajustes.quien, texto };
+  E.eventos.unshift(evento);
   E.eventos.length = Math.min(E.eventos.length, 300);
+  if (conBase()) SYNC.eventos.push(evento);
 }
 
 function agregarLeads(lista) {
@@ -92,18 +283,39 @@ function agregarLeads(lista) {
 
 function marcar(lead, etapa, nota) {
   const p = lead.pipeline;
+  const yo = E.ajustes.quien || null;
   p.etapa = etapa;
   if (etapa === 'contactado') {
     p.intentos = (p.intentos || 0) + 1;
     p.proximo = p.intentos === 1 ? enDias(3) : p.intentos === 2 ? enDias(4) : null;
+    p.contacto_por ||= yo;
+    p.contactado_el ||= hoy();
   } else {
     p.proximo = null;
   }
-  if (!p.responsable) p.responsable = E.ajustes.quien || null;
-  if (nota) p.notas.push({ fecha: ahora(), quien: E.ajustes.quien, texto: nota });
+  if (!p.responsable) p.responsable = yo;
+  if (nota) (p.notas ??= []).push({ fecha: ahora(), quien: yo, texto: nota });
   p.actualizado = ahora();
+  p.actualizado_por = yo;
   registrar(`${lead.nombre}: ${NOMBRE_ETAPA[etapa]}${nota ? ` (${nota})` : ''}`);
   guardar();
+}
+
+// Cambios del seguimiento hechos a mano (planilla, detalle): quedan con fecha y autor para que gane el más nuevo.
+function tocar(lead, texto) {
+  lead.pipeline.actualizado = ahora();
+  lead.pipeline.actualizado_por = E.ajustes.quien || null;
+  if (texto) registrar(texto);
+  guardar();
+}
+function agregarNota(lead, texto) {
+  (lead.pipeline.notas ??= []).push({ fecha: ahora(), quien: E.ajustes.quien, texto });
+  tocar(lead, `Nota en ${lead.nombre}`);
+}
+const ultimaNota = (l) => (l.pipeline.notas || []).at(-1);
+function usuarios() {
+  const nombres = [E.ajustes.quien, ...SYNC.usuarios, ...leads().flatMap((l) => [l.pipeline.responsable, l.pipeline.contacto_por])];
+  return [...new Set(nombres.filter(Boolean))].sort((a, b) => a.localeCompare(b));
 }
 
 /* ---------- teléfonos argentinos → WhatsApp ---------- */
@@ -134,10 +346,12 @@ async function comprimir(obj) {
   return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
+// El link se arma en cada navegador (lleva la marca de quien lo manda) y se recuerda mientras la página está abierta.
+const DEMOS = new Map();
 async function linkDemo(lead) {
   const an = lead.analisis;
   if (!an) return null;
-  if (lead.pipeline.demo?.clave === an.creado) return lead.pipeline.demo.url;
+  if (DEMOS.get(lead.id)?.clave === an.creado) return DEMOS.get(lead.id).url;
   const c = an.contenido_demo || {};
   const [wa, conf] = numeroWhatsapp(lead.telefono, lead.telefono_intl, lead.auditoria?.whatsapp_web);
   const datos = {
@@ -147,8 +361,7 @@ async function linkDemo(lead) {
     c: { th: c.titulo_hero, bh: c.bajada_hero, s: (c.servicios || []).map((s) => [s.titulo, s.texto]), so: c.sobre || '', cta: c.cta || '' },
   };
   const url = `${location.origin}/d/${slug(lead.nombre)}#${await comprimir(datos)}`;
-  lead.pipeline.demo = { url, clave: an.creado };
-  guardar();
+  DEMOS.set(lead.id, { url, clave: an.creado });
   return url;
 }
 
@@ -159,7 +372,6 @@ let PLANILLA = { huellas: {}, eventos: '', ultimo: null, error: null, url: null 
 let planillaEnCurso = null;
 const ESTADO_WEB = { ok: 'Tiene web', sin_web: 'Sin web', red_social: 'Solo redes', caida: 'Caída' };
 const fechaHora = (iso) => { if (!iso) return ''; const d = new Date(iso); return `${fechaLocal(d)} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
-const huella = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
 const actualizadoLead = (l) => [l.creado, l.auditoria?.auditado, l.analisis?.creado, l.pipeline.actualizado].filter(Boolean).sort().pop() || '';
 
 function filaPlanilla(l) {
@@ -167,7 +379,7 @@ function filaPlanilla(l) {
   const an = l.analisis;
   const p = l.pipeline;
   const [wa] = numeroWhatsapp(l.telefono, l.telefono_intl, a.whatsapp_web);
-  const demo = an ? p.demo?.url || '' : '';
+  const demo = an ? DEMOS.get(l.id)?.url || '' : '';
   const notas = (p.notas || []).slice().reverse();
   return {
     Negocio: l.nombre,
@@ -187,6 +399,9 @@ function filaPlanilla(l) {
     'Google Maps': l.maps_url || '',
     Dirección: l.direccion || '',
     Responsable: p.responsable || '',
+    Contactó: p.contacto_por || '',
+    'Fecha de contacto': p.contactado_el || '',
+    'Web nueva': p.web ? ESTADO_WEB_CLIENTE[p.web] || p.web : '',
     Intentos: p.intentos || 0,
     'Próximo seguimiento': p.proximo || '',
     Notas: notas.map((n) => `${fechaHora(n.fecha)} ${n.quien ? `${n.quien}: ` : ''}${n.texto}`).join(' | '),
@@ -286,7 +501,7 @@ const PASOS = [
   { t: 'Analizar', que: 'Claude lee la auditoría y escribe el mensaje de WhatsApp (y el email si hay), elige los problemas a mencionar y redacta los textos de la demo con lo que el negocio realmente ofrece.', donde: 'Analizar. De noche en modo batch, a mitad de precio.', costo: 'Gratis con plantillas (sin clave de Anthropic). Con Claude, alrededor de medio centavo de dólar por negocio en batch.', quien: 'El sistema.' },
   { t: 'Demo', que: 'Cada negocio analizado tiene su propia web de muestra, con su nombre, su teléfono, sus reseñas y un diseño según el rubro. Es el gancho: en vez de "¿querés una web?", "mirá la tuya".', donde: 'En el Lote del día y en cada contacto, botón Ver demo.', costo: 'Gratis: viaja dentro del link.', quien: 'El sistema. Nosotros la revisamos antes de mandar.' },
   { t: 'Contactar', que: 'El Lote del día junta los seguimientos pendientes y los nuevos mejor priorizados, con el mensaje listo. Un clic abre WhatsApp con el texto cargado.', donde: 'Lote del día. Después de mandar, se marca como contactado.', costo: 'Tiempo: unos 45 minutos para 25 mensajes.', quien: 'Nosotros, a mano, uno por uno.' },
-  { t: 'Seguir y cerrar', que: 'El panel agenda los seguimientos a los 3 y 7 días y corta al tercer intento. Cuando alguien responde, pasa a conversación: llamada de 15 minutos, propuesta y seña.', donde: 'Contactos: etapas, notas y responsable de cada negocio.', costo: 'Tiempo.', quien: 'Nosotros.' },
+  { t: 'Seguir y cerrar', que: 'El panel agenda los seguimientos a los 3 y 7 días y corta al tercer intento. Cuando alguien responde, pasa a conversación: llamada de 15 minutos, propuesta y seña.', donde: 'Planilla: en qué quedó cada negocio, quién lo contactó, notas y cómo va su web. La ven los dos al mismo tiempo.', costo: 'Tiempo.', quien: 'Nosotros.' },
 ];
 
 function vistaGuia() {
@@ -361,10 +576,14 @@ function vistaInicio() {
   if (porAnalizar) acciones.push(`<b>${porAnalizar}</b> negocios prioritarios sin analizar. Andá a <a href="#analizar">Analizar</a>.`);
   if (CONF && !CONF.claves.google) acciones.push('Falta cargar la clave de Google en Vercel para poder buscar. Mirá <a href="#config">Configuración</a>.');
   if (CONF && !CONF.claves.anthropic) acciones.push('Sin clave de Anthropic los mensajes salen de plantillas. Mirá <a href="#config">Configuración</a>.');
+  if (CONF && !CONF.claves.base) acciones.push('Falta conectar la base de datos: por ahora los datos quedan solo en este navegador. Mirá <a href="#config">Configuración</a>.');
+  if (conBase() && SYNC.error) acciones.push(`No se pudo sincronizar con la base: ${esc(SYNC.error)}`);
+  const enCurso = L.filter((l) => l.pipeline.etapa === 'ganado' && l.pipeline.web !== 'publicada').length;
+  if (enCurso) acciones.push(`<b>${enCurso}</b> clientes con la web sin publicar. Mirá la pestaña Clientes de la <a href="#planilla">Planilla</a>.`);
   if (CONF && !CONF.claves.planilla) acciones.push('Falta conectar la planilla de Google para el reporte. Mirá <a href="#config">Configuración</a>.');
   if (CONF?.claves.planilla && PLANILLA.error) acciones.push(`La planilla no se pudo actualizar: ${esc(PLANILLA.error)}`);
 
-  const claves = CONF ? [['Google Places (buscar)', CONF.claves.google], ['PageSpeed (velocidad y captura)', CONF.claves.pagespeed], ['Anthropic (análisis con Claude)', CONF.claves.anthropic], ['Google Sheets (reporte)', CONF.claves.planilla]]
+  const claves = CONF ? [['Base de datos (datos compartidos)', CONF.claves.base], ['Google Places (buscar)', CONF.claves.google], ['PageSpeed (velocidad y captura)', CONF.claves.pagespeed], ['Anthropic (análisis con Claude)', CONF.claves.anthropic], ['Google Sheets (reporte)', CONF.claves.planilla]]
     .map(([t, ok]) => `<div class="estado-clave"><span class="punto ${ok ? 'ok' : ''}"></span>${t}: ${ok ? 'cargada' : 'falta'}</div>`).join('') : '<p class="tenue">Cargando…</p>';
 
   return `
@@ -384,7 +603,7 @@ function vistaInicio() {
     <section class="bloque" style="flex:1 1 18rem"><h2>Gasto en Claude</h2>
       <p><b style="font-size:1.5rem">USD ${num(gasto, 4)}</b><br><span class="tenue">${num(conCosto.length)} análisis con IA${conCosto.length ? `, USD ${num(gasto / conCosto.length, 4)} por negocio` : ''}</span></p></section>
   </div>
-  <section class="bloque"><h2>Actividad reciente</h2>${E.eventos.length ? `<ul class="notas">${E.eventos.slice(0, 12).map((e) => `<li>${esc(e.texto)}<br><small>${new Date(e.fecha).toLocaleString('es-AR')}${e.quien ? `, ${esc(e.quien)}` : ''}</small></li>`).join('')}</ul>` : '<p class="tenue">Todavía no hay movimiento.</p>'}</section>`;
+  <section class="bloque"><h2>Actividad reciente</h2>${E.eventos.length ? `<ul class="notas">${E.eventos.slice(0, 15).map((e) => `<li>${esc(e.texto)}<br><small>${new Date(e.fecha).toLocaleString('es-AR')}${e.quien ? `, ${esc(e.quien)}` : ''}</small></li>`).join('')}</ul>` : '<p class="tenue">Todavía no hay movimiento.</p>'}</section>`;
 }
 
 /* ---------- Buscar ---------- */
@@ -734,7 +953,7 @@ function tarjeta(l, esSeguimiento) {
   const [wa, conf] = numeroWhatsapp(l.telefono, l.telefono_intl, a.whatsapp_web);
   const email = a.email_web || l.email;
   const problemas = (l.analisis.problemas || []).slice(0, 3);
-  return `<article class="tarjeta${esSeguimiento ? ' seguimiento' : ''}" data-id="${esc(l.id)}" data-seg="${esSeguimiento ? l.pipeline.intentos : ''}">
+  return `<article class="tarjeta${esSeguimiento ? ' seguimiento' : ''}" data-id="${esc(l.id)}" data-seg="${esSeguimiento ? l.pipeline.intentos : ''}" data-etapa="${l.pipeline.etapa}" data-intentos="${l.pipeline.intentos || 0}">
     <header><h3>${esc(l.nombre)}</h3><span class="prio ${prioridad(l) >= 75 ? 'alta' : ''}">${prioridad(l)}</span></header>
     <p class="meta">${esc(nombreNicho(l.nicho))}, ${esc(l.localidad || '')}. ${l.rating ? `${String(l.rating).replace('.', ',')} en Google (${l.resenas} reseñas). ` : ''}${a.url_final && a.estado_web === 'ok' ? `<a href="${esc(a.url_final)}" target="_blank" rel="noopener">Su web</a>. ` : 'Sin web propia. '}${esSeguimiento ? `Intento ${l.pipeline.intentos + 1} de 3.` : ''}</p>
     ${!esSeguimiento && problemas.length ? `<ul>${problemas.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}
@@ -764,13 +983,20 @@ async function montarLote() {
     const texto = t.dataset.seg ? (SEGUIMIENTOS[Number(t.dataset.seg)] || SEGUIMIENTOS[2])(l.nombre, url) : (l.analisis.mensaje_whatsapp || '').replaceAll('{DEMO_URL}', url);
     t.querySelector('[data-mensaje]').value = texto;
   }
+  // Si escribís un mensaje, la vista no se repinta sola con lo que llega de la base (se perdería lo escrito).
+  $('#vista').oninput = () => { $('#vista').dataset.editado = '1'; };
   $('#vista').onclick = async (e) => {
     const b = e.target.closest('[data-accion]');
     if (!b) return;
     const t = b.closest('.tarjeta');
     const l = E.leads[t.dataset.id];
+    if (!l) { aviso('Este negocio ya no está: lo borraron.'); t.remove(); return; }
     const texto = t.querySelector('[data-mensaje]').value;
     const accion = b.dataset.accion;
+    // Puede que el otro lo haya contactado mientras tanto: avisar antes de escribirle de nuevo.
+    const p = l.pipeline;
+    if (accion !== 'copiar' && accion !== 'detalle' && (p.etapa !== t.dataset.etapa || String(p.intentos || 0) !== t.dataset.intentos)
+      && !confirm(`${p.actualizado_por || p.contacto_por || 'Tu compañero'} ya lo pasó a "${NOMBRE_ETAPA[p.etapa]}"${p.actualizado ? ` (${haceCuanto(p.actualizado)})` : ''}. ¿Seguir igual?`)) return;
     if (accion === 'wa') window.open(`https://wa.me/${b.dataset.numero}?text=${encodeURIComponent(texto)}`, '_blank', 'noopener');
     else if (accion === 'email') {
       const url = await linkDemo(l);
@@ -779,6 +1005,7 @@ async function montarLote() {
     else if (accion === 'detalle') abrirDetalle(l.id);
     else {
       marcar(l, accion === 'baja' ? 'baja' : accion);
+      Object.assign(t.dataset, { etapa: l.pipeline.etapa, intentos: String(l.pipeline.intentos || 0) });
       t.style.opacity = '.4';
       aviso(accion === 'contactado' ? `Listo. El seguimiento queda para el ${l.pipeline.proximo || '—'}.` : 'Actualizado.');
       setTimeout(mostrar, 500);
@@ -786,7 +1013,7 @@ async function montarLote() {
   };
 }
 
-/* ---------- Contactos (CRM) ---------- */
+/* ---------- Negocios: todos, con o sin analizar ---------- */
 function vistaCrm() {
   const f = JSON.parse(sessionStorage.getItem('radar-filtro-crm') || '{}');
   const texto = (f.q || '').toLowerCase();
@@ -796,7 +1023,7 @@ function vistaCrm() {
     .sort((a, b) => prioridad(b) - prioridad(a));
   const responsables = [...new Set(leads().map((l) => l.pipeline.responsable).filter(Boolean))];
   return `
-  <div class="cabecera"><div><h1>Contactos</h1><p>Todos los negocios, con su etapa y responsable. Tocá uno para ver el detalle, cambiar la etapa o agregar notas.</p></div></div>
+  <div class="cabecera"><div><h1>Negocios</h1><p>Todos los negocios encontrados, analizados o no, con su etapa y responsable. Tocá uno para ver el detalle. El seguimiento del día a día está en la <a href="#planilla">Planilla</a>.</p></div></div>
   <form id="filtros-crm" class="fila" style="margin-bottom:1rem">
     <label>Buscar<input name="q" value="${esc(f.q || '')}" placeholder="Nombre, localidad o web"></label>
     <label>Etapa<select name="etapa"><option value="">Todas</option>${ETAPAS.map((e) => `<option value="${e}"${f.etapa === e ? ' selected' : ''}>${NOMBRE_ETAPA[e]}</option>`).join('')}</select></label>
@@ -815,6 +1042,155 @@ function montarCrm() {
   form.q.oninput = () => { clearTimeout(aplicar.t); aplicar.t = setTimeout(aplicar, 400); };
   form.onsubmit = (e) => { e.preventDefault(); aplicar(); };
   $('#vista').onclick = (e) => { const tr = e.target.closest('tr[data-id]'); if (tr) abrirDetalle(tr.dataset.id); };
+}
+
+/* ---------- Planilla: el CRM ---------- */
+// Un negocio entra a la planilla cuando se analiza (o si ya se lo contactó). Cada pestaña es un momento del seguimiento
+// y las celdas se editan ahí mismo: el cambio va a la base y el otro lo ve en segundos.
+const PESTANAS = [
+  { id: 'contactar', t: 'Para contactar', f: (l) => l.pipeline.etapa === 'nuevo', orden: ['prioridad', -1] },
+  { id: 'contactados', t: 'Contactados', f: (l) => l.pipeline.etapa === 'contactado', orden: ['proximo', 1] },
+  { id: 'conversacion', t: 'En conversación', f: (l) => ['respondio', 'llamada', 'propuesta'].includes(l.pipeline.etapa), orden: ['actualizado', -1] },
+  { id: 'clientes', t: 'Clientes', f: (l) => l.pipeline.etapa === 'ganado', orden: ['actualizado', -1] },
+  { id: 'descartados', t: 'Descartados', f: (l) => ['perdido', 'baja'].includes(l.pipeline.etapa), orden: ['actualizado', -1] },
+  { id: 'todos', t: 'Todos', f: () => true, orden: ['actualizado', -1] },
+];
+const enPlanilla = (l) => Boolean(l.analisis) || l.pipeline.etapa !== 'nuevo';
+const opciones = (lista, actual) => lista.map(([v, t]) => `<option value="${esc(v)}"${v === (actual || '') ? ' selected' : ''}>${esc(t)}</option>`).join('');
+const opcionesGente = (gente, actual) => opciones([['', '—'], ...[...new Set([...gente, actual].filter(Boolean))].map((n) => [n, n])], actual);
+const fechaCelda = (campo, valor, nombre) => `<input type="date" data-campo="${campo}" value="${esc(valor || '')}" aria-label="${nombre}">`;
+
+const COLUMNAS_PLANILLA = [
+  { id: 'negocio', t: 'Negocio', v: (l) => l.nombre.toLowerCase(), c: (l) => `<button type="button" class="enlace" data-detalle title="Ver detalle">${esc(l.nombre)}</button>` },
+  { id: 'rubro', t: 'Rubro', v: (l) => nombreNicho(l.nicho), c: (l) => esc(nombreNicho(l.nicho)) },
+  { id: 'localidad', t: 'Localidad', v: (l) => (l.localidad || '').split(',')[0], c: (l) => esc((l.localidad || '').split(',')[0]) },
+  { id: 'prioridad', t: 'Prio.', num: true, v: prioridad, c: (l) => (prioridad(l) < 0 ? '–' : `<span class="prio ${prioridad(l) >= 75 ? 'alta' : ''}">${prioridad(l)}</span>`) },
+  { id: 'telefono', t: 'Teléfono', v: (l) => l.telefono || l.telefono_intl || '', c: (l) => {
+    const [wa] = numeroWhatsapp(l.telefono, l.telefono_intl, l.auditoria?.whatsapp_web);
+    const tel = l.telefono || l.telefono_intl || '';
+    return wa ? `<a href="https://wa.me/${wa}" target="_blank" rel="noopener" title="Abrir WhatsApp">${esc(tel || `+${wa}`)}</a>` : esc(tel || '–');
+  } },
+  { id: 'etapa', t: 'Estado', v: (l) => ETAPAS.indexOf(l.pipeline.etapa), c: (l) => `<select data-campo="etapa" class="etapa ${l.pipeline.etapa}" aria-label="Estado">${opciones(ETAPAS.map((e) => [e, NOMBRE_ETAPA[e]]), l.pipeline.etapa)}</select>` },
+  { id: 'contacto_por', t: 'Contactó', v: (l) => l.pipeline.contacto_por || '', c: (l, gente) => `<select data-campo="contacto_por" aria-label="Contactó">${opcionesGente(gente, l.pipeline.contacto_por)}</select>` },
+  { id: 'contactado_el', t: 'Fecha de contacto', v: (l) => l.pipeline.contactado_el || '', c: (l) => fechaCelda('contactado_el', l.pipeline.contactado_el, 'Fecha de contacto') },
+  { id: 'proximo', t: 'Próximo seguimiento', v: (l) => l.pipeline.proximo || '', c: (l) => fechaCelda('proximo', l.pipeline.proximo, 'Próximo seguimiento') },
+  { id: 'responsable', t: 'A cargo', v: (l) => l.pipeline.responsable || '', c: (l, gente) => `<select data-campo="responsable" aria-label="A cargo">${opcionesGente(gente, l.pipeline.responsable)}</select>` },
+  { id: 'web', t: 'Su web nueva', v: (l) => Object.keys(ESTADO_WEB_CLIENTE).indexOf(l.pipeline.web || ''), c: (l) => `<select data-campo="web" class="web ${l.pipeline.web || ''}" aria-label="Su web nueva">${opciones(Object.entries(ESTADO_WEB_CLIENTE), l.pipeline.web)}</select>` },
+  { id: 'nota', t: 'Notas', v: (l) => ultimaNota(l)?.fecha || '', c: (l) => {
+    const n = ultimaNota(l);
+    return `${n ? `<div class="ultima-nota" title="${esc(n.texto)}">${esc(n.texto)}<small>${esc(n.quien || '')}${n.quien ? ', ' : ''}${esc(haceCuanto(n.fecha))}</small></div>` : ''}<input data-campo="nota" placeholder="Agregar nota…" aria-label="Agregar nota">`;
+  } },
+  { id: 'actualizado', t: 'Último cambio', v: (l) => l.pipeline.actualizado || '', c: (l) => `${esc(haceCuanto(l.pipeline.actualizado))}${l.pipeline.actualizado_por ? `<small>${esc(l.pipeline.actualizado_por)}</small>` : ''}` },
+];
+const ORDEN_DESCENDENTE = ['prioridad', 'nota', 'actualizado'];
+
+function filasPlanilla() {
+  const f = JSON.parse(sessionStorage.getItem('radar-planilla') || '{}');
+  const pestana = PESTANAS.find((p) => p.id === f.pestana) || PESTANAS[0];
+  const texto = (f.q || '').toLowerCase();
+  const base = leads().filter((l) => enPlanilla(l)
+    && (!f.resp || (f.resp === '-' ? !l.pipeline.responsable : l.pipeline.responsable === f.resp))
+    && (!texto || `${l.nombre} ${l.localidad || ''} ${(l.pipeline.notas || []).map((n) => n.texto).join(' ')}`.toLowerCase().includes(texto)));
+  const [col, dir] = f.orden || pestana.orden;
+  const c = COLUMNAS_PLANILLA.find((x) => x.id === col) || COLUMNAS_PLANILLA[0];
+  const vacio = (v) => v === '' || v == null || v === -1;
+  const filas = base.filter(pestana.f).sort((a, b) => {
+    const va = c.v(a);
+    const vb = c.v(b);
+    if (vacio(va) !== vacio(vb)) return vacio(va) ? 1 : -1; // los vacíos siempre al final
+    return (typeof va === 'number' ? va - vb : String(va).localeCompare(String(vb))) * dir || a.nombre.localeCompare(b.nombre);
+  });
+  return { f, pestana, base, filas, col, dir };
+}
+
+function vistaPlanilla() {
+  const { f, pestana, base, filas, col, dir } = filasPlanilla();
+  const gente = usuarios();
+  return `
+  <div class="cabecera"><div><h1>Planilla</h1><p>Cuando un negocio se analiza pasa acá. Anotá quién lo contactó, en qué quedó y cómo va su web: se guarda en la base y tu compañero lo ve en segundos.</p></div></div>
+  <div class="pestanas" role="tablist" aria-label="Momento del seguimiento">${PESTANAS.map((p) => `<button type="button" role="tab" data-pestana="${p.id}" aria-selected="${p === pestana}">${p.t} <span class="cuenta">${num(base.filter(p.f).length)}</span></button>`).join('')}</div>
+  <form id="filtros-planilla" class="barra-hoja">
+    <label>Buscar<input name="q" value="${esc(f.q || '')}" placeholder="Negocio, localidad o nota"></label>
+    <label>A cargo<select name="resp"><option value="">Todos</option><option value="-"${f.resp === '-' ? ' selected' : ''}>Sin asignar</option>${gente.map((n) => `<option${f.resp === n ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
+    <span class="tenue">${num(filas.length)} ${filas.length === 1 ? 'negocio' : 'negocios'}</span>
+    <button class="boton chico" type="button" id="btn-csv"${filas.length ? '' : ' disabled'}>Descargar para Excel</button>
+  </form>
+  ${filas.length ? `<div class="hoja-scroll"><table class="hoja">
+    <thead><tr>${COLUMNAS_PLANILLA.map((c, i) => `<th class="${i ? '' : 'fija'}${c.num ? ' num' : ''}" aria-sort="${c.id === col ? (dir > 0 ? 'ascending' : 'descending') : 'none'}"><button type="button" data-orden="${c.id}">${c.t}${c.id === col ? (dir > 0 ? ' ↑' : ' ↓') : ''}</button></th>`).join('')}</tr></thead>
+    <tbody>${filas.map((l) => `<tr data-id="${esc(l.id)}">${COLUMNAS_PLANILLA.map((c, i) => `<td class="${i ? '' : 'fija'}${c.num ? ' num' : ''}">${c.c(l, gente)}</td>`).join('')}</tr>`).join('')}</tbody>
+  </table></div>`
+    : `<p class="vacio">${leads().some(enPlanilla) ? 'No hay negocios en esta pestaña.' : 'Todavía no hay negocios en la planilla: entran cuando se analizan en <a href="#analizar">Analizar</a>.'}</p>`}`;
+}
+
+const NOMBRE_CAMPO = { contacto_por: 'contactó', contactado_el: 'fecha de contacto', proximo: 'próximo seguimiento', responsable: 'a cargo', web: 'web nueva' };
+function editarCelda(l, campo, valor) {
+  const p = l.pipeline;
+  if (campo === 'etapa') { if (ETAPAS.includes(valor) && valor !== p.etapa) marcar(l, valor); return; }
+  if (!NOMBRE_CAMPO[campo]) return;
+  // Anotar quién lo contactó en uno que estaba "Para contactar" lo pasa a Contactado.
+  if (campo === 'contacto_por' && valor && p.etapa === 'nuevo') { p.contacto_por = valor; marcar(l, 'contactado'); return; }
+  p[campo] = valor || (campo === 'web' ? '' : null);
+  if (campo === 'contacto_por' && valor) p.contactado_el ||= hoy();
+  tocar(l, `${l.nombre}: ${NOMBRE_CAMPO[campo]} → ${valor ? (campo === 'web' ? ESTADO_WEB_CLIENTE[valor] : valor) : '—'}`);
+}
+
+function montarPlanilla() {
+  const vista = $('#vista');
+  const form = $('#filtros-planilla');
+  const filtro = (cambios) => sessionStorage.setItem('radar-planilla', JSON.stringify({ ...JSON.parse(sessionStorage.getItem('radar-planilla') || '{}'), ...cambios }));
+  const aplicar = async (enfocar) => {
+    filtro(Object.fromEntries(new FormData(form)));
+    await mostrar({ conservarScroll: true });
+    if (enfocar) { const q = $('#filtros-planilla [name="q"]'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
+  };
+  form.resp.onchange = () => aplicar(false);
+  form.q.oninput = () => { clearTimeout(aplicar.t); aplicar.t = setTimeout(() => aplicar(true), 400); };
+  form.onsubmit = (e) => { e.preventDefault(); aplicar(true); };
+  vista.onclick = (e) => {
+    const p = e.target.closest('[data-pestana]');
+    if (p) { filtro({ pestana: p.dataset.pestana, orden: null }); mostrar(); return; }
+    const o = e.target.closest('[data-orden]');
+    if (o) {
+      const { col, dir } = filasPlanilla();
+      const id = o.dataset.orden;
+      filtro({ orden: [id, id === col ? -dir : ORDEN_DESCENDENTE.includes(id) ? -1 : 1] });
+      mostrar({ conservarScroll: true });
+      return;
+    }
+    if (e.target.closest('[data-detalle]')) abrirDetalle(e.target.closest('tr').dataset.id);
+    else if (e.target.closest('#btn-csv')) descargarPlanilla();
+  };
+  // Cada celda se guarda al cambiarla. Las notas, con Enter o al salir de la celda.
+  vista.onchange = (e) => {
+    const campo = e.target.dataset?.campo;
+    const l = campo && E.leads[e.target.closest('tr')?.dataset.id];
+    if (!l) return;
+    const pestana = filasPlanilla().pestana;
+    if (campo === 'nota') { const texto = e.target.value.trim(); if (!texto) return; agregarNota(l, texto); } else editarCelda(l, campo, e.target.value);
+    if (!pestana.f(l)) aviso(`${l.nombre} pasó a ${PESTANAS.find((x) => x.id !== 'todos' && x.f(l))?.t || 'otra pestaña'}.`);
+    mostrar({ conservarScroll: true });
+  };
+  vista.onkeydown = (e) => { if (e.key === 'Enter' && e.target.dataset?.campo === 'nota') { e.preventDefault(); e.target.blur(); } };
+}
+
+function descargarPlanilla() {
+  const { pestana, filas } = filasPlanilla();
+  const columnas = [
+    ['Negocio', (l) => l.nombre], ['Rubro', (l) => nombreNicho(l.nicho)], ['Localidad', (l) => (l.localidad || '').split(',')[0]],
+    ['Prioridad', (l) => (prioridad(l) < 0 ? '' : prioridad(l))], ['Teléfono', (l) => l.telefono || l.telefono_intl || ''], ['Web actual', (l) => l.web || ''],
+    ['Estado', (l) => NOMBRE_ETAPA[l.pipeline.etapa]], ['Contactó', (l) => l.pipeline.contacto_por || ''], ['Fecha de contacto', (l) => l.pipeline.contactado_el || ''],
+    ['Próximo seguimiento', (l) => l.pipeline.proximo || ''], ['A cargo', (l) => l.pipeline.responsable || ''],
+    ['Su web nueva', (l) => (l.pipeline.web ? ESTADO_WEB_CLIENTE[l.pipeline.web] : '')],
+    ['Notas', (l) => (l.pipeline.notas || []).map((n) => `${fechaHora(n.fecha)} ${n.quien ? `${n.quien}: ` : ''}${n.texto}`).join(' | ')],
+  ];
+  // Excel toma como fórmula lo que empieza con = + - @: se antepone un apóstrofo.
+  const celda = (v) => `"${String(v ?? '').replace(/^[=+\-@]/, "'$&").replaceAll('"', '""')}"`;
+  const csv = `﻿${[columnas.map(([t]) => celda(t)).join(';'), ...filas.map((l) => columnas.map(([, f]) => celda(f(l))).join(';'))].join('\r\n')}`;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = `planilla-${pestana.id}-${hoy()}.csv`;
+  a.click();
+  URL.revokeObjectURL(a.href);
 }
 
 async function abrirDetalle(id) {
@@ -843,10 +1219,15 @@ async function abrirDetalle(id) {
       <p class="tenue">Generado con ${esc(an.modelo)}${an.costo_usd != null ? `, USD ${num(an.costo_usd, 4)}` : ''}.</p>
       <p><a class="boton" href="${esc(demo)}" target="_blank" rel="noopener">Ver demo</a></p>` : ''}
     <h3>Seguimiento</h3>
+    ${l.pipeline.actualizado_por ? `<p class="tenue">Último cambio: ${esc(l.pipeline.actualizado_por)}, ${esc(haceCuanto(l.pipeline.actualizado))}.</p>` : ''}
     <form id="form-detalle" class="fila">
-      <label>Etapa<select name="etapa">${ETAPAS.map((e) => `<option value="${e}"${l.pipeline.etapa === e ? ' selected' : ''}>${NOMBRE_ETAPA[e]}</option>`).join('')}</select></label>
-      <label>Responsable<input name="responsable" value="${esc(l.pipeline.responsable || '')}"></label>
+      <label>Etapa<select name="etapa">${opciones(ETAPAS.map((e) => [e, NOMBRE_ETAPA[e]]), l.pipeline.etapa)}</select></label>
+      <label>Contactó<select name="contacto_por">${opcionesGente(usuarios(), l.pipeline.contacto_por)}</select></label>
+      <label>Fecha de contacto<input type="date" name="contactado_el" value="${esc(l.pipeline.contactado_el || '')}"></label>
+      <label>A cargo<input name="responsable" list="lista-gente" value="${esc(l.pipeline.responsable || '')}"></label>
+      <datalist id="lista-gente">${usuarios().map((n) => `<option value="${esc(n)}">`).join('')}</datalist>
       <label>Próximo seguimiento<input type="date" name="proximo" value="${esc(l.pipeline.proximo || '')}"></label>
+      <label>Su web nueva<select name="web">${opciones(Object.entries(ESTADO_WEB_CLIENTE), l.pipeline.web)}</select></label>
       <button class="boton primario" type="submit">Guardar</button>
     </form>
     <h3 style="margin-top:1.2rem">Notas</h3>
@@ -857,7 +1238,7 @@ async function abrirDetalle(id) {
   d.showModal();
   d.onclick = async (e) => {
     if (e.target === d || e.target.closest('[data-cerrar]')) { d.close(); return; }
-    if (e.target.closest('[data-eliminar]') && confirm(`¿Eliminar ${l.nombre}?`)) { delete E.leads[id]; registrar(`Eliminado: ${l.nombre}`); guardar(); d.close(); mostrar(); }
+    if (e.target.closest('[data-eliminar]') && confirm(`¿Eliminar ${l.nombre}? Se borra también para tu compañero.`)) { borrarLead(id); registrar(`Eliminado: ${l.nombre}`); guardar(); d.close(); mostrar(); }
     if (e.target.closest('[data-reanalizar]')) {
       if (!l.auditoria) return aviso('Primero hay que auditarlo.');
       e.target.disabled = true;
@@ -870,19 +1251,21 @@ async function abrirDetalle(id) {
   $('#form-detalle').onsubmit = (e) => {
     e.preventDefault();
     const f = new FormData(e.target);
+    // Solo se pisan los campos que se tocaron en el formulario: al cambiar la etapa, marcar() ya agenda el seguimiento.
+    const antes = { ...l.pipeline };
     const etapa = f.get('etapa');
     if (etapa !== l.pipeline.etapa) marcar(l, etapa);
-    l.pipeline.responsable = f.get('responsable') || null;
-    l.pipeline.proximo = f.get('proximo') || null;
-    l.pipeline.actualizado = ahora();
-    guardar(); aviso('Guardado.'); d.close(); mostrar();
+    for (const campo of ['contacto_por', 'contactado_el', 'responsable', 'proximo', 'web']) {
+      const valor = String(f.get(campo) || '').trim();
+      if (valor !== (antes[campo] || '')) l.pipeline[campo] = valor || (campo === 'web' ? '' : null);
+    }
+    tocar(l);
+    aviso('Guardado.'); d.close(); mostrar({ conservarScroll: true });
   };
   $('#form-nota').onsubmit = (e) => {
     e.preventDefault();
-    l.pipeline.notas.push({ fecha: ahora(), quien: E.ajustes.quien, texto: new FormData(e.target).get('texto') });
-    l.pipeline.actualizado = ahora();
-    registrar(`Nota en ${l.nombre}`);
-    guardar(); abrirDetalle(id);
+    agregarNota(l, new FormData(e.target).get('texto'));
+    abrirDetalle(id);
   };
 }
 
@@ -904,7 +1287,7 @@ function vistaConfig() {
     </form>
   </section>
   <section class="bloque"><h2>Claves en Vercel</h2>
-    ${CONF ? clave('GOOGLE_MAPS_API_KEY', CONF.claves.google) + clave('ANTHROPIC_API_KEY', CONF.claves.anthropic) + clave('PAGESPEED_API_KEY (opcional, usa la de Google si falta)', CONF.claves.pagespeed) : ''}
+    ${CONF ? clave('DATABASE_URL (base de datos compartida)', CONF.claves.base) + clave('GOOGLE_MAPS_API_KEY', CONF.claves.google) + clave('ANTHROPIC_API_KEY', CONF.claves.anthropic) + clave('PAGESPEED_API_KEY (opcional, usa la de Google si falta)', CONF.claves.pagespeed) : ''}
     ${CONF ? clave('PLANILLA_URL (reporte en Google Sheets)', CONF.claves.planilla) : ''}
     <p style="margin-top:1rem">Se cargan en Vercel, no acá: proyecto <b>radar-panel</b>, Settings, Environment Variables. Después de agregarlas hay que hacer Redeploy del último deployment para que tomen efecto. Opcionales: <code>CLAUDE_MODEL</code> (por defecto claude-sonnet-5), <code>CLAUDE_MODEL_ECONOMICO</code> (por ejemplo claude-haiku-4-5-20251001), <code>PRIORIDAD_MODELO_PRINCIPAL</code> y <code>NICHOS_MODELO_PRINCIPAL</code>.</p>
     <p>En Google Cloud: habilitar Places API (New) y PageSpeed Insights API, crear una API key restringida a esas dos y, para no pagar nunca, limitar Text Search a 30 llamadas por día (Places API (New), Cuotas, SearchTextRequest por día): así no se pasa de las 1.000 gratis del mes.</p>
@@ -916,12 +1299,16 @@ function vistaConfig() {
     : '<p>Todavía no está conectada. En la planilla: Extensiones, Apps Script, pegar el archivo <code>planilla/Codigo.gs</code> del repositorio, implementarlo como aplicación web con acceso "Cualquier usuario" y cargar la URL en Vercel como <code>PLANILLA_URL</code>.</p>'}
   </section>
   <section class="bloque"><h2>Datos</h2>
-    <p>Los datos se guardan en este navegador. Para compartir la lista con tu socio, exportala y que él la importe: se combinan sin pisarse (gana el cambio más reciente de cada negocio).</p>
+    ${conBase() ? `<p>Todo se guarda en la base de datos compartida (Supabase): lo que carga uno lo ve el otro en segundos. Este navegador guarda además una copia para abrir rápido y seguir andando si se corta internet (se sube cuando vuelve).</p>
+      <p class="tenue">${esc(SYNC.error ? `Último intento con error: ${SYNC.error}` : SYNC.ultimo ? `Sincronizado ${haceCuanto(SYNC.ultimo)}.` : 'Todavía no se sincronizó.')}</p>
+      <p>Exportar sirve como copia de seguridad. Importar suma un archivo exportado antes a la base, sin pisar lo que ya hay (gana el cambio más reciente de cada negocio).</p>`
+    : '<p>Los datos se guardan solo en este navegador porque falta <code>DATABASE_URL</code> en Vercel. Mientras tanto, para compartir la lista exportala y que tu compañero la importe: se combinan sin pisarse (gana el cambio más reciente de cada negocio).</p>'}
     <p class="tenue">${num(leads().length)} negocios, ${num(E.batches.length)} batches, ${num(E.eventos.length)} eventos.</p>
     <div class="fila">
+      ${conBase() ? '<button class="boton" id="btn-sync">Sincronizar ahora</button>' : ''}
       <button class="boton" id="btn-exportar">Exportar archivo</button>
       <label class="boton" style="display:inline-flex">Importar archivo<input type="file" id="archivo-importar" accept=".json,application/json" hidden></label>
-      <button class="boton peligro" id="btn-borrar">Borrar todo</button>
+      <button class="boton peligro" id="btn-borrar">Borrar todos los negocios</button>
       <button class="boton" id="btn-salir">Cerrar sesión</button>
     </div>
   </section>`;
@@ -930,6 +1317,8 @@ function montarConfig() {
   $('#form-ajustes').onsubmit = (e) => {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(e.target));
+    // Los ajustes se guardan por nombre: con un nombre nuevo se suben como ajustes nuevos.
+    if (f.quien !== E.ajustes.quien) SYNC.ajustes = '';
     Object.assign(E.ajustes, f, { umbral: Number(f.umbral), tamano_lote: Number(f.tamano_lote) });
     localStorage.setItem('radar-quien', E.ajustes.quien);
     guardar(); pintarUsuario(); aviso('Guardado.');
@@ -950,10 +1339,20 @@ function montarConfig() {
     } catch { aviso('El archivo no es válido.'); }
   };
   $('#btn-borrar').onclick = () => {
-    if (!confirm('¿Borrar todos los datos de este navegador? Exportá antes si los querés conservar. La planilla de Google no se toca.')) return;
-    PLANILLA.huellas = {};
-    const ajustes = E.ajustes;
-    E = estadoInicial(); E.ajustes = ajustes; guardar(); mostrar();
+    const n = leads().length;
+    if (!n) return aviso('No hay negocios para borrar.');
+    const alcance = conBase() ? 'Se borran de la base, para los dos.' : 'Se borran de este navegador.';
+    if (prompt(`Vas a borrar ${num(n)} negocios. ${alcance} Exportá antes si los querés conservar.\n\nPara confirmar escribí BORRAR:`)?.trim().toUpperCase() !== 'BORRAR') return;
+    for (const id of Object.keys(E.leads)) borrarLead(id);
+    registrar(`Borrados todos los negocios (${n})`);
+    guardar(); mostrar();
+  };
+  const botonSync = $('#btn-sync');
+  if (botonSync) botonSync.onclick = async () => {
+    botonSync.disabled = true;
+    await sincronizar();
+    aviso(SYNC.error ? `No se pudo: ${SYNC.error}` : 'Sincronizado.');
+    mostrar();
   };
   $('#btn-salir').onclick = salir;
   const botonPlanilla = $('#btn-planilla');
@@ -968,43 +1367,58 @@ function montarConfig() {
     mostrar();
   };
 }
-const fechaDe = (x) => x || '';
+// Importar un archivo exportado: cada negocio se junta con el de acá igual que en la base (lib/fusion.js).
 function combinar(otro) {
   let nuevos = 0, actualizados = 0;
   for (const [id, l] of Object.entries(otro.leads || {})) {
     const mio = E.leads[id];
     if (!mio) { E.leads[id] = l; nuevos++; continue; }
-    let cambio = false;
-    if (fechaDe(l.auditoria?.auditado) > fechaDe(mio.auditoria?.auditado)) { mio.auditoria = l.auditoria; cambio = true; }
-    if (fechaDe(l.analisis?.creado) > fechaDe(mio.analisis?.creado)) { mio.analisis = l.analisis; cambio = true; }
-    const notas = new Map([...(mio.pipeline.notas || []), ...(l.pipeline?.notas || [])].map((n) => [`${n.fecha}|${n.texto}`, n]));
-    if (fechaDe(l.pipeline?.actualizado) > fechaDe(mio.pipeline.actualizado)) { mio.pipeline = { ...l.pipeline }; cambio = true; }
-    mio.pipeline.notas = [...notas.values()].sort((a, b) => a.fecha.localeCompare(b.fecha));
-    if (cambio) actualizados++;
+    const antes = estable(mio);
+    reemplazar(mio, fusionarLead(mio, l));
+    if (estable(mio) !== antes) actualizados++;
   }
   const ids = new Set(E.batches.map((b) => b.id));
   for (const b of otro.batches || []) if (!ids.has(b.id)) E.batches.push(b);
-  const eventos = new Map([...E.eventos, ...(otro.eventos || [])].map((x) => [`${x.fecha}|${x.texto}`, x]));
-  E.eventos = [...eventos.values()].sort((a, b) => b.fecha.localeCompare(a.fecha)).slice(0, 300);
+  combinarEventos(otro.eventos);
+  if (conBase()) SYNC.eventos.push(...(otro.eventos || []));
   return { nuevos, actualizados };
 }
 
 /* ---------- router y arranque ---------- */
 const VISTAS = {
   guia: [vistaGuia, montarGuia], inicio: [vistaInicio], buscar: [vistaBuscar, montarBuscar], auditar: [vistaAuditar, montarAuditar],
-  brecha: [vistaBrecha], analizar: [vistaAnalizar, montarAnalizar], lote: [vistaLote, montarLote], crm: [vistaCrm, montarCrm], config: [vistaConfig, montarConfig],
+  brecha: [vistaBrecha], analizar: [vistaAnalizar, montarAnalizar], lote: [vistaLote, montarLote], planilla: [vistaPlanilla, montarPlanilla],
+  crm: [vistaCrm, montarCrm], config: [vistaConfig, montarConfig],
 };
-async function mostrar() {
-  const nombre = VISTAS[location.hash.slice(1)] ? location.hash.slice(1) : 'guia';
+const vistaActual = () => (VISTAS[location.hash.slice(1)] ? location.hash.slice(1) : 'guia');
+// conservarScroll: para repintar la misma vista (un cambio, o lo que llegó de la base) sin saltar arriba de todo.
+async function mostrar({ conservarScroll = false } = {}) {
+  const nombre = vistaActual();
   const [vista, montar] = VISTAS[nombre];
   if (!CONF && nombre !== 'guia') {
     $('#vista').innerHTML = '<p class="tenue">Cargando configuración…</p>';
     await cargarConf();
   }
+  // La primera vez en este navegador, esperar a que bajen los datos de la base.
+  if (nombre !== 'guia' && conBase() && !SYNC.ultimo && cargaInicial) {
+    $('#vista').innerHTML = '<p class="tenue">Trayendo los datos de la base…</p>';
+    await cargaInicial;
+  }
   const main = $('#vista');
+  const y = window.scrollY;
+  const hoja = $('.hoja-scroll');
+  const [hx, hy] = [hoja?.scrollLeft || 0, hoja?.scrollTop || 0];
   main.onclick = null;
+  main.onchange = null;
+  main.onkeydown = null;
+  main.oninput = null;
+  delete main.dataset.editado;
+  main.dataset.vista = nombre;
+  repintar.pendiente = false;
   main.innerHTML = vista();
-  window.scrollTo(0, 0);
+  window.scrollTo(0, conservarScroll ? y : 0);
+  const hojaNueva = $('.hoja-scroll');
+  if (conservarScroll && hojaNueva) { hojaNueva.scrollLeft = hx; hojaNueva.scrollTop = hy; }
   for (const a of $$('.lateral a[href^="#"]')) {
     if (a.getAttribute('href') === `#${nombre}` && !a.classList.contains('marca')) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
@@ -1027,10 +1441,23 @@ async function entrar() {
   $('#app').hidden = false;
   E = { ...estadoInicial(), ...((await idb.leer('estado')) || {}) };
   PLANILLA = { ...PLANILLA, ...((await idb.leer('planilla')) || {}) };
+  SYNC = { ...estadoSync(), ...((await idb.leer('sync')) || {}) };
   if (!E.ajustes.quien) E.ajustes.quien = localStorage.getItem('radar-quien') || '';
   pintarUsuario();
-  cargarConf().then(() => programarPlanilla(1500));
+  cargaInicial = cargarConf().then(() => { pintarSync(); programarPlanilla(1500); return sincronizar(); });
+  escucharCambios();
   await mostrar();
+}
+// Mientras la pestaña está a la vista, cada 20 segundos se trae lo que cambió el otro (y al volver a la pestaña).
+function escucharCambios() {
+  if (escucharCambios.listo) return;
+  escucharCambios.listo = true;
+  const activo = () => document.visibilityState === 'visible' && !$('#app').hidden;
+  setInterval(() => { if (activo()) sincronizar(); else pintarSync(); }, 20000);
+  document.addEventListener('visibilitychange', () => { if (activo()) sincronizar(); });
+  const pendiente = () => setTimeout(() => { if (repintar.pendiente) repintar(); }, 200);
+  $('#vista').addEventListener('focusout', pendiente);
+  $('#detalle').addEventListener('close', pendiente);
 }
 
 $('#form-acceso').onsubmit = async (e) => {
