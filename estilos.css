@@ -107,6 +107,21 @@ code { font-size: .9em; background: #ECEFEA; padding: .05rem .3rem; border-radiu
 .prio { font-weight: 800; }
 .prio.alta { color: var(--naranja); }
 
+/* Buscar: país, zona y rubros */
+.buscador { display: grid; gap: 1rem; }
+.buscador .nota { margin: 0; font-size: .9rem; }
+.elegir-rubros { border: 1px solid var(--linea); border-radius: 10px; padding: .9rem 1rem 1rem; margin: 0; min-width: 0; }
+.elegir-rubros > legend { font-weight: 600; font-size: .95rem; padding: 0 .35rem; }
+.elegir-rubros > .fila { margin-bottom: .9rem; }
+.rubros { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15.5rem), 1fr)); gap: .9rem 1.5rem; max-height: 26rem; overflow-y: auto; padding-right: .25rem; }
+.rubros .categoria { border: 0; padding: 0; margin: 0; min-width: 0; }
+.rubros .categoria legend { font-weight: 800; font-size: .82rem; text-transform: uppercase; letter-spacing: .04em; color: var(--tinta-2); padding: 0; margin-bottom: .35rem; }
+.rubros label.check { font-size: .9rem; padding: .18rem 0; align-items: flex-start; }
+.rubros label.check input { margin-top: .2rem; }
+.enlace-chico { all: unset; cursor: pointer; font-size: .78rem; font-weight: 600; color: var(--azul); text-transform: none; letter-spacing: 0; margin-left: .35rem; }
+.enlace-chico:hover { text-decoration: underline; }
+.enlace-chico:focus-visible { outline: 2px solid var(--azul); outline-offset: 2px; }
+
 /* Tablas */
 .tabla-scroll { overflow-x: auto; border: 1px solid var(--linea); border-radius: 10px; background: var(--superficie); }
 table { border-collapse: collapse; width: 100%; font-size: .9rem; }

@@ -7,12 +7,15 @@ Producción: https://radar-panel-sandy.vercel.app (proyecto `radar-panel` en el 
 
 ## Cómo funciona
 
-1. **Buscar** (`api/buscar.js`, `lib/places.js`): negocios por rubro y zona con Google Places, o importando un CSV.
+1. **Buscar** (`api/buscar.js`, `lib/places.js`): negocios por país, zona y rubro con Google Places, o importando un CSV.
+   Países: Argentina, España, México, Estados Unidos (en inglés o en español) y Canadá. Más de 70 rubros agrupados por
+   categoría, o cualquier otro escrito a mano.
 2. **Auditar** (`api/auditar.js`, `lib/auditar.js`): HTTPS, adaptación a celular, PageSpeed, año del pie de página,
    plataforma, textos de relleno, WhatsApp o formulario.
 3. **Puntaje** (`lib/puntaje.js`): prioridad = 65 % qué tan mala es la web + 35 % cuántas reseñas tiene.
 4. **Analizar** (`api/analizar.js`, `lib/claude.js`, `lib/plantillas.js`): Claude escribe el primer mensaje y los
-   textos de la web de muestra (`/d/<slug>`). Sin `ANTHROPIC_API_KEY` usa plantillas.
+   textos de la web de muestra (`/d/<slug>`). Sin `ANTHROPIC_API_KEY` usa plantillas. El idioma y el tono salen del país
+   de cada negocio: voseo (Argentina), tuteo (España), usted (México e hispanos de EE. UU.) o inglés.
 5. **Contactar y seguir** (`app.js`): lote del día con links de WhatsApp, seguimientos a los 3 y 7 días y pipeline
    nuevo → contactado → respondió → llamada → propuesta → ganado / perdido / baja.
 6. **Planilla** (`app.js`): el CRM. Los negocios analizados pasan a una tabla con pestañas (Para contactar, Contactados,
@@ -21,7 +24,9 @@ Producción: https://radar-panel-sandy.vercel.app (proyecto `radar-panel` en el 
 7. **Reporte** (`api/planilla.js`, `planilla/Codigo.gs`): cada cambio se manda solo a una planilla de Google Sheets
    (hojas Leads, Actividad y Resumen).
 
-Rubros, zonas y precios de cada oferta: `lib/config.js`.
+Países, zonas, rubros (con sus búsquedas en cada país e idioma) y el contexto que recibe Claude: [lib/config.js](lib/config.js).
+El panel lo importa directo, así que para sumar un rubro o una zona alcanza con editar ese archivo. Diseño y textos base de
+las demos por familia de rubros, en español neutro e inglés: [lib/temas.js](lib/temas.js).
 
 ## Stack
 
@@ -55,7 +60,7 @@ vista previa no tocan los datos reales.
 
 - **Google Places**: 1.000 búsquedas gratis por mes (Text Search con teléfono, web y reseñas). En Google Cloud,
   Places API (New) → Cuotas → `SearchTextRequest` por día: 30. Así nunca se pasa del cupo. El panel cuenta las
-  llamadas del mes en cada navegador y avisa antes de pasarse.
+  llamadas del día y del mes en cada navegador, avisa antes de pasarse y frena la búsqueda si Google corta.
 - **PageSpeed**: gratis.
 - **Claude**: opcional. Sin clave, plantillas.
 - **Google Sheets**: gratis, con Apps Script.

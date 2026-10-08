@@ -1,6 +1,8 @@
 // Radar: panel de prospección. Los datos viven en la base compartida (api/datos.js) y cada navegador guarda una copia
 // en IndexedDB para abrir rápido. Sin base configurada, todo queda en el navegador y se comparte exportando/importando.
 import { estable, fusionarLead } from '/lib/fusion.js';
+import { CATEGORIAS, NICHOS, OTRO, PAISES, ZONAS, busquedasDe, idiomaDe, nombreRubro, paisDe, temaDe, textoBusqueda, zonasDelRubro } from '/lib/config.js';
+import { asuntoEmail, seguimiento } from '/lib/plantillas.js';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -261,8 +263,13 @@ const pipelineNuevo = () => ({ etapa: 'nuevo', intentos: 0, proximo: null, notas
 const leads = () => Object.values(E.leads);
 const umbral = () => Number(E.ajustes.umbral) || 45;
 const prioridad = (l) => l.auditoria?.prioridad ?? -1;
-const nombreNicho = (k) => CONF?.nichos?.[k]?.nombre || k || '';
-const nombreZona = (k) => CONF?.zonas?.[k]?.nombre || k || '';
+const nombreNicho = nombreRubro;
+const nombreZona = (k) => ZONAS[k]?.nombre || k || '';
+const nombrePais = (l) => PAISES[paisDe(l)].nombre;
+const paisCorto = (l) => PAISES[paisDe(l)].corto;
+// La columna y el filtro de país aparecen recién cuando hay negocios de más de un país.
+const variosPaises = () => new Set(leads().map(paisDe)).size > 1;
+const localidadCorta = (l) => (l.localidad || '').split(',')[0];
 
 function registrar(texto) {
   const evento = { fecha: ahora(), quien: E.ajustes.quien, texto };
@@ -318,24 +325,43 @@ function usuarios() {
   return [...new Set(nombres.filter(Boolean))].sort((a, b) => a.localeCompare(b));
 }
 
-/* ---------- teléfonos argentinos → WhatsApp ---------- */
+/* ---------- teléfonos → WhatsApp ---------- */
 const digitos = (t) => String(t || '').replace(/\D/g, '');
-function numeroWhatsapp(nacional, internacional, waWeb) {
-  let wa = digitos(waWeb);
-  if (wa) return [wa.length === 10 ? `549${wa}` : wa, 'web'];
-  const intl = String(internacional || '').trim();
-  if (intl.startsWith('+54 9') || intl.startsWith('+549')) return [digitos(intl), 'celular'];
-  const partes = String(nacional || '').trim().split(' ');
-  if (partes.length >= 2 && partes[0].startsWith('0')) {
-    const area = partes[0].slice(1);
-    const resto = digitos(partes.slice(1).join(''));
-    if (resto.startsWith('15')) return [`549${area}${resto.slice(2)}`, 'celular'];
-    if (area && resto) return [`54${area}${resto}`, 'fijo'];
-  }
-  const d = digitos(intl);
-  return d ? [d, 'fijo'] : [null, ''];
+// Número completo con código de país: el internacional de Google o, si no hay, el nacional con el prefijo del país.
+function telefonoIntl(l) {
+  const { prefijo, largo } = PAISES[paisDe(l)];
+  const intl = digitos(l.telefono_intl);
+  if (intl) return intl;
+  const nacional = digitos(l.telefono).replace(/^0+/, '');
+  return nacional.length === largo ? prefijo + nacional : nacional;
 }
-const CONFIANZA = { web: 'WhatsApp de su web', celular: 'celular de Google', fijo: 'posible fijo: verificá', '': 'sin teléfono' };
+// [número para wa.me, confianza]. En Argentina los celulares van con 9 (+54 9) y en España empiezan con 6 o 7;
+// en México, Estados Unidos y Canadá el número no dice si es celular.
+function numeroWhatsapp(l) {
+  const pais = paisDe(l);
+  const { prefijo, largo } = PAISES[pais];
+  const waWeb = digitos(l.auditoria?.whatsapp_web);
+  if (waWeb) return [waWeb.length === largo ? (pais === 'AR' ? `549${waWeb}` : prefijo + waWeb) : waWeb, 'web'];
+  if (pais === 'AR') {
+    const intl = String(l.telefono_intl || '').trim();
+    if (intl.startsWith('+54 9') || intl.startsWith('+549')) return [digitos(intl), 'celular'];
+    const partes = String(l.telefono || '').trim().split(' ');
+    if (partes.length >= 2 && partes[0].startsWith('0')) {
+      const area = partes[0].slice(1);
+      const resto = digitos(partes.slice(1).join(''));
+      if (resto.startsWith('15')) return [`549${area}${resto.slice(2)}`, 'celular'];
+      if (area && resto) return [`54${area}${resto}`, 'fijo'];
+    }
+    const d = digitos(intl);
+    return d ? [d, 'fijo'] : [null, ''];
+  }
+  const d = telefonoIntl(l);
+  if (!d) return [null, ''];
+  if (pais === 'ES') return [d, /^34[67]/.test(d) ? 'celular' : 'fijo'];
+  if (pais === 'MX') return [d.replace(/^521(?=\d{10}$)/, '52'), 'verificar']; // el 1 después del 52 ya no se usa
+  return [d, 'verificar'];
+}
+const CONFIANZA = { web: 'WhatsApp de su web', celular: 'celular de Google', fijo: 'posible fijo: verificá', verificar: 'no se sabe si tiene WhatsApp: verificá', '': 'sin teléfono' };
 
 /* ---------- demos: el contenido viaja comprimido en el link ---------- */
 async function comprimir(obj) {
@@ -353,10 +379,12 @@ async function linkDemo(lead) {
   if (!an) return null;
   if (DEMOS.get(lead.id)?.clave === an.creado) return DEMOS.get(lead.id).url;
   const c = an.contenido_demo || {};
-  const [wa, conf] = numeroWhatsapp(lead.telefono, lead.telefono_intl, lead.auditoria?.whatsapp_web);
+  const [wa, conf] = numeroWhatsapp(lead);
+  // El botón de la demo abre WhatsApp si es un celular seguro o si en ese país los negocios lo usan; si no, llama.
+  const conWhatsapp = conf === 'web' || conf === 'celular' || (conf === 'verificar' && PAISES[paisDe(lead)].whatsapp);
   const datos = {
-    v: 1, n: lead.nombre, ni: lead.nicho, l: (lead.localidad || '').split(',')[0], d: lead.direccion || '',
-    t: lead.telefono || '', tt: digitos(lead.telefono_intl || lead.telefono), w: conf === 'fijo' ? '' : (wa || ''),
+    v: 2, n: lead.nombre, tm: temaDe(lead.nicho), lg: idiomaDe(lead), l: localidadCorta(lead), d: lead.direccion || '',
+    t: lead.telefono || '', tt: telefonoIntl(lead), w: conWhatsapp ? wa : '',
     m: lead.maps_url || '', r: lead.rating || 0, rc: lead.resenas || 0, mk: E.ajustes.marca || '',
     c: { th: c.titulo_hero, bh: c.bajada_hero, s: (c.servicios || []).map((s) => [s.titulo, s.texto]), so: c.sobre || '', cta: c.cta || '' },
   };
@@ -378,7 +406,7 @@ function filaPlanilla(l) {
   const a = l.auditoria || {};
   const an = l.analisis;
   const p = l.pipeline;
-  const [wa] = numeroWhatsapp(l.telefono, l.telefono_intl, a.whatsapp_web);
+  const [wa] = numeroWhatsapp(l);
   const demo = an ? DEMOS.get(l.id)?.url || '' : '';
   const notas = (p.notas || []).slice().reverse();
   return {
@@ -387,7 +415,8 @@ function filaPlanilla(l) {
     Prioridad: a.prioridad ?? '',
     Nicho: nombreNicho(l.nicho),
     Zona: nombreZona(l.zona),
-    Localidad: (l.localidad || '').split(',')[0],
+    Localidad: localidadCorta(l),
+    País: nombrePais(l),
     Teléfono: l.telefono || l.telefono_intl || '',
     WhatsApp: wa ? `https://wa.me/${wa}` : '',
     Email: a.email_web || l.email || '',
@@ -495,9 +524,9 @@ const bloqueProgreso = (id) => `<div class="progreso" id="${id}-prog" hidden><di
 
 /* ---------- Guía ---------- */
 const PASOS = [
-  { t: 'Buscar', que: 'Busca en Google Maps negocios de los cuatro nichos, localidad por localidad (CABA, GBA, Neuquén y, para energía, Mendoza y San Juan). Trae nombre, teléfono, web, reseñas y dirección.', donde: 'Buscar. Arrancá en modo muestra para medir sin gastar de más.', costo: 'Google da 1.000 búsquedas gratis por mes (cada página de resultados cuenta como una). El modo muestra usa unas 200.', quien: 'El sistema.' },
+  { t: 'Buscar', que: 'Busca en Google Maps negocios de los rubros que elijas (hay más de 70, o se escribe cualquier otro), localidad por localidad, en Argentina, España, México, Estados Unidos o Canadá. Trae nombre, teléfono, web, reseñas y dirección. Los mensajes y la demo salen en el idioma y el tono de cada país.', donde: 'Buscar. Arrancá con pocos rubros, una zona y el modo muestra.', costo: 'Google da 1.000 búsquedas gratis por mes (cada página de resultados cuenta como una). Un rubro en una zona, en modo muestra, usa entre 4 y 16.', quien: 'El sistema.' },
   { t: 'Auditar', que: 'Entra a cada web y revisa si tiene HTTPS, si se adapta al celular, si parece abandonada, si tiene WhatsApp o formulario y qué tan rápido carga. Detecta también si no tienen web o si su "web" es un Instagram.', donde: 'Auditar. Con PageSpeed además mide la velocidad real y saca una captura del celular.', costo: 'Gratis.', quien: 'El sistema.' },
-  { t: 'Priorizar', que: 'Cruza qué tan mala es la web con cuántas reseñas tiene el negocio. Un negocio con 200 reseñas y la web rota va primero: tiene clientes y le estamos dejando plata sobre la mesa.', donde: 'Brecha muestra qué nicho y qué zona tienen más oportunidad.', costo: 'Gratis.', quien: 'El sistema.' },
+  { t: 'Priorizar', que: 'Cruza qué tan mala es la web con cuántas reseñas tiene el negocio. Un negocio con 200 reseñas y la web rota va primero: tiene clientes y le estamos dejando plata sobre la mesa.', donde: 'Brecha muestra qué rubro y qué zona tienen más oportunidad.', costo: 'Gratis.', quien: 'El sistema.' },
   { t: 'Analizar', que: 'Claude lee la auditoría y escribe el mensaje de WhatsApp (y el email si hay), elige los problemas a mencionar y redacta los textos de la demo con lo que el negocio realmente ofrece.', donde: 'Analizar. De noche en modo batch, a mitad de precio.', costo: 'Gratis con plantillas (sin clave de Anthropic). Con Claude, alrededor de medio centavo de dólar por negocio en batch.', quien: 'El sistema.' },
   { t: 'Demo', que: 'Cada negocio analizado tiene su propia web de muestra, con su nombre, su teléfono, sus reseñas y un diseño según el rubro. Es el gancho: en vez de "¿querés una web?", "mirá la tuya".', donde: 'En el Lote del día y en cada contacto, botón Ver demo.', costo: 'Gratis: viaja dentro del link.', quien: 'El sistema. Nosotros la revisamos antes de mandar.' },
   { t: 'Contactar', que: 'El Lote del día junta los seguimientos pendientes y los nuevos mejor priorizados, con el mensaje listo. Un clic abre WhatsApp con el texto cargado.', donde: 'Lote del día. Después de mandar, se marca como contactado.', costo: 'Tiempo: unos 45 minutos para 25 mensajes.', quien: 'Nosotros, a mano, uno por uno.' },
@@ -607,41 +636,98 @@ function vistaInicio() {
 }
 
 /* ---------- Buscar ---------- */
-// Google Places (Text Search con teléfono, web y reseñas) da 1.000 llamadas gratis por mes. El conteo es de este navegador.
+// Google Places (Text Search con teléfono, web y reseñas) da 1.000 llamadas gratis por mes y la guía recomienda limitarlo
+// a 30 por día en Google Cloud. Los conteos son de este navegador.
 const CUPO_PLACES = 1000;
+const LIMITE_DIARIO = 30;
 const claveUsoPlaces = () => `radar-places-${hoy().slice(0, 7)}`;
-const usoPlaces = () => Number(localStorage.getItem(claveUsoPlaces()) || 0);
-const sumarUsoPlaces = (n) => localStorage.setItem(claveUsoPlaces(), String(usoPlaces() + n));
-function armarConsultas(nicho, zona, muestra) {
+const claveUsoHoy = () => `radar-places-dia-${hoy()}`;
+const leerUso = (k) => { try { return Number(localStorage.getItem(k) || 0); } catch { return 0; } };
+const usoPlaces = () => leerUso(claveUsoPlaces());
+const usoHoy = () => leerUso(claveUsoHoy());
+function sumarUsoPlaces(n) {
+  try {
+    for (const k of Object.keys(localStorage)) if (k.startsWith('radar-places-dia-') && k !== claveUsoHoy()) localStorage.removeItem(k);
+    localStorage.setItem(claveUsoPlaces(), String(usoPlaces() + n));
+    localStorage.setItem(claveUsoHoy(), String(usoHoy() + n));
+  } catch { /* sin almacenamiento: solo se pierde el conteo */ }
+}
+
+// País e idioma viajan juntos en los selectores: "US" es Estados Unidos en inglés y "US:es", en español.
+const valorPais = (pais, idioma) => (idioma === PAISES[pais].idiomas[0] ? pais : `${pais}:${idioma}`);
+function leerPais(valor) {
+  const [p, i] = String(valor || '').split(':');
+  const pais = PAISES[p] ? p : 'AR';
+  return { pais, idioma: PAISES[pais].idiomas.includes(i) ? i : PAISES[pais].idiomas[0] };
+}
+const opcionesPais = (actual) => Object.entries(PAISES).flatMap(([k, p]) => p.idiomas.map((i) => {
+  const v = valorPais(k, i);
+  const nombre = p.idiomas.length > 1 ? `${p.nombre} (${i === 'en' ? 'en inglés' : 'en español'})` : p.nombre;
+  return `<option value="${v}"${v === actual ? ' selected' : ''}>${esc(nombre)}</option>`;
+})).join('');
+const CIUDAD = 'ciudad'; // zona escrita a mano
+const opcionesZona = (pais, actual, vacio) => `${vacio ? `<option value="">${esc(vacio)}</option>` : ''}${Object.entries(ZONAS).filter(([, z]) => z.pais === pais)
+  .map(([k, z]) => `<option value="${k}"${k === actual ? ' selected' : ''}>${esc(z.nombre)}</option>`).join('')}`;
+// Todos los rubros del catálogo, agrupados por categoría (para importar un CSV).
+const opcionesRubro = (actual = '') => Object.entries(CATEGORIAS).map(([kc, nc]) => `<optgroup label="${esc(nc)}">${Object.entries(NICHOS).filter(([, n]) => n.cat === kc)
+  .map(([k, n]) => `<option value="${k}"${k === actual ? ' selected' : ''}>${esc(n.nombre)}</option>`).join('')}</optgroup>`).join('');
+const sinTildes = (t) => String(t || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
+// Lo último que se eligió en Buscar queda guardado en este navegador.
+const BUSQUEDA_INICIAL = { pais: 'AR', zona: '', ciudad: '', rubros: [], otro: '', modo: 'muestra', paginas: '1' };
+function busquedaGuardada() {
+  try { return { ...BUSQUEDA_INICIAL, ...JSON.parse(localStorage.getItem('radar-busqueda') || '{}') }; } catch { return { ...BUSQUEDA_INICIAL }; }
+}
+
+// Una consulta por rubro, localidad y búsqueda. Con "Todas las zonas", cada rubro usa sus zonas (zonasDelRubro).
+function armarConsultas(s) {
+  const { pais, idioma } = leerPais(s.pais);
+  const rubros = [...s.rubros.filter((k) => NICHOS[k]), ...(s.otro ? [`${OTRO}${s.otro}`] : [])];
   const lista = [];
-  for (const [kn, n] of Object.entries(CONF.nichos)) {
-    if (nicho && kn !== nicho) continue;
-    const busquedas = muestra ? n.busquedas.slice(0, 2) : n.busquedas;
-    for (const kz of n.zonas) {
-      if (zona && kz !== zona) continue;
-      for (const localidad of CONF.zonas[kz].localidades) {
-        for (const busqueda of busquedas) lista.push({ nicho: kn, zona: kz, localidad, busqueda, texto: `${busqueda} en ${localidad}, Argentina` });
-      }
+  for (const nicho of rubros) {
+    const busquedas = nicho.startsWith(OTRO) ? [s.otro] : busquedasDe(nicho, pais, idioma).slice(0, s.modo === 'muestra' ? 2 : undefined);
+    const lugares = s.zona === CIUDAD ? (s.ciudad ? [[null, s.ciudad]] : [])
+      : (s.zona && ZONAS[s.zona]?.pais === pais ? [s.zona] : zonasDelRubro(nicho, pais)).flatMap((z) => ZONAS[z].localidades.map((loc) => [z, loc]));
+    for (const [zona, localidad] of lugares) {
+      for (const busqueda of busquedas) lista.push({ pais, idioma, nicho, zona, localidad, busqueda, texto: textoBusqueda(busqueda, localidad, pais, idioma) });
     }
   }
   return lista;
 }
-const opcionesNicho = (vacio = 'Todos los nichos') => `${vacio ? `<option value="">${vacio}</option>` : ''}${Object.entries(CONF.nichos).map(([k, n]) => `<option value="${k}">${esc(n.nombre)}</option>`).join('')}`;
-const opcionesZona = (vacio = 'Todas las zonas') => `${vacio ? `<option value="">${vacio}</option>` : ''}${Object.entries(CONF.zonas).map(([k, z]) => `<option value="${k}">${esc(z.nombre)}</option>`).join('')}`;
 
 function vistaBuscar() {
+  const s = busquedaGuardada();
+  const { pais } = leerPais(s.pais);
+  const elegidos = new Set(s.rubros);
+  const rubros = Object.entries(CATEGORIAS).map(([kc, nc]) => `<fieldset class="categoria" data-categoria="${kc}"><legend>${esc(nc)} <button type="button" class="enlace-chico" data-todos="${kc}">todos</button></legend>
+    ${Object.entries(NICHOS).filter(([, n]) => n.cat === kc).map(([k, n]) => `<label class="check" data-texto="${esc(sinTildes([n.nombre, ...n.es, ...n.en, ...['AR', 'ES', 'MX'].flatMap((p) => n[p] || [])].join(' ')))}"><input type="checkbox" name="rubro" value="${k}"${elegidos.has(k) ? ' checked' : ''}> ${esc(n.nombre)}</label>`).join('')}
+  </fieldset>`).join('');
   return `
-  <div class="cabecera"><div><h1>Buscar negocios</h1><p>Busca en Google Maps por nicho y localidad. En modo muestra usa las dos búsquedas principales de cada nicho y una página de resultados: alcanza para medir la brecha sin gastar de más.</p></div></div>
+  <div class="cabecera"><div><h1>Buscar negocios</h1><p>Busca en Google Maps por país, zona y rubro. Los mensajes y la demo de cada negocio salen en el idioma y el tono de su país. En modo muestra usa las dos búsquedas principales de cada rubro y una página de resultados: alcanza para medir sin gastar de más.</p></div></div>
   <section class="bloque">
-    <form id="form-buscar" class="fila">
-      <label>Nicho<select name="nicho">${opcionesNicho()}</select></label>
-      <label>Zona<select name="zona">${opcionesZona()}</select></label>
-      <label>Modo<select name="modo"><option value="muestra">Muestra (barato)</option><option value="completo">Completo</option></select></label>
-      <label>Páginas por búsqueda<select name="paginas"><option>1</option><option>2</option><option>3</option></select></label>
-      <button class="boton primario" type="submit" id="btn-buscar">Buscar</button>
-      <button class="boton" type="button" id="btn-cancelar" hidden>Detener</button>
+    <form id="form-buscar" class="buscador">
+      <div class="fila">
+        <label>País<select name="pais">${opcionesPais(s.pais)}</select></label>
+        <label>Zona<select name="zona">${opcionesZona(pais, s.zona, 'Todas las zonas')}<option value="${CIUDAD}"${s.zona === CIUDAD ? ' selected' : ''}>Otra ciudad o barrio…</option></select></label>
+        <label id="campo-ciudad"${s.zona === CIUDAD ? '' : ' hidden'}>Ciudad o barrio<input name="ciudad" value="${esc(s.ciudad)}" placeholder="Ej.: Valencia, Austin, TX o Palermo, CABA"></label>
+      </div>
+      <p class="nota" id="nota-pais" hidden></p>
+      <fieldset class="elegir-rubros">
+        <legend>Rubros <span class="tenue" id="cuenta-rubros"></span> <button type="button" class="enlace-chico" id="btn-limpiar-rubros">ninguno</button></legend>
+        <div class="fila">
+          <label>Filtrar la lista<input type="search" id="filtro-rubros" placeholder="Ej.: dentista, fontanero, abogado, gym" autocomplete="off"></label>
+          <label>Otro rubro, escrito a mano<input name="otro" value="${esc(s.otro)}" maxlength="60" placeholder="En el idioma de la búsqueda. Ej.: estudio de tatuajes"></label>
+        </div>
+        <div class="rubros" id="rubros">${rubros}</div>
+      </fieldset>
+      <div class="fila">
+        <label>Modo<select name="modo"><option value="muestra"${s.modo === 'muestra' ? ' selected' : ''}>Muestra (barato)</option><option value="completo"${s.modo === 'completo' ? ' selected' : ''}>Completo</option></select></label>
+        <label>Páginas por búsqueda<select name="paginas">${['1', '2', '3'].map((n) => `<option${s.paginas === n ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
+        <button class="boton primario" type="submit" id="btn-buscar">Buscar</button>
+        <button class="boton" type="button" id="btn-cancelar" hidden>Detener</button>
+      </div>
     </form>
-    <p id="resumen-busqueda" class="tenue" style="margin-top:.8rem"></p>
+    <p id="resumen-busqueda" class="tenue" style="margin-top:.8rem" aria-live="polite"></p>
     ${bloqueProgreso('bus')}
   </section>
   <section class="bloque">
@@ -649,33 +735,90 @@ function vistaBuscar() {
     <p>Sirve para cargar exportaciones de Outscraper, Apify o una planilla propia. Reconoce columnas como name, website, phone, address, rating, reviews y email.</p>
     <form id="form-csv" class="fila">
       <label>Archivo<input type="file" name="archivo" accept=".csv,text/csv" required></label>
-      <label>Nicho<select name="nicho" required>${opcionesNicho('')}</select></label>
-      <label>Zona<select name="zona">${opcionesZona('Sin zona')}</select></label>
+      <label>País<select name="pais">${opcionesPais(s.pais)}</select></label>
+      <label>Rubro<select name="nicho" required><option value="">Elegí un rubro</option>${opcionesRubro(s.rubros[0])}</select></label>
+      <label>Zona<select name="zona">${opcionesZona(pais, '', 'Sin zona')}</select></label>
       <button class="boton" type="submit">Importar</button>
     </form>
   </section>`;
 }
 function montarBuscar() {
   const form = $('#form-buscar');
-  const resumen = () => {
+  const seleccion = () => {
     const f = new FormData(form);
-    const muestra = f.get('modo') === 'muestra';
-    form.paginas.disabled = muestra;
-    const c = armarConsultas(f.get('nicho'), f.get('zona'), muestra);
-    const llamadas = c.length * (muestra ? 1 : Number(f.get('paginas')));
-    $('#resumen-busqueda').textContent = `${num(c.length)} búsquedas, hasta ${num(llamadas)} llamadas a Google Places. Este mes van ${num(usoPlaces())} de las ${num(CUPO_PLACES)} gratis (contadas en este navegador).`;
-    return c;
+    return { pais: f.get('pais'), zona: f.get('zona'), ciudad: String(f.get('ciudad') || '').trim(), rubros: f.getAll('rubro'),
+      otro: String(f.get('otro') || '').trim().slice(0, 60), modo: f.get('modo'), paginas: f.get('paginas') };
   };
-  form.addEventListener('change', resumen);
+  const resumen = () => {
+    const s = seleccion();
+    try { localStorage.setItem('radar-busqueda', JSON.stringify(s)); } catch { /* no se recuerda la elección */ }
+    const { pais, idioma } = leerPais(s.pais);
+    const muestra = s.modo === 'muestra';
+    form.paginas.disabled = muestra;
+    $('#campo-ciudad').hidden = s.zona !== CIUDAD;
+    const nota = [PAISES[pais].nota, idioma === 'es' && pais === 'US' ? PAISES[pais].nota_es : ''].filter(Boolean).join(' ');
+    $('#nota-pais').hidden = !nota;
+    $('#nota-pais').textContent = nota;
+    const n = s.rubros.length + (s.otro ? 1 : 0);
+    $('#cuenta-rubros').textContent = n ? `(${n} ${n === 1 ? 'elegido' : 'elegidos'})` : '';
+    const consultas = armarConsultas(s);
+    const paginas = muestra ? 1 : Number(s.paginas);
+    const llamadas = consultas.length * paginas;
+    let texto;
+    if (!n) texto = 'Elegí al menos un rubro de la lista o escribí uno.';
+    else if (s.zona === CIUDAD && !s.ciudad) texto = 'Escribí la ciudad o el barrio.';
+    else {
+      texto = `${num(consultas.length)} búsquedas, hasta ${num(llamadas)} llamadas a Google Places. Hoy van ${num(usoHoy())} y este mes ${num(usoPlaces())} de las ${num(CUPO_PLACES)} gratis (contadas en este navegador).`;
+      if (llamadas > LIMITE_DIARIO - usoHoy()) texto += ` Con el límite de ${LIMITE_DIARIO} por día que recomienda la guía, lo que pase de eso se corta hasta mañana: conviene elegir menos rubros o una sola zona.`;
+    }
+    $('#resumen-busqueda').textContent = texto;
+    $('#btn-buscar').disabled = Boolean(TAREA) || !consultas.length;
+    return { s, consultas, paginas, llamadas };
+  };
+  form.addEventListener('change', (e) => {
+    // Al cambiar de país, las zonas son otras.
+    if (e.target.name === 'pais') {
+      const actual = form.zona.value;
+      form.zona.innerHTML = `${opcionesZona(leerPais(form.pais.value).pais, '', 'Todas las zonas')}<option value="${CIUDAD}">Otra ciudad o barrio…</option>`;
+      if (actual === CIUDAD) form.zona.value = CIUDAD;
+    }
+    resumen();
+  });
+  form.otro.oninput = resumen;
+  form.ciudad.oninput = resumen;
+  form.onclick = (e) => {
+    const todos = e.target.closest('[data-todos]');
+    if (todos) {
+      const cajas = $$(`[data-categoria="${todos.dataset.todos}"] label:not([hidden]) input`, form);
+      const marcar = !cajas.every((c) => c.checked);
+      for (const c of cajas) c.checked = marcar;
+      resumen();
+    } else if (e.target.closest('#btn-limpiar-rubros')) {
+      for (const c of $$('input[name="rubro"]', form)) c.checked = false;
+      resumen();
+    }
+  };
+  $('#filtro-rubros').oninput = (e) => {
+    const q = sinTildes(e.target.value).trim();
+    for (const l of $$('#rubros label')) l.hidden = Boolean(q) && !l.dataset.texto.includes(q);
+    for (const c of $$('#rubros .categoria')) c.hidden = !$$('label:not([hidden])', c).length;
+  };
+  $('#filtro-rubros').onkeydown = (e) => { if (e.key === 'Enter') e.preventDefault(); };
   resumen();
   $('#btn-cancelar').onclick = () => { if (TAREA) TAREA.cancelar = true; };
   form.onsubmit = async (e) => {
     e.preventDefault();
     if (!CONF.claves.google) return aviso('Falta la clave de Google en Vercel. Mirá Configuración.');
-    const consultas = resumen();
-    const paginas = form.modo.value === 'muestra' ? 1 : Number(form.paginas.value);
-    const restan = CUPO_PLACES - usoPlaces();
-    if (consultas.length * paginas > restan && !confirm(`Esta búsqueda puede usar hasta ${num(consultas.length * paginas)} llamadas y te quedan ${num(Math.max(restan, 0))} gratis este mes. Lo que pase del cupo lo cobra Google (o lo corta, si pusiste el límite diario). ¿Seguir?`)) return;
+    const { s, consultas, paginas, llamadas } = resumen();
+    if (!consultas.length) return;
+    const restanHoy = LIMITE_DIARIO - usoHoy();
+    const restanMes = CUPO_PLACES - usoPlaces();
+    const ojo = [];
+    if (llamadas > restanHoy) ojo.push(`hoy ya van ${num(usoHoy())}: si pusiste el límite de ${LIMITE_DIARIO} por día en Google Cloud, corta al llegar y el resto queda para mañana`);
+    if (llamadas > restanMes) ojo.push(`este mes quedan ${num(Math.max(restanMes, 0))} gratis: lo que pase del cupo lo cobra Google (o lo corta, si pusiste el límite)`);
+    if (ojo.length && !confirm(`Esta búsqueda puede usar hasta ${num(llamadas)} llamadas. Ojo: ${ojo.join('; ')}. ¿Seguir?`)) return;
+    const { pais } = leerPais(s.pais);
+    const donde = s.zona === CIUDAD ? s.ciudad : s.zona ? nombreZona(s.zona) : 'todas las zonas';
     $('#btn-buscar').disabled = true; $('#btn-cancelar').hidden = false; $('#bus-prog').hidden = false;
     let nuevos = 0;
     const cancelada = await enTandas(consultas, 3, 1, async (tanda) => {
@@ -684,18 +827,22 @@ function montarBuscar() {
         sumarUsoPlaces(r.llamadas || 0);
         nuevos += agregarLeads(r.leads);
         r.errores.forEach((x) => log('bus', x));
+        if (r.limite && TAREA && !TAREA.cancelar) { TAREA.cancelar = true; log('bus', 'Google llegó al límite diario: la búsqueda se detuvo. Lo que falta, mañana.'); }
       } catch (err) { log('bus', err.message); }
     }, (h, t) => progreso('bus', h, t, `${h} de ${t} búsquedas. ${nuevos} negocios nuevos.`));
-    registrar(`Búsqueda: ${nuevos} negocios nuevos${cancelada ? ' (detenida)' : ''}`);
+    registrar(`Búsqueda en ${PAISES[pais].nombre} (${donde}): ${nuevos} negocios nuevos${cancelada ? ' (detenida)' : ''}`);
     guardar();
-    $('#btn-buscar').disabled = false; $('#btn-cancelar').hidden = true;
+    if (form.isConnected) { $('#btn-cancelar').hidden = true; resumen(); }
     aviso(`${nuevos} negocios nuevos.`);
   };
-  $('#form-csv').onsubmit = async (e) => {
+  const csv = $('#form-csv');
+  csv.pais.onchange = () => { csv.zona.innerHTML = opcionesZona(leerPais(csv.pais.value).pais, '', 'Sin zona'); };
+  csv.onsubmit = async (e) => {
     e.preventDefault();
     const f = new FormData(e.target);
+    const { pais, idioma } = leerPais(f.get('pais'));
     const filas = leerCsv(await f.get('archivo').text());
-    const lista = filas.map((fila) => filaALead(fila, f.get('nicho'), f.get('zona') || null)).filter(Boolean);
+    const lista = filas.map((fila) => filaALead(fila, { nicho: f.get('nicho'), zona: f.get('zona') || null, pais, idioma })).filter(Boolean);
     const nuevos = agregarLeads(lista);
     registrar(`Importación CSV: ${nuevos} negocios nuevos`);
     guardar();
@@ -730,14 +877,14 @@ const ALIAS = {
   maps_url: ['maps_url', 'location_link', 'google_maps_url'], localidad: ['localidad', 'city', 'ciudad'], email: ['email', 'email_1', 'correo'],
 };
 const valorCsv = (fila, campo) => ALIAS[campo].map((a) => fila[a]).find((v) => v) || null;
-function filaALead(fila, nicho, zona) {
+function filaALead(fila, { nicho, zona, pais, idioma }) {
   const nombre = valorCsv(fila, 'nombre');
   if (!nombre) return null;
   const web = valorCsv(fila, 'web');
   const rating = valorCsv(fila, 'rating');
   return {
     id: valorCsv(fila, 'place_id') || `csv-${slug(nombre)}-${slug(web || '').slice(0, 20)}`,
-    place_id: valorCsv(fila, 'place_id'), nicho, zona, localidad: valorCsv(fila, 'localidad'), busqueda: 'importado', nombre,
+    place_id: valorCsv(fila, 'place_id'), pais, idioma, nicho, zona, localidad: valorCsv(fila, 'localidad'), busqueda: 'importado', nombre,
     direccion: valorCsv(fila, 'direccion'), telefono: valorCsv(fila, 'telefono'), telefono_intl: valorCsv(fila, 'telefono_intl'),
     web, email: valorCsv(fila, 'email'), maps_url: valorCsv(fila, 'maps_url'),
     rating: rating ? Number(String(rating).replace(',', '.')) : null, resenas: Number(valorCsv(fila, 'resenas') || 0) || 0, fuente: 'csv',
@@ -793,15 +940,17 @@ function vistaBrecha() {
   const auditados = leads().filter((l) => l.auditoria);
   if (!auditados.length) return `<div class="cabecera"><div><h1>Brecha digital</h1></div></div><p class="vacio">Todavía no hay auditorías. Buscá y auditá primero.</p>`;
   const anioViejo = new Date().getFullYear() - 3;
+  // Por país, rubro y zona (o la ciudad escrita a mano, si se buscó fuera de las zonas).
   const grupos = {};
-  for (const l of auditados) (grupos[`${l.nicho}|${l.zona || '-'}`] ??= []).push(l);
+  for (const l of auditados) (grupos[JSON.stringify([paisDe(l), l.nicho, l.zona || localidadCorta(l) || '-'])] ??= []).push(l);
   const pct = (arr, f) => (arr.length ? Math.round((arr.filter(f).length / arr.length) * 100) : null);
+  const conPais = variosPaises();
   const filas = Object.entries(grupos).map(([k, arr]) => {
-    const [nicho, zona] = k.split('|');
+    const [pais, nicho, zona] = JSON.parse(k);
     const conWeb = arr.filter((l) => l.auditoria.estado_web === 'ok');
     const conPsi = conWeb.filter((l) => l.auditoria.psi_movil != null);
     return {
-      nicho, zona, n: arr.length,
+      pais, nicho, zona, n: arr.length,
       sinWeb: pct(arr, (l) => l.auditoria.estado_web === 'sin_web'), redes: pct(arr, (l) => l.auditoria.estado_web === 'red_social'),
       caida: pct(arr, (l) => l.auditoria.estado_web === 'caida'), https: pct(conWeb, (l) => !l.auditoria.https || l.auditoria.ssl_ok === 0),
       movil: pct(conWeb, (l) => !l.auditoria.viewport), lenta: pct(conPsi, (l) => l.auditoria.psi_movil < 50),
@@ -818,14 +967,14 @@ function vistaBrecha() {
   }, {})).sort((a, b) => b.calientes - a.calientes);
   const p = (x) => (x == null ? '–' : `${x}%`);
   return `
-  <div class="cabecera"><div><h1>Brecha digital</h1><p>Qué nicho y qué zona tienen peores webs y más prospectos prioritarios. "Problemas serios" es no tener web, usar solo redes, tenerla caída o no adaptada al celular.</p></div></div>
-  <section class="bloque"><h2>Ranking de nichos</h2>
-    <div class="tabla-scroll"><table><thead><tr><th>Nicho</th><th class="num">Auditados</th><th class="num">Con problemas serios</th><th class="num">Prioritarios</th></tr></thead><tbody>
+  <div class="cabecera"><div><h1>Brecha digital</h1><p>Qué rubro y qué zona tienen peores webs y más prospectos prioritarios. "Problemas serios" es no tener web, usar solo redes, tenerla caída o no adaptada al celular.</p></div></div>
+  <section class="bloque"><h2>Ranking de rubros</h2>
+    <div class="tabla-scroll"><table><thead><tr><th>Rubro</th><th class="num">Auditados</th><th class="num">Con problemas serios</th><th class="num">Prioritarios</th></tr></thead><tbody>
     ${ranking.map((r) => `<tr><td>${esc(nombreNicho(r.nicho))}</td><td class="num">${num(r.n)}</td><td class="num">${Math.round((r.serios / r.n) * 100)}%</td><td class="num"><b>${num(r.calientes)}</b></td></tr>`).join('')}
     </tbody></table></div></section>
-  <section class="bloque"><h2>Por nicho y zona</h2>
-    <div class="tabla-scroll"><table><thead><tr><th>Nicho</th><th>Zona</th><th class="num">Auditados</th><th class="num">Sin web</th><th class="num">Solo redes</th><th class="num">Caída</th><th class="num">Sin HTTPS</th><th class="num">No apta celular</th><th class="num">Lenta</th><th class="num">Copyright viejo</th><th class="num">Sin WhatsApp ni form</th><th class="num">Prioritarios</th></tr></thead><tbody>
-    ${filas.sort((a, b) => a.nicho.localeCompare(b.nicho) || b.calientes - a.calientes).map((f) => `<tr><td>${esc(nombreNicho(f.nicho))}</td><td>${esc(nombreZona(f.zona))}</td><td class="num">${f.n}</td><td class="num">${p(f.sinWeb)}</td><td class="num">${p(f.redes)}</td><td class="num">${p(f.caida)}</td><td class="num">${p(f.https)}</td><td class="num">${p(f.movil)}</td><td class="num">${p(f.lenta)}</td><td class="num">${p(f.vieja)}</td><td class="num">${p(f.contacto)}</td><td class="num"><b>${f.calientes}</b></td></tr>`).join('')}
+  <section class="bloque"><h2>Por rubro y zona</h2>
+    <div class="tabla-scroll"><table><thead><tr>${conPais ? '<th>País</th>' : ''}<th>Rubro</th><th>Zona</th><th class="num">Auditados</th><th class="num">Sin web</th><th class="num">Solo redes</th><th class="num">Caída</th><th class="num">Sin HTTPS</th><th class="num">No apta celular</th><th class="num">Lenta</th><th class="num">Copyright viejo</th><th class="num">Sin WhatsApp ni form</th><th class="num">Prioritarios</th></tr></thead><tbody>
+    ${filas.sort((a, b) => a.pais.localeCompare(b.pais) || nombreNicho(a.nicho).localeCompare(nombreNicho(b.nicho)) || b.calientes - a.calientes).map((f) => `<tr>${conPais ? `<td>${esc(PAISES[f.pais].corto)}</td>` : ''}<td>${esc(nombreNicho(f.nicho))}</td><td>${esc(nombreZona(f.zona))}</td><td class="num">${f.n}</td><td class="num">${p(f.sinWeb)}</td><td class="num">${p(f.redes)}</td><td class="num">${p(f.caida)}</td><td class="num">${p(f.https)}</td><td class="num">${p(f.movil)}</td><td class="num">${p(f.lenta)}</td><td class="num">${p(f.vieja)}</td><td class="num">${p(f.contacto)}</td><td class="num"><b>${f.calientes}</b></td></tr>`).join('')}
     </tbody></table></div></section>`;
 }
 
@@ -836,7 +985,7 @@ const candidatosAnalisis = (rehacer) => {
   return leads().filter((l) => l.auditoria && prioridad(l) >= umbral() && (rehacer || !l.analisis)
     && !['baja', 'perdido'].includes(l.pipeline.etapa) && !pendientes.has(l.id)).sort((a, b) => prioridad(b) - prioridad(a));
 };
-const leadParaApi = (l) => ({ id: l.id, nombre: l.nombre, nicho: l.nicho, localidad: l.localidad, rating: l.rating, resenas: l.resenas, email: l.email, auditoria: l.auditoria });
+const leadParaApi = (l) => ({ id: l.id, nombre: l.nombre, pais: l.pais, idioma: l.idioma, nicho: l.nicho, localidad: l.localidad, rating: l.rating, resenas: l.resenas, email: l.email, auditoria: l.auditoria });
 
 function vistaAnalizar() {
   const cand = candidatosAnalisis(false).length;
@@ -927,10 +1076,6 @@ function montarAnalizar() {
 }
 
 /* ---------- Lote del día ---------- */
-const SEGUIMIENTOS = {
-  1: (n, d) => `Hola, te escribí hace unos días con una propuesta para la web de ${n}: ${d} ¿Llegaste a verla? Si te sirve, lo charlamos 15 minutos esta semana.`,
-  2: (n, d) => `Te escribo por última vez sobre esto: la demo de ${n} queda en ${d} por si en algún momento querés retomarlo. Si preferís que no te escriba más, avisame y listo. Saludos, ${E.ajustes.firma || E.ajustes.quien}.`,
-};
 function filtroResponsable(l, filtro) {
   if (filtro === 'todos') return true;
   if (filtro === 'mios') return !l.pipeline.responsable || l.pipeline.responsable === E.ajustes.quien;
@@ -941,27 +1086,28 @@ function vistaLote() {
   const L = leads().filter((l) => filtroResponsable(l, filtro));
   const seg = L.filter((l) => l.pipeline.etapa === 'contactado' && l.pipeline.proximo && l.pipeline.proximo <= hoy() && l.analisis);
   const nuevos = L.filter((l) => l.analisis && l.pipeline.etapa === 'nuevo' && prioridad(l) >= umbral()).sort((a, b) => prioridad(b) - prioridad(a)).slice(0, Number(E.ajustes.tamano_lote) || 30);
+  const conPais = variosPaises();
   return `
   <div class="cabecera"><div><h1>Lote del día</h1><p>Revisá la demo, ajustá el mensaje si hace falta, mandalo por WhatsApp y marcalo como contactado. Primero los seguimientos.</p></div>
     <label>Mostrar<select id="filtro-lote"><option value="mios"${filtro === 'mios' ? ' selected' : ''}>Míos y sin asignar</option><option value="libres"${filtro === 'libres' ? ' selected' : ''}>Sin asignar</option><option value="todos"${filtro === 'todos' ? ' selected' : ''}>Todos</option></select></label></div>
-  ${seg.length ? `<h2>Seguimientos de hoy (${seg.length})</h2><div class="lote">${seg.map((l) => tarjeta(l, true)).join('')}</div>` : ''}
+  ${seg.length ? `<h2>Seguimientos de hoy (${seg.length})</h2><div class="lote">${seg.map((l) => tarjeta(l, true, conPais)).join('')}</div>` : ''}
   <h2 style="margin-top:1.5rem">Primer contacto (${nuevos.length})</h2>
-  ${nuevos.length ? `<div class="lote">${nuevos.map((l) => tarjeta(l, false)).join('')}</div>` : '<p class="vacio">No hay negocios analizados listos. Pasá por <a href="#analizar">Analizar</a>.</p>'}`;
+  ${nuevos.length ? `<div class="lote">${nuevos.map((l) => tarjeta(l, false, conPais)).join('')}</div>` : '<p class="vacio">No hay negocios analizados listos. Pasá por <a href="#analizar">Analizar</a>.</p>'}`;
 }
-function tarjeta(l, esSeguimiento) {
+function tarjeta(l, esSeguimiento, conPais) {
   const a = l.auditoria || {};
-  const [wa, conf] = numeroWhatsapp(l.telefono, l.telefono_intl, a.whatsapp_web);
+  const [wa, conf] = numeroWhatsapp(l);
   const email = a.email_web || l.email;
   const problemas = (l.analisis.problemas || []).slice(0, 3);
   return `<article class="tarjeta${esSeguimiento ? ' seguimiento' : ''}" data-id="${esc(l.id)}" data-seg="${esSeguimiento ? l.pipeline.intentos : ''}" data-etapa="${l.pipeline.etapa}" data-intentos="${l.pipeline.intentos || 0}">
     <header><h3>${esc(l.nombre)}</h3><span class="prio ${prioridad(l) >= 75 ? 'alta' : ''}">${prioridad(l)}</span></header>
-    <p class="meta">${esc(nombreNicho(l.nicho))}, ${esc(l.localidad || '')}. ${l.rating ? `${String(l.rating).replace('.', ',')} en Google (${l.resenas} reseñas). ` : ''}${a.url_final && a.estado_web === 'ok' ? `<a href="${esc(a.url_final)}" target="_blank" rel="noopener">Su web</a>. ` : 'Sin web propia. '}${esSeguimiento ? `Intento ${l.pipeline.intentos + 1} de 3.` : ''}</p>
+    <p class="meta">${esc(nombreNicho(l.nicho))}, ${esc(l.localidad || '')}${conPais ? ` (${esc(paisCorto(l))})` : ''}. ${l.rating ? `${String(l.rating).replace('.', ',')} en Google (${l.resenas} reseñas). ` : ''}${a.url_final && a.estado_web === 'ok' ? `<a href="${esc(a.url_final)}" target="_blank" rel="noopener">Su web</a>. ` : 'Sin web propia. '}${esSeguimiento ? `Intento ${l.pipeline.intentos + 1} de 3.` : ''}</p>
     ${!esSeguimiento && problemas.length ? `<ul>${problemas.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}
     <label>Mensaje<textarea data-mensaje>Preparando el link de la demo…</textarea></label>
     <div class="botones">
       <button class="boton wa" data-accion="wa" ${wa ? `data-numero="${wa}"` : 'disabled'}>WhatsApp</button>
       ${email && !esSeguimiento ? `<button class="boton" data-accion="email" data-email="${esc(email)}">Email</button>` : ''}
-      ${l.telefono ? `<a class="boton" href="tel:${esc(digitos(l.telefono_intl || l.telefono))}">Llamar</a>` : ''}
+      ${l.telefono || l.telefono_intl ? `<a class="boton" href="tel:+${esc(telefonoIntl(l))}">Llamar</a>` : ''}
       <button class="boton" data-accion="copiar">Copiar</button>
       <a class="boton" data-demo target="_blank" rel="noopener">Ver demo</a>
       <span class="confianza">${CONFIANZA[wa ? conf : '']}</span>
@@ -980,7 +1126,7 @@ async function montarLote() {
     const l = E.leads[t.dataset.id];
     const url = await linkDemo(l);
     t.querySelector('[data-demo]').href = url;
-    const texto = t.dataset.seg ? (SEGUIMIENTOS[Number(t.dataset.seg)] || SEGUIMIENTOS[2])(l.nombre, url) : (l.analisis.mensaje_whatsapp || '').replaceAll('{DEMO_URL}', url);
+    const texto = t.dataset.seg ? seguimiento(l, Number(t.dataset.seg), url, E.ajustes.firma || E.ajustes.quien) : (l.analisis.mensaje_whatsapp || '').replaceAll('{DEMO_URL}', url);
     t.querySelector('[data-mensaje]').value = texto;
   }
   // Si escribís un mensaje, la vista no se repinta sola con lo que llega de la base (se perdería lo escrito).
@@ -1000,7 +1146,7 @@ async function montarLote() {
     if (accion === 'wa') window.open(`https://wa.me/${b.dataset.numero}?text=${encodeURIComponent(texto)}`, '_blank', 'noopener');
     else if (accion === 'email') {
       const url = await linkDemo(l);
-      location.href = `mailto:${b.dataset.email}?subject=${encodeURIComponent(l.analisis.email_asunto || `Una propuesta para la web de ${l.nombre}`)}&body=${encodeURIComponent((l.analisis.email_cuerpo || texto).replaceAll('{DEMO_URL}', url))}`;
+      location.href = `mailto:${b.dataset.email}?subject=${encodeURIComponent(l.analisis.email_asunto || asuntoEmail(l))}&body=${encodeURIComponent((l.analisis.email_cuerpo || texto).replaceAll('{DEMO_URL}', url))}`;
     } else if (accion === 'copiar') { await navigator.clipboard.writeText(texto); aviso('Mensaje copiado.'); }
     else if (accion === 'detalle') abrirDetalle(l.id);
     else {
@@ -1014,10 +1160,17 @@ async function montarLote() {
 }
 
 /* ---------- Negocios: todos, con o sin analizar ---------- */
+// Los filtros de rubro y país ofrecen solo lo que hay en la lista (y lo elegido, aunque ya no esté).
+const opcionesFiltro = (claves, actual, nombre) => [...new Set([...claves, actual].filter(Boolean))]
+  .sort((a, b) => nombre(a).localeCompare(nombre(b))).map((k) => `<option value="${esc(k)}"${k === actual ? ' selected' : ''}>${esc(nombre(k))}</option>`).join('');
+const filtroRubro = (actual) => `<label>Rubro<select name="nicho"><option value="">Todos</option>${opcionesFiltro(leads().map((l) => l.nicho), actual, nombreNicho)}</select></label>`;
+const filtroPais = (actual) => (variosPaises() || actual ? `<label>País<select name="pais"><option value="">Todos</option>${opcionesFiltro(leads().map(paisDe), actual, (k) => PAISES[k]?.nombre || k)}</select></label>` : '');
+
 function vistaCrm() {
   const f = JSON.parse(sessionStorage.getItem('radar-filtro-crm') || '{}');
   const texto = (f.q || '').toLowerCase();
-  const lista = leads().filter((l) => (!f.etapa || l.pipeline.etapa === f.etapa) && (!f.nicho || l.nicho === f.nicho)
+  const conPais = variosPaises();
+  const lista = leads().filter((l) => (!f.etapa || l.pipeline.etapa === f.etapa) && (!f.nicho || l.nicho === f.nicho) && (!f.pais || paisDe(l) === f.pais)
     && (!f.resp || (f.resp === '-' ? !l.pipeline.responsable : l.pipeline.responsable === f.resp))
     && (!texto || `${l.nombre} ${l.localidad} ${l.web || ''}`.toLowerCase().includes(texto)))
     .sort((a, b) => prioridad(b) - prioridad(a));
@@ -1027,12 +1180,13 @@ function vistaCrm() {
   <form id="filtros-crm" class="fila" style="margin-bottom:1rem">
     <label>Buscar<input name="q" value="${esc(f.q || '')}" placeholder="Nombre, localidad o web"></label>
     <label>Etapa<select name="etapa"><option value="">Todas</option>${ETAPAS.map((e) => `<option value="${e}"${f.etapa === e ? ' selected' : ''}>${NOMBRE_ETAPA[e]}</option>`).join('')}</select></label>
-    <label>Nicho<select name="nicho">${opcionesNicho().replace(`value="${f.nicho}"`, `value="${f.nicho}" selected`)}</select></label>
+    ${filtroRubro(f.nicho)}
+    ${filtroPais(f.pais)}
     <label>Responsable<select name="resp"><option value="">Todos</option><option value="-"${f.resp === '-' ? ' selected' : ''}>Sin asignar</option>${responsables.map((r) => `<option${f.resp === r ? ' selected' : ''}>${esc(r)}</option>`).join('')}</select></label>
   </form>
   ${lista.length ? `<p class="tenue">${num(lista.length)} negocios${lista.length > 300 ? ', mostrando los 300 de mayor prioridad' : ''}.</p>
-  <div class="tabla-scroll"><table><thead><tr><th>Negocio</th><th>Nicho</th><th>Localidad</th><th class="num">Prioridad</th><th>Etapa</th><th>Responsable</th><th>Seguimiento</th></tr></thead><tbody>
-  ${lista.slice(0, 300).map((l) => `<tr class="clic" data-id="${esc(l.id)}"><td>${esc(l.nombre)}</td><td>${esc(nombreNicho(l.nicho))}</td><td>${esc((l.localidad || '').split(',')[0])}</td><td class="num">${prioridad(l) < 0 ? '–' : prioridad(l)}</td><td><span class="chip ${l.pipeline.etapa}">${NOMBRE_ETAPA[l.pipeline.etapa]}</span></td><td>${esc(l.pipeline.responsable || '')}</td><td>${esc(l.pipeline.proximo || '')}</td></tr>`).join('')}
+  <div class="tabla-scroll"><table><thead><tr><th>Negocio</th><th>Rubro</th><th>Localidad</th>${conPais ? '<th>País</th>' : ''}<th class="num">Prioridad</th><th>Etapa</th><th>Responsable</th><th>Seguimiento</th></tr></thead><tbody>
+  ${lista.slice(0, 300).map((l) => `<tr class="clic" data-id="${esc(l.id)}"><td>${esc(l.nombre)}</td><td>${esc(nombreNicho(l.nicho))}</td><td>${esc(localidadCorta(l))}</td>${conPais ? `<td>${esc(paisCorto(l))}</td>` : ''}<td class="num">${prioridad(l) < 0 ? '–' : prioridad(l)}</td><td><span class="chip ${l.pipeline.etapa}">${NOMBRE_ETAPA[l.pipeline.etapa]}</span></td><td>${esc(l.pipeline.responsable || '')}</td><td>${esc(l.pipeline.proximo || '')}</td></tr>`).join('')}
   </tbody></table></div>` : '<p class="vacio">No hay negocios con esos filtros.</p>'}`;
 }
 function montarCrm() {
@@ -1063,10 +1217,11 @@ const fechaCelda = (campo, valor, nombre) => `<input type="date" data-campo="${c
 const COLUMNAS_PLANILLA = [
   { id: 'negocio', t: 'Negocio', v: (l) => l.nombre.toLowerCase(), c: (l) => `<button type="button" class="enlace" data-detalle title="Ver detalle">${esc(l.nombre)}</button>` },
   { id: 'rubro', t: 'Rubro', v: (l) => nombreNicho(l.nicho), c: (l) => esc(nombreNicho(l.nicho)) },
-  { id: 'localidad', t: 'Localidad', v: (l) => (l.localidad || '').split(',')[0], c: (l) => esc((l.localidad || '').split(',')[0]) },
+  { id: 'localidad', t: 'Localidad', v: localidadCorta, c: (l) => esc(localidadCorta(l)) },
+  { id: 'pais', t: 'País', soloVarios: true, v: nombrePais, c: (l) => esc(paisCorto(l)) },
   { id: 'prioridad', t: 'Prio.', num: true, v: prioridad, c: (l) => (prioridad(l) < 0 ? '–' : `<span class="prio ${prioridad(l) >= 75 ? 'alta' : ''}">${prioridad(l)}</span>`) },
   { id: 'telefono', t: 'Teléfono', v: (l) => l.telefono || l.telefono_intl || '', c: (l) => {
-    const [wa] = numeroWhatsapp(l.telefono, l.telefono_intl, l.auditoria?.whatsapp_web);
+    const [wa] = numeroWhatsapp(l);
     const tel = l.telefono || l.telefono_intl || '';
     return wa ? `<a href="https://wa.me/${wa}" target="_blank" rel="noopener" title="Abrir WhatsApp">${esc(tel || `+${wa}`)}</a>` : esc(tel || '–');
   } },
@@ -1083,16 +1238,17 @@ const COLUMNAS_PLANILLA = [
   { id: 'actualizado', t: 'Último cambio', v: (l) => l.pipeline.actualizado || '', c: (l) => `${esc(haceCuanto(l.pipeline.actualizado))}${l.pipeline.actualizado_por ? `<small>${esc(l.pipeline.actualizado_por)}</small>` : ''}` },
 ];
 const ORDEN_DESCENDENTE = ['prioridad', 'nota', 'actualizado'];
+const columnasPlanilla = () => (variosPaises() ? COLUMNAS_PLANILLA : COLUMNAS_PLANILLA.filter((c) => !c.soloVarios));
 
 function filasPlanilla() {
   const f = JSON.parse(sessionStorage.getItem('radar-planilla') || '{}');
   const pestana = PESTANAS.find((p) => p.id === f.pestana) || PESTANAS[0];
   const texto = (f.q || '').toLowerCase();
-  const base = leads().filter((l) => enPlanilla(l)
+  const base = leads().filter((l) => enPlanilla(l) && (!f.pais || paisDe(l) === f.pais)
     && (!f.resp || (f.resp === '-' ? !l.pipeline.responsable : l.pipeline.responsable === f.resp))
     && (!texto || `${l.nombre} ${l.localidad || ''} ${(l.pipeline.notas || []).map((n) => n.texto).join(' ')}`.toLowerCase().includes(texto)));
   const [col, dir] = f.orden || pestana.orden;
-  const c = COLUMNAS_PLANILLA.find((x) => x.id === col) || COLUMNAS_PLANILLA[0];
+  const c = columnasPlanilla().find((x) => x.id === col) || COLUMNAS_PLANILLA[0];
   const vacio = (v) => v === '' || v == null || v === -1;
   const filas = base.filter(pestana.f).sort((a, b) => {
     const va = c.v(a);
@@ -1106,18 +1262,20 @@ function filasPlanilla() {
 function vistaPlanilla() {
   const { f, pestana, base, filas, col, dir } = filasPlanilla();
   const gente = usuarios();
+  const columnas = columnasPlanilla();
   return `
   <div class="cabecera"><div><h1>Planilla</h1><p>Cuando un negocio se analiza pasa acá. Anotá quién lo contactó, en qué quedó y cómo va su web: se guarda en la base y tu compañero lo ve en segundos.</p></div></div>
   <div class="pestanas" role="tablist" aria-label="Momento del seguimiento">${PESTANAS.map((p) => `<button type="button" role="tab" data-pestana="${p.id}" aria-selected="${p === pestana}">${p.t} <span class="cuenta">${num(base.filter(p.f).length)}</span></button>`).join('')}</div>
   <form id="filtros-planilla" class="barra-hoja">
     <label>Buscar<input name="q" value="${esc(f.q || '')}" placeholder="Negocio, localidad o nota"></label>
     <label>A cargo<select name="resp"><option value="">Todos</option><option value="-"${f.resp === '-' ? ' selected' : ''}>Sin asignar</option>${gente.map((n) => `<option${f.resp === n ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
+    ${filtroPais(f.pais)}
     <span class="tenue">${num(filas.length)} ${filas.length === 1 ? 'negocio' : 'negocios'}</span>
     <button class="boton chico" type="button" id="btn-csv"${filas.length ? '' : ' disabled'}>Descargar para Excel</button>
   </form>
   ${filas.length ? `<div class="hoja-scroll"><table class="hoja">
-    <thead><tr>${COLUMNAS_PLANILLA.map((c, i) => `<th class="${i ? '' : 'fija'}${c.num ? ' num' : ''}" aria-sort="${c.id === col ? (dir > 0 ? 'ascending' : 'descending') : 'none'}"><button type="button" data-orden="${c.id}">${c.t}${c.id === col ? (dir > 0 ? ' ↑' : ' ↓') : ''}</button></th>`).join('')}</tr></thead>
-    <tbody>${filas.map((l) => `<tr data-id="${esc(l.id)}">${COLUMNAS_PLANILLA.map((c, i) => `<td class="${i ? '' : 'fija'}${c.num ? ' num' : ''}">${c.c(l, gente)}</td>`).join('')}</tr>`).join('')}</tbody>
+    <thead><tr>${columnas.map((c, i) => `<th class="${i ? '' : 'fija'}${c.num ? ' num' : ''}" aria-sort="${c.id === col ? (dir > 0 ? 'ascending' : 'descending') : 'none'}"><button type="button" data-orden="${c.id}">${c.t}${c.id === col ? (dir > 0 ? ' ↑' : ' ↓') : ''}</button></th>`).join('')}</tr></thead>
+    <tbody>${filas.map((l) => `<tr data-id="${esc(l.id)}">${columnas.map((c, i) => `<td class="${i ? '' : 'fija'}${c.num ? ' num' : ''}">${c.c(l, gente)}</td>`).join('')}</tr>`).join('')}</tbody>
   </table></div>`
     : `<p class="vacio">${leads().some(enPlanilla) ? 'No hay negocios en esta pestaña.' : 'Todavía no hay negocios en la planilla: entran cuando se analizan en <a href="#analizar">Analizar</a>.'}</p>`}`;
 }
@@ -1143,7 +1301,7 @@ function montarPlanilla() {
     await mostrar({ conservarScroll: true });
     if (enfocar) { const q = $('#filtros-planilla [name="q"]'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
   };
-  form.resp.onchange = () => aplicar(false);
+  form.onchange = (e) => { if (e.target.name !== 'q') aplicar(false); };
   form.q.oninput = () => { clearTimeout(aplicar.t); aplicar.t = setTimeout(() => aplicar(true), 400); };
   form.onsubmit = (e) => { e.preventDefault(); aplicar(true); };
   vista.onclick = (e) => {
@@ -1176,7 +1334,7 @@ function montarPlanilla() {
 function descargarPlanilla() {
   const { pestana, filas } = filasPlanilla();
   const columnas = [
-    ['Negocio', (l) => l.nombre], ['Rubro', (l) => nombreNicho(l.nicho)], ['Localidad', (l) => (l.localidad || '').split(',')[0]],
+    ['Negocio', (l) => l.nombre], ['Rubro', (l) => nombreNicho(l.nicho)], ['Localidad', localidadCorta], ['País', nombrePais],
     ['Prioridad', (l) => (prioridad(l) < 0 ? '' : prioridad(l))], ['Teléfono', (l) => l.telefono || l.telefono_intl || ''], ['Web actual', (l) => l.web || ''],
     ['Estado', (l) => NOMBRE_ETAPA[l.pipeline.etapa]], ['Contactó', (l) => l.pipeline.contacto_por || ''], ['Fecha de contacto', (l) => l.pipeline.contactado_el || ''],
     ['Próximo seguimiento', (l) => l.pipeline.proximo || ''], ['A cargo', (l) => l.pipeline.responsable || ''],
@@ -1204,10 +1362,11 @@ async function abrirDetalle(id) {
     <button class="boton chico cerrar" data-cerrar>Cerrar</button>
     <h2>${esc(l.nombre)}</h2>
     <dl>
-      <dt>Nicho</dt><dd>${esc(nombreNicho(l.nicho))}</dd>
+      <dt>Rubro</dt><dd>${esc(nombreNicho(l.nicho))}</dd>
       <dt>Localidad</dt><dd>${esc(l.localidad || '')}</dd>
+      <dt>País</dt><dd>${esc(nombrePais(l))}${PAISES[paisDe(l)].idiomas.length > 1 || idiomaDe(l) === 'en' ? ` (mensajes en ${idiomaDe(l) === 'en' ? 'inglés' : 'español'})` : ''}</dd>
       <dt>Dirección</dt><dd>${esc(l.direccion || '–')}</dd>
-      <dt>Teléfono</dt><dd>${esc(l.telefono || '–')}</dd>
+      <dt>Teléfono</dt><dd>${esc(l.telefono || l.telefono_intl || '–')}</dd>
       <dt>Web</dt><dd>${l.web ? `<a href="${esc(l.web)}" target="_blank" rel="noopener">${esc(l.web)}</a>` : '–'}</dd>
       <dt>Email</dt><dd>${esc(a.email_web || l.email || '–')}</dd>
       <dt>Google</dt><dd>${l.rating ? `${l.rating} (${l.resenas} reseñas)` : '–'}${l.maps_url ? `, <a href="${esc(l.maps_url)}" target="_blank" rel="noopener">ver en Maps</a>` : ''}</dd>

@@ -9,8 +9,9 @@ export default async function handler(req, res) {
   const leads = [];
   const errores = [];
   const contador = { llamadas: 0 };
+  let limite = false; // Google cortó por el límite diario: el panel deja de mandar búsquedas
   await Promise.all(consultas.slice(0, 6).map(async (c) => {
-    try { leads.push(...await buscar(c, paginas, contador)); } catch (e) { errores.push(`${c.texto}: ${e.message}`); }
+    try { leads.push(...await buscar(c, paginas, contador)); } catch (e) { errores.push(`${c.texto}: ${e.message}`); limite ||= Boolean(e.limite); }
   }));
-  res.json({ leads, errores, llamadas: contador.llamadas });
+  res.json({ leads, errores, llamadas: contador.llamadas, limite });
 }
