@@ -3,6 +3,7 @@
 import { estable, fusionarLead } from '/lib/fusion.js';
 import { CATEGORIAS, NICHOS, OTRO, PAISES, ZONAS, busquedasDe, idiomaDe, nombreRubro, paisDe, temaDe, textoBusqueda, zonasDelRubro } from '/lib/config.js';
 import { asuntoEmail, seguimiento } from '/lib/plantillas.js';
+import { iniciarTour, tourActivo } from '/tour.js';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -63,6 +64,7 @@ function guardar() {
   guardarLocal();
   programarPlanilla();
   programarSync();
+  programarNav();
 }
 function guardarLocal() {
   clearTimeout(guardarLocal.t);
@@ -120,7 +122,7 @@ function sincronizar() {
     await idb.escribir('sync', SYNC).catch(() => {});
     syncEnCurso = null;
     pintarSync();
-    if (cambios) { guardarLocal(); repintar(); }
+    if (cambios) { guardarLocal(); repintar(); programarNav(); }
   })();
   return syncEnCurso;
 }
@@ -246,7 +248,7 @@ const VISTAS_VIVAS = ['inicio', 'brecha', 'crm', 'planilla', 'lote'];
 function repintar() {
   if (!VISTAS_VIVAS.includes(vistaActual()) || TAREA || $('#app').hidden) return;
   const foco = document.activeElement;
-  if ($('#detalle').open || $('#vista').dataset.editado || ($('#vista').contains(foco) && foco.matches('input, textarea, select'))) {
+  if (tourActivo() || $('#detalle').open || $('#vista').dataset.editado || ($('#vista').contains(foco) && foco.matches('input, textarea, select'))) {
     repintar.pendiente = true;
     return;
   }
@@ -278,12 +280,13 @@ function registrar(texto) {
   if (conBase()) SYNC.eventos.push(evento);
 }
 
+// Devuelve los ids de los que no estaban.
 function agregarLeads(lista) {
-  let nuevos = 0;
+  const nuevos = [];
   for (const l of lista) {
     if (!l?.id || !l.nombre || E.leads[l.id]) continue;
     E.leads[l.id] = { ...l, creado: ahora(), auditoria: null, analisis: null, pipeline: pipelineNuevo() };
-    nuevos++;
+    nuevos.push(l.id);
   }
   return nuevos;
 }
@@ -522,21 +525,245 @@ const bloqueProgreso = (id) => `<div class="progreso" id="${id}-prog" hidden><di
    VISTAS
    ========================================================================================= */
 
-/* ---------- Guía ---------- */
-const PASOS = [
-  { t: 'Buscar', que: 'Busca en Google Maps negocios de los rubros que elijas (hay más de 70, o se escribe cualquier otro), localidad por localidad, en Argentina, España, México, Estados Unidos o Canadá. Trae nombre, teléfono, web, reseñas y dirección. Los mensajes y la demo salen en el idioma y el tono de cada país.', donde: 'Buscar. Arrancá con pocos rubros, una zona y el modo muestra.', costo: 'Google da 1.000 búsquedas gratis por mes (cada página de resultados cuenta como una). Un rubro en una zona, en modo muestra, usa entre 4 y 16.', quien: 'El sistema.' },
-  { t: 'Auditar', que: 'Entra a cada web y revisa si tiene HTTPS, si se adapta al celular, si parece abandonada, si tiene WhatsApp o formulario y qué tan rápido carga. Detecta también si no tienen web o si su "web" es un Instagram.', donde: 'Auditar. Con PageSpeed además mide la velocidad real y saca una captura del celular.', costo: 'Gratis.', quien: 'El sistema.' },
-  { t: 'Priorizar', que: 'Cruza qué tan mala es la web con cuántas reseñas tiene el negocio. Un negocio con 200 reseñas y la web rota va primero: tiene clientes y le estamos dejando plata sobre la mesa.', donde: 'Brecha muestra qué rubro y qué zona tienen más oportunidad.', costo: 'Gratis.', quien: 'El sistema.' },
-  { t: 'Analizar', que: 'Claude lee la auditoría y escribe el mensaje de WhatsApp (y el email si hay), elige los problemas a mencionar y redacta los textos de la demo con lo que el negocio realmente ofrece.', donde: 'Analizar. De noche en modo batch, a mitad de precio.', costo: 'Gratis con plantillas (sin clave de Anthropic). Con Claude, alrededor de medio centavo de dólar por negocio en batch.', quien: 'El sistema.' },
-  { t: 'Demo', que: 'Cada negocio analizado tiene su propia web de muestra, con su nombre, su teléfono, sus reseñas y un diseño según el rubro. Es el gancho: en vez de "¿querés una web?", "mirá la tuya".', donde: 'En el Lote del día y en cada contacto, botón Ver demo.', costo: 'Gratis: viaja dentro del link.', quien: 'El sistema. Nosotros la revisamos antes de mandar.' },
-  { t: 'Contactar', que: 'El Lote del día junta los seguimientos pendientes y los nuevos mejor priorizados, con el mensaje listo. Un clic abre WhatsApp con el texto cargado.', donde: 'Lote del día. Después de mandar, se marca como contactado.', costo: 'Tiempo: unos 45 minutos para 25 mensajes.', quien: 'Nosotros, a mano, uno por uno.' },
-  { t: 'Seguir y cerrar', que: 'El panel agenda los seguimientos a los 3 y 7 días y corta al tercer intento. Cuando alguien responde, pasa a conversación: llamada de 15 minutos, propuesta y seña.', donde: 'Planilla: en qué quedó cada negocio, quién lo contactó, notas y cómo va su web. La ven los dos al mismo tiempo.', costo: 'Tiempo.', quien: 'Nosotros.' },
+/* ---------- el proceso: los 5 pasos, qué conviene hacer ahora y la ayuda de cada pantalla ---------- */
+// Una sola fuente para el menú, la cabecera de cada paso, la Guía y el tutorial.
+const PROCESO = [
+  { id: 'buscar', t: 'Buscar negocios',
+    que: 'Busca en Google Maps negocios del país, la zona y los rubros que elijas, y los suma a la lista con su teléfono, web y reseñas. Los que ya están no se repiten.',
+    cuando: 'Cuando se acaban los negocios para contactar (Hoy te avisa). De a tandas chicas: de 1 a 3 rubros en una zona.',
+    cuandoNo: 'Si todavía hay webs sin revisar o mensajes listos sin mandar: primero terminá eso. No busques todo de una: se gasta el cupo del día y la lista se llena de negocios que no vas a llegar a contactar.',
+    limites: 'Google da 1.000 búsquedas gratis por mes y las limitamos a 30 por día, contando las de los dos. Cada localidad por cada búsqueda es una (con 2 o 3 páginas, cuenta 2 o 3). El día de Google arranca a las 4 o 5 de la mañana de Argentina. El panel no deja empezar una búsqueda que no entra.' },
+  { id: 'auditar', t: 'Revisar sus webs',
+    que: 'Entra a la web de cada negocio y anota qué tiene mal: si no se ve bien en el celular, si no es segura, si parece abandonada, si no tiene WhatsApp. Con eso y sus reseñas le pone una prioridad de 0 a 100.',
+    cuando: 'Justo después de buscar. Si en Buscar quedó tildado "Revisar las webs al terminar", ya se hizo solo.',
+    cuandoNo: 'No hace falta volver a revisar los ya revisados. PageSpeed no lo uses con cientos: tarda unos 20 segundos por web.',
+    limites: 'Gratis. PageSpeed también (Google da 25.000 por día), pero es lento. Sin PageSpeed, son unos minutos cada 100 negocios.' },
+  { id: 'analizar', t: 'Preparar mensajes',
+    que: 'Para los negocios prioritarios escribe el mensaje de WhatsApp (y el email, si tienen) y arma su demo: una web de muestra con su nombre. Con Claude sale personalizado; sin clave, con plantillas.',
+    cuando: 'Solo para los que vas a contactar en uno o dos días: el panel te sugiere cuántos. A la noche en modo batch (mitad de precio) para el día siguiente, o en el momento (directo).',
+    cuandoNo: 'Si ya tenés mensajes listos para el lote de hoy. Preparar de más es plata tirada con Claude y los datos se desactualizan. No hace falta rehacer los ya preparados.',
+    limites: 'Con plantillas, gratis. Con Claude, alrededor de 1 centavo de dólar por negocio y la mitad en batch: el panel muestra la estimación antes de empezar. El batch suele tardar menos de una hora (puede llegar a 24).' },
+  { id: 'lote', t: 'Contactar',
+    que: 'Junta los seguimientos de hoy y los negocios nuevos con mejor prioridad, con el mensaje y la demo listos. Vos mandás cada uno a mano.',
+    cuando: 'Todos los días hábiles, primero los seguimientos. Para cada negocio: mirar la demo, mandar el WhatsApp y tocar "Marcar contactado".',
+    cuandoNo: 'No mandes sin mirar la demo y el mensaje. Si el panel avisa que tu socio ya lo contactó, no lo repitas. Nada de envíos masivos ni desde tu WhatsApp personal.',
+    limites: 'Recomendado: hasta 30 por día por número (es el tamaño del lote, en Configuración). Si muchos te bloquean o te reportan, WhatsApp puede suspender el número. Los seguimientos se agendan solos a los 3 y 7 días.' },
+  { id: 'planilla', t: 'Seguimiento',
+    que: 'La lista de todos los contactados: en qué quedó cada uno, quién lo tiene, cuándo volver a escribirle, notas y cómo va su web. La ven los dos al mismo tiempo.',
+    cuando: 'Cada vez que alguien responde, después de cada llamada y al final del día.',
+    cuandoNo: 'No hace falta pasar a "Contactado" a mano los que mandaste desde Contactar: el botón ya lo hace.',
+    limites: 'Sin límites ni costo.' },
 ];
+const pasoDe = (id) => PROCESO.find((p) => p.id === id);
+const numeroPaso = (id) => PROCESO.findIndex((p) => p.id === id) + 1;
+const cuenta = (n, uno, varios) => `${num(n)} ${n === 1 ? uno : varios}`;
 
+const tamanoLote = () => Number(E.ajustes.tamano_lote) || 30;
+const listosParaContactar = (L) => L.filter((l) => l.analisis && l.pipeline.etapa === 'nuevo' && prioridad(l) >= umbral());
+const seguimientosHoy = (L) => L.filter((l) => l.pipeline.etapa === 'contactado' && l.pipeline.proximo && l.pipeline.proximo <= hoy() && l.analisis);
+const enConversacion = (L) => L.filter((l) => ['respondio', 'llamada', 'propuesta'].includes(l.pipeline.etapa));
+
+// Búsquedas de Google usadas hoy y en el mes: las de la base (de los dos) o, sin base, las de este navegador.
+function usoGoogle() {
+  const lim = CONF?.limites || { diario: LIMITE_DIARIO, mes: CUPO_PLACES };
+  const u = CONF?.uso || { hoy: usoHoy(), mes: usoPlaces() };
+  return { hoy: u.hoy, mes: u.mes, diario: lim.diario, cupoMes: lim.mes, restan: Math.max(0, Math.min(lim.diario - u.hoy, lim.mes - u.mes)), compartido: Boolean(CONF?.uso) };
+}
+
+function estadoProceso() {
+  const L = leads();
+  const mios = L.filter((l) => filtroResponsable(l, 'mios'));
+  return {
+    L,
+    seg: seguimientosHoy(mios).length,
+    listos: listosParaContactar(mios).length,
+    hechosHoy: L.filter((l) => l.pipeline.contactado_el === hoy() && (l.pipeline.contacto_por || '') === (E.ajustes.quien || '')).length,
+    sinAuditar: L.filter((l) => !l.auditoria).length,
+    batch: E.batches.filter((b) => !b.procesado).length,
+    porPreparar: candidatosAnalisis(false).length,
+    conversacion: enConversacion(L).length,
+    lote: tamanoLote(),
+    u: usoGoogle(),
+  };
+}
+
+// La conducción: lo que conviene hacer ahora, en orden de importancia.
+function siguientePaso(s = estadoProceso()) {
+  const faltanHoy = s.lote - s.hechosHoy;
+  if (!s.L.length && CONF && !CONF.claves.google) return { id: 'config', titulo: 'Falta la clave de Google', texto: 'Sin ella no se puede buscar. Se carga en Vercel; mientras tanto se puede importar un CSV en Buscar.', boton: 'Ver qué falta' };
+  if (s.seg) return { id: 'lote', titulo: `Hacé ${cuenta(s.seg, 'seguimiento', 'seguimientos')}`, texto: 'Son negocios que contactaste hace unos días y no respondieron. Van primero: el segundo mensaje suele traer respuestas que el primero no trajo.', boton: 'Ir a Contactar' };
+  if (s.listos && faltanHoy > 0) return { id: 'lote', titulo: `Contactá ${cuenta(Math.min(s.listos, faltanHoy), 'negocio', 'negocios')}`, texto: `Ya tienen el mensaje y la demo listos. Hoy llevás ${num(s.hechosHoy)} de ${num(s.lote)}.`, boton: 'Ir a Contactar' };
+  if (s.batch) return { id: 'analizar', titulo: 'Traé los mensajes del batch', texto: 'Hay un pedido a Claude en proceso. Tocá "Traer resultados": si todavía no terminó, el panel te avisa.', boton: 'Ir a Preparar mensajes' };
+  if (s.sinAuditar) return { id: 'auditar', titulo: `Revisá ${cuenta(s.sinAuditar, 'web', 'webs')}`, texto: 'Son negocios encontrados que todavía no tienen prioridad. Es gratis.', boton: 'Ir a Revisar webs' };
+  if (s.porPreparar && s.listos < s.lote) return { id: 'analizar', titulo: `Prepará los mensajes de ${cuenta(Math.min(s.porPreparar, s.lote - s.listos), 'negocio', 'negocios')}`, texto: 'Son los más prioritarios que todavía no tienen mensaje. Prepará solo lo que vas a mandar.', boton: 'Ir a Preparar mensajes' };
+  if (s.listos) return { id: 'planilla', titulo: 'El lote de hoy está hecho', texto: `Contactaste ${num(s.hechosHoy)} hoy. Lo que quedó listo sigue mañana. Mientras, respondé y anotá en Seguimiento.`, boton: 'Ir a Seguimiento' };
+  if (!s.u.restan) return { id: 'planilla', titulo: 'Hoy no quedan búsquedas', texto: `Se usaron las búsquedas de Google ${s.u.hoy >= s.u.diario ? 'de hoy. Mañana, desde las 4 o 5 de la mañana, se puede buscar de nuevo' : 'del mes. El mes que viene se puede buscar de nuevo'}. Mientras, seguí las conversaciones.`, boton: 'Ir a Seguimiento' };
+  return { id: 'buscar', titulo: 'Buscá negocios nuevos', texto: `No quedan negocios para contactar ni para preparar. Hoy quedan ${cuenta(s.u.restan, 'búsqueda', 'búsquedas')} de Google.`, boton: 'Ir a Buscar' };
+}
+
+function estadoDePaso(id, s) {
+  if (id === 'buscar') return `Hoy quedan ${num(s.u.restan)} de ${num(s.u.diario)} búsquedas`;
+  if (id === 'auditar') return s.sinAuditar ? `${num(s.sinAuditar)} sin revisar` : 'Al día';
+  if (id === 'analizar') return s.batch ? 'Hay un batch en proceso' : s.porPreparar ? `${num(s.porPreparar)} prioritarios sin mensaje` : 'Al día';
+  if (id === 'lote') return `${cuenta(s.seg, 'seguimiento', 'seguimientos')} y ${num(s.listos)} listos. Hoy: ${num(s.hechosHoy)} de ${num(s.lote)}`;
+  return `${num(s.conversacion)} en conversación`;
+}
+
+// Menú: lo pendiente de cada paso y cuál toca ahora.
+function pintarNav() {
+  clearTimeout(pintarNav.t);
+  if ($('#app').hidden) return;
+  const s = estadoProceso();
+  const sig = siguientePaso(s);
+  const pendientes = {
+    auditar: s.sinAuditar,
+    analizar: s.batch || Math.min(s.porPreparar, Math.max(0, s.lote - s.listos)),
+    lote: s.seg + Math.min(s.listos, Math.max(0, s.lote - s.hechosHoy)),
+    planilla: s.conversacion,
+  };
+  for (const a of $$('.lateral [data-nav]')) {
+    const id = a.dataset.nav;
+    a.classList.toggle('ahora', id === sig.id);
+    const c = a.querySelector('.cuenta-nav');
+    if (!c) continue;
+    c.textContent = pendientes[id] ? num(pendientes[id]) : '';
+    c.title = pendientes[id] ? `${num(pendientes[id])} pendientes` : '';
+  }
+}
+const programarNav = () => { clearTimeout(pintarNav.t); pintarNav.t = setTimeout(pintarNav, 300); };
+
+const botonAyuda = (id) => `<button type="button" class="boton chico boton-ayuda" data-tour="${id}">Cómo se usa esta pantalla</button>`;
+const ayudaCerrada = (id) => { try { return localStorage.getItem(`radar-ayuda-${id}`) === 'cerrada'; } catch { return false; } };
+
+// Cabecera de cada paso: número, qué hace, qué conviene hacer ahora y cuándo sí, cuándo no y límites.
+function cabeceraPaso(id, extra = '') {
+  const p = pasoDe(id);
+  const sig = siguientePaso();
+  return `
+  <div class="cabecera"><div><p class="paso-num">Paso ${numeroPaso(id)} de ${PROCESO.length}</p><h1>${p.t}</h1><p>${p.que}</p></div><div class="cabecera-acciones">${extra}${botonAyuda(id)}</div></div>
+  ${sig.id !== id ? `<p class="banner-proximo">Ahora conviene: <b>${esc(sig.titulo)}</b>. <a href="#${sig.id}">${esc(sig.boton)} →</a></p>` : ''}
+  <details class="ayuda-paso" data-ayuda="${id}"${ayudaCerrada(id) ? '' : ' open'}>
+    <summary>Cuándo usar este paso, cuándo no y sus límites</summary>
+    <div class="ayuda-grilla">
+      <div><h3>Cuándo sí</h3><p>${p.cuando}</p></div>
+      <div><h3>Cuándo no</h3><p>${p.cuandoNo}</p></div>
+      <div><h3>Límites y costo</h3><p>${p.limites}</p></div>
+    </div>
+  </details>`;
+}
+function pieDePaso(id) {
+  const i = PROCESO.findIndex((p) => p.id === id);
+  const ant = PROCESO[i - 1];
+  const sig = PROCESO[i + 1];
+  return `<nav class="pie-paso" aria-label="Pasos">
+    ${ant ? `<a class="boton" href="#${ant.id}">← ${i}. ${ant.t}</a>` : '<span></span>'}
+    ${sig ? `<a class="boton primario" href="#${sig.id}">Siguiente: ${i + 2}. ${sig.t} →</a>` : '<a class="boton primario" href="#inicio">Volver a Hoy →</a>'}
+  </nav>`;
+}
+
+/* ---------- tutorial ---------- */
+const TOURS = {
+  general: [
+    { titulo: 'Bienvenidos a Radar', texto: '<p>En dos minutos te muestro cómo se usa. El trabajo tiene <b>5 pasos</b> y el panel te va diciendo cuál toca.</p><p>Avanzá con <b>Siguiente</b> o con las flechas del teclado. Podés salir con Esc y volver a verlo cuando quieras.</p>' },
+    { el: '#nav-proceso', titulo: 'Los 5 pasos, en orden', texto: '<p><b>1</b> Buscar negocios, <b>2</b> revisar sus webs, <b>3</b> preparar los mensajes, <b>4</b> contactarlos y <b>5</b> seguir cada conversación.</p><p>El número a la derecha es lo pendiente de cada paso. El que conviene hacer ahora aparece marcado.</p>' },
+    { vista: 'inicio', el: '#proximo-paso', titulo: 'Hoy: tu próximo paso', texto: '<p>Empezá siempre acá. El panel mira cómo está todo y te dice qué hacer ahora, en orden de importancia: primero los seguimientos, después los mensajes listos, después preparar más y recién al final buscar negocios nuevos.</p><p>Si dudás, tocá este botón y te lleva.</p>' },
+    { vista: 'inicio', el: '#carril', titulo: 'Cómo viene cada paso', texto: '<p>Lo pendiente en cada uno y las búsquedas de Google que quedan hoy.</p>' },
+    { vista: 'buscar', el: '#donde-buscar', titulo: 'Paso 1: dónde buscar', texto: '<p>Elegí país y zona. Si la ciudad no está, elegí "Otra ciudad o barrio" y escribila.</p>' },
+    { vista: 'buscar', el: '#rubros', titulo: 'Qué rubros', texto: '<p>Tildá de 1 a 3 rubros. Arriba de la lista podés filtrarla (por ejemplo, "dentista") o escribir uno que no esté.</p>' },
+    { vista: 'buscar', el: '#resumen-busqueda', titulo: 'Antes de buscar, mirá esto', texto: '<p>Dice cuántas búsquedas de Google va a usar y cuántas quedan hoy. Son <b>30 por día y 1.000 por mes, contando las de los dos</b>: es lo que Google da gratis.</p><p>Si la búsqueda no entra, el botón no se activa: achicala con menos rubros, una sola zona o el modo muestra.</p>' },
+    { vista: 'buscar', el: '#opcion-revisar', titulo: 'Revisión automática', texto: '<p>Con esto tildado, al terminar de buscar el panel revisa solo las webs de los negocios nuevos (el paso 2). Es gratis.</p>' },
+    { vista: 'auditar', el: '#form-auditar', titulo: 'Paso 2: revisar webs', texto: '<p>Entra a la web de cada negocio y le pone una prioridad de 0 a 100: más alta si la web está mal y el negocio tiene muchas reseñas. Casi siempre ya se hizo sola después de buscar.</p><p>PageSpeed mide la velocidad y saca una captura del celular, pero tarda: usalo con pocos.</p>' },
+    { vista: 'analizar', el: '#form-analizar', titulo: 'Paso 3: preparar mensajes', texto: '<p>Escribe el mensaje y arma la demo de los más prioritarios. Prepará solo los que vas a mandar: el panel sugiere la cantidad y muestra el costo antes de empezar.</p><p><b>Directo</b>: al momento. <b>Batch</b>: mitad de precio pero tarda, ideal a la noche para el día siguiente.</p>' },
+    { vista: 'lote', el: '#lote-pasos', titulo: 'Paso 4: contactar', texto: '<p>Para cada negocio: mirá la demo, tocá WhatsApp (se abre con el mensaje escrito), mandalo y tocá <b>Marcar contactado</b>.</p><p>Ese último toque es importante: agenda los seguimientos a los 3 y 7 días y le avisa a tu socio que ya está hecho.</p>' },
+    { vista: 'planilla', el: '.pestanas', titulo: 'Paso 5: seguimiento', texto: '<p>Cada negocio contactado pasa por estas pestañas. Cuando alguien responde, cambiá el Estado. Anotá notas y quién lo tiene a cargo: tu socio lo ve en segundos.</p>' },
+    { el: '#btn-tutorial', titulo: 'La ayuda, siempre a mano', texto: '<p>Desde acá volvés a ver este recorrido. Y en cada pantalla, el botón <b>Cómo se usa esta pantalla</b> explica solo esa parte.</p>' },
+    { titulo: 'Listo', texto: '<p>La regla es simple: <b>entrá a Hoy y hacé lo que dice el próximo paso</b>.</p><p>Todo lo que gasta plata o cupo te avisa antes, y lo que no entra en el cupo no se puede empezar.</p>' },
+  ],
+  inicio: [
+    { vista: 'inicio', el: '#proximo-paso', titulo: 'Tu próximo paso', texto: '<p>Lo que conviene hacer ahora. Tocá el botón y te lleva a la pantalla justa.</p>' },
+    { vista: 'inicio', el: '#carril', titulo: 'Los 5 pasos', texto: '<p>Cómo viene cada uno. Tocá cualquiera para ir.</p>' },
+    { vista: 'inicio', el: '#avisos', titulo: 'Para tener en cuenta', texto: '<p>Lo que falta configurar o salió mal (por ejemplo, la base o la planilla de Google).</p>', opcional: true },
+    { vista: 'inicio', el: '.kpis', titulo: 'Los números', texto: '<p>Cuántos negocios hay en cada etapa, de punta a punta.</p>' },
+  ],
+  buscar: [
+    { vista: 'buscar', el: '#donde-buscar', titulo: 'País y zona', texto: '<p>El país define el idioma y el tono de los mensajes. "Todas las zonas" busca en todas las ciudades de la lista (gasta más); mejor una zona por vez.</p>' },
+    { vista: 'buscar', el: '#rubros', titulo: 'Rubros', texto: '<p>Tildá de 1 a 3. "todos" marca una categoría entera (cuidado: gasta mucho).</p>' },
+    { vista: 'buscar', el: '.elegir-rubros > .fila', titulo: 'Filtrar u otro rubro', texto: '<p>El filtro encuentra el rubro aunque lo escribas distinto (fontanero, plomero o plumber). Si no está, escribilo en "Otro rubro", en el idioma de la búsqueda.</p>' },
+    { vista: 'buscar', el: '#campo-modo', titulo: 'Modo y páginas', texto: '<p><b>Muestra</b>: las 2 búsquedas principales de cada rubro y 20 resultados por búsqueda. Alcanza casi siempre. <b>Completo</b> usa todas las búsquedas del rubro y hasta 3 páginas: gasta mucho más.</p>' },
+    { vista: 'buscar', el: '#resumen-busqueda', titulo: 'Cuánto gasta', texto: '<p>Cada localidad por cada búsqueda es una búsqueda de Google. Quedan 30 por día y 1.000 por mes entre los dos; el día de Google arranca a las 4 o 5 de la mañana. Si no entra, el botón no se activa.</p>' },
+    { vista: 'buscar', el: '#opcion-revisar', titulo: 'Revisar al terminar', texto: '<p>Dejalo tildado: al terminar revisa las webs de los nuevos y te deja todo listo para preparar los mensajes.</p>' },
+    { vista: 'buscar', el: '#bloque-csv', titulo: 'Importar un CSV', texto: '<p>Si conseguís una lista en otro lado (Outscraper, Apify, una planilla), se carga acá. No gasta búsquedas.</p>' },
+  ],
+  auditar: [
+    { vista: 'auditar', el: '#pendientes-auditar', titulo: 'Qué falta revisar', texto: '<p>Los negocios encontrados que todavía no tienen prioridad.</p>' },
+    { vista: 'auditar', el: '#campo-psi', titulo: 'PageSpeed', texto: '<p>Mide la velocidad real en el celular y guarda una captura que después usa Claude. Tarda unos 20 segundos por web: usalo con los pocos que vas a contactar.</p>' },
+    { vista: 'auditar', el: '#btn-auditar', titulo: 'Revisar', texto: '<p>Revisa primero los que tienen más reseñas. Se puede detener en cualquier momento: lo revisado queda guardado.</p>' },
+  ],
+  analizar: [
+    { vista: 'analizar', el: '#cantidad-analizar', titulo: 'Cuántos', texto: '<p>El panel sugiere lo que falta para completar el lote de hoy. Más que eso suele ser desperdicio.</p>' },
+    { vista: 'analizar', el: '#campo-modo-analisis', titulo: 'Directo o batch', texto: '<p><b>Directo</b>: listo en un minuto, para mandar hoy. <b>Batch</b>: mitad de precio, pero tarda (suele ser menos de una hora, puede llegar a 24). Ideal a la noche para el día siguiente.</p>' },
+    { vista: 'analizar', el: '#costo-analisis', titulo: 'Cuánto cuesta', texto: '<p>La estimación antes de empezar. Sin clave de Claude es gratis porque se usan plantillas. El costo real queda registrado abajo, en Consumo.</p>' },
+    { vista: 'analizar', el: '#bloque-batches', titulo: 'Batches', texto: '<p>Si mandaste un batch, volvé acá y tocá <b>Traer resultados</b>. Hoy te avisa cuando hay uno pendiente.</p>' },
+  ],
+  lote: [
+    { vista: 'lote', el: '#lote-pasos', titulo: 'Cómo se contacta', texto: '<p>Tres toques por negocio: ver la demo, mandar el WhatsApp y marcar contactado.</p>' },
+    { vista: 'lote', el: '#filtro-lote', titulo: 'De quién', texto: '<p>"Míos y sin asignar" evita escribirle a un negocio que tiene tu socio.</p>' },
+    { vista: 'lote', el: '.tarjeta textarea', titulo: 'El mensaje', texto: '<p>Se puede editar antes de mandarlo. El link de la demo ya está adentro.</p>', opcional: true },
+    { vista: 'lote', el: '.tarjeta .botones', titulo: 'Mandar', texto: '<p><b>WhatsApp</b> abre la conversación con el mensaje escrito. Al lado dice qué tan seguro es que ese número tenga WhatsApp. Si no tiene, usá Llamar o Email.</p>', opcional: true },
+    { vista: 'lote', el: '.tarjeta [data-accion="contactado"]', titulo: 'Y marcar', texto: '<p>Después de mandar, tocá <b>Marcar contactado</b>: agenda el seguimiento y lo saca de la lista.</p>', opcional: true },
+  ],
+  planilla: [
+    { vista: 'planilla', el: '.pestanas', titulo: 'Las etapas', texto: '<p>Para contactar, contactados, en conversación, clientes y descartados. Cada negocio se mueve solo cuando cambiás su Estado.</p>' },
+    { vista: 'planilla', el: '#filtros-planilla', titulo: 'Buscar y filtrar', texto: '<p>Por nombre, localidad o nota, y por quién lo tiene a cargo. "Descargar para Excel" baja lo que estás viendo.</p>' },
+    { vista: 'planilla', el: '.hoja thead', titulo: 'Las columnas', texto: '<p>Se edita en la misma celda: estado, quién contactó, fechas, a cargo, cómo va su web y notas (Enter para guardar la nota). Tocá un título para ordenar.</p>', opcional: true },
+  ],
+  crm: [
+    { vista: 'crm', el: '#filtros-crm', titulo: 'Todos los negocios', texto: '<p>Los encontrados, revisados o no, con su etapa. Sirve para buscar uno puntual. Tocá cualquiera para ver su detalle, su mensaje y su demo.</p>' },
+  ],
+  brecha: [
+    { vista: 'brecha', el: '.vista .bloque', titulo: 'Dónde hay más oportunidad', texto: '<p>Qué rubros y zonas tienen peores webs y más negocios prioritarios. Sirve para decidir qué buscar la próxima vez.</p>', opcional: true },
+  ],
+  config: [
+    { vista: 'config', el: '#form-ajustes', titulo: 'Cómo firmamos', texto: '<p>Tu nombre, la firma y la marca van en cada mensaje. <b>Prioridad mínima</b>: desde qué puntaje un negocio vale la pena. <b>Tamaño del lote</b>: cuántos contactás por día.</p>' },
+    { vista: 'config', el: '#bloque-limites', titulo: 'Límites de Google', texto: '<p>Cuántas búsquedas se usaron hoy y en el mes, entre los dos.</p>' },
+    { vista: 'config', el: '#bloque-datos', titulo: 'Datos', texto: '<p>Copias de seguridad y borrado. Borrar todo pide escribir BORRAR para que no pase por error.</p>' },
+  ],
+  guia: [
+    { vista: 'guia', el: '#guia-pasos .paso-guia', titulo: 'El manual', texto: '<p>Cada paso explicado: qué hace, cuándo usarlo, cuándo no y sus límites. Más abajo, las preguntas frecuentes sobre cupos y costos, y después la estrategia: números, rubros, oferta y cómo hacer la llamada.</p>' },
+  ],
+};
+
+// Abre una pantalla y espera a que esté dibujada (el tutorial la necesita antes de iluminar algo).
+let saltearHash = null;
+async function irA(vista) {
+  if (vistaActual() === vista && $('#vista').dataset.vista === vista) return;
+  if (vistaActual() !== vista) { saltearHash = vista; location.hash = vista; }
+  await mostrar();
+}
+function lanzarTour(nombre) {
+  const pasos = TOURS[nombre];
+  if (!pasos) return;
+  if ($('#detalle').open) $('#detalle').close();
+  iniciarTour(pasos, {
+    irA,
+    alTerminar: () => {
+      try { localStorage.setItem('radar-tutorial-visto', '1'); } catch { /* se vuelve a ofrecer */ }
+      if (repintar.pendiente) repintar();
+    },
+  });
+}
+
+/* ---------- Guía ---------- */
 function vistaGuia() {
   return $('#tpl-guia').innerHTML;
 }
 function montarGuia() {
+  $('#guia-pasos').innerHTML = PROCESO.map((p, i) => `<section class="paso-guia">
+    <h3><span class="num">${i + 1}</span> ${p.t} <a href="#${p.id}">Ir</a></h3>
+    <p>${p.que}</p>
+    <dl><dt>Cuándo sí</dt><dd>${p.cuando}</dd><dt>Cuándo no</dt><dd>${p.cuandoNo}</dd><dt>Límites y costo</dt><dd>${p.limites}</dd></dl>
+  </section>`).join('');
+
   const form = $('#calc-embudo');
   const pintar = () => {
     const v = Object.fromEntries([...new FormData(form)].map(([k, x]) => [k, Number(x)]));
@@ -557,15 +784,6 @@ function montarGuia() {
   form.addEventListener('input', pintar);
   pintar();
 
-  const pasos = $('#pasos');
-  const mostrarPaso = (i) => {
-    const p = PASOS[i];
-    for (const b of $$('[data-paso]', pasos)) b.setAttribute('aria-selected', String(Number(b.dataset.paso) === i));
-    $('#paso-detalle').innerHTML = `<h3>${esc(p.t)}</h3><dl><dt>Qué hace</dt><dd>${esc(p.que)}</dd><dt>Dónde</dt><dd>${esc(p.donde)}</dd><dt>Costo</dt><dd>${esc(p.costo)}</dd><dt>Quién</dt><dd>${esc(p.quien)}</dd></dl>`;
-  };
-  pasos.addEventListener('click', (e) => { const b = e.target.closest('[data-paso]'); if (b) mostrarPaso(Number(b.dataset.paso)); });
-  mostrarPaso(0);
-
   const costo = $('#calc-costo');
   const pintarCosto = () => {
     const f = new FormData(costo);
@@ -579,69 +797,72 @@ function montarGuia() {
   pintarCosto();
 }
 
-/* ---------- Inicio ---------- */
+/* ---------- Hoy ---------- */
 function vistaInicio() {
-  const L = leads();
+  const s = estadoProceso();
+  const sig = siguientePaso(s);
+  const L = s.L;
   const auditados = L.filter((l) => l.auditoria);
   const calientes = auditados.filter((l) => prioridad(l) >= umbral());
   const analizados = L.filter((l) => l.analisis);
   const etapa = (e) => L.filter((l) => l.pipeline.etapa === e).length;
-  const contactados = L.filter((l) => !['nuevo'].includes(l.pipeline.etapa)).length;
+  const contactados = L.filter((l) => l.pipeline.etapa !== 'nuevo').length;
   const respondieron = ['respondio', 'llamada', 'propuesta', 'ganado'].reduce((a, e) => a + etapa(e), 0);
-  const seguimientos = L.filter((l) => l.pipeline.etapa === 'contactado' && l.pipeline.proximo && l.pipeline.proximo <= hoy()).length;
-  const listos = L.filter((l) => l.analisis && l.pipeline.etapa === 'nuevo' && prioridad(l) >= umbral()).length;
-  const sinAuditar = L.length - auditados.length;
-  const porAnalizar = calientes.filter((l) => !l.analisis && l.pipeline.etapa === 'nuevo').length;
-  const batches = E.batches.filter((b) => !b.procesado);
   const conCosto = analizados.filter((l) => l.analisis.costo_usd != null);
   const gasto = conCosto.reduce((a, l) => a + l.analisis.costo_usd, 0);
 
-  const acciones = [];
-  if (!L.length) acciones.push('Empezá por <a href="#buscar">Buscar</a> en modo muestra, o importá un CSV.');
-  if (seguimientos) acciones.push(`Tenés <b>${seguimientos}</b> seguimientos para hoy en el <a href="#lote">Lote del día</a>.`);
-  if (listos) acciones.push(`Hay <b>${listos}</b> negocios analizados listos para contactar en el <a href="#lote">Lote del día</a>.`);
-  if (batches.length) acciones.push(`Hay <b>${batches.length}</b> batch pendiente de traer en <a href="#analizar">Analizar</a>.`);
-  if (sinAuditar) acciones.push(`<b>${sinAuditar}</b> negocios sin auditar. Andá a <a href="#auditar">Auditar</a>.`);
-  if (porAnalizar) acciones.push(`<b>${porAnalizar}</b> negocios prioritarios sin analizar. Andá a <a href="#analizar">Analizar</a>.`);
-  if (CONF && !CONF.claves.google) acciones.push('Falta cargar la clave de Google en Vercel para poder buscar. Mirá <a href="#config">Configuración</a>.');
-  if (CONF && !CONF.claves.anthropic) acciones.push('Sin clave de Anthropic los mensajes salen de plantillas. Mirá <a href="#config">Configuración</a>.');
-  if (CONF && !CONF.claves.base) acciones.push('Falta conectar la base de datos: por ahora los datos quedan solo en este navegador. Mirá <a href="#config">Configuración</a>.');
-  if (conBase() && SYNC.error) acciones.push(`No se pudo sincronizar con la base: ${esc(SYNC.error)}`);
+  // Lo que no es el próximo paso pero conviene saber: claves que faltan, errores y clientes en curso.
+  const avisos = [];
+  if (CONF && !CONF.claves.google) avisos.push('Falta cargar la clave de Google en Vercel para poder buscar. Mirá <a href="#config">Configuración</a>.');
+  if (CONF && !CONF.claves.anthropic) avisos.push('Sin clave de Anthropic los mensajes salen de plantillas (gratis, menos personalizados). Mirá <a href="#config">Configuración</a>.');
+  if (CONF && !CONF.claves.base) avisos.push('Falta conectar la base de datos: por ahora los datos quedan solo en este navegador. Mirá <a href="#config">Configuración</a>.');
+  if (!E.ajustes.marca) avisos.push('Los mensajes firman "de un estudio de diseño web": completá la <b>Marca</b> en <a href="#config">Configuración</a>.');
+  if (conBase() && SYNC.error) avisos.push(`No se pudo sincronizar con la base: ${esc(SYNC.error)}`);
+  if (s.conversacion && sig.id !== 'planilla') avisos.push(`${cuenta(s.conversacion, 'negocio está', 'negocios están')} en conversación: respondé en el día. Mirá <a href="#planilla">Seguimiento</a>.`);
   const enCurso = L.filter((l) => l.pipeline.etapa === 'ganado' && l.pipeline.web !== 'publicada').length;
-  if (enCurso) acciones.push(`<b>${enCurso}</b> clientes con la web sin publicar. Mirá la pestaña Clientes de la <a href="#planilla">Planilla</a>.`);
-  if (CONF && !CONF.claves.planilla) acciones.push('Falta conectar la planilla de Google para el reporte. Mirá <a href="#config">Configuración</a>.');
-  if (CONF?.claves.planilla && PLANILLA.error) acciones.push(`La planilla no se pudo actualizar: ${esc(PLANILLA.error)}`);
+  if (enCurso) avisos.push(`${cuenta(enCurso, 'cliente tiene', 'clientes tienen')} la web sin publicar. Mirá la pestaña Clientes de <a href="#planilla">Seguimiento</a>.`);
+  if (CONF && !CONF.claves.planilla) avisos.push('Falta conectar la planilla de Google para el reporte. Mirá <a href="#config">Configuración</a>.');
+  if (CONF?.claves.planilla && PLANILLA.error) avisos.push(`La planilla no se pudo actualizar: ${esc(PLANILLA.error)}`);
 
-  const claves = CONF ? [['Base de datos (datos compartidos)', CONF.claves.base], ['Google Places (buscar)', CONF.claves.google], ['PageSpeed (velocidad y captura)', CONF.claves.pagespeed], ['Anthropic (análisis con Claude)', CONF.claves.anthropic], ['Google Sheets (reporte)', CONF.claves.planilla]]
+  const claves = CONF ? [['Base de datos (datos compartidos)', CONF.claves.base], ['Google Places (buscar)', CONF.claves.google], ['PageSpeed (velocidad y captura)', CONF.claves.pagespeed], ['Anthropic (mensajes con Claude)', CONF.claves.anthropic], ['Google Sheets (reporte)', CONF.claves.planilla]]
     .map(([t, ok]) => `<div class="estado-clave"><span class="punto ${ok ? 'ok' : ''}"></span>${t}: ${ok ? 'cargada' : 'falta'}</div>`).join('') : '<p class="tenue">Cargando…</p>';
 
   return `
-  <div class="cabecera"><div><h1>Hola${E.ajustes.quien ? `, ${esc(E.ajustes.quien)}` : ''}</h1><p>Cómo viene la máquina y qué conviene hacer ahora.</p></div></div>
+  <div class="cabecera"><div><h1>Hola${E.ajustes.quien ? `, ${esc(E.ajustes.quien)}` : ''}</h1><p>Lo que conviene hacer ahora, en orden. Si dudás, tocá el botón del próximo paso.</p></div><div class="cabecera-acciones">${botonAyuda('inicio')}</div></div>
+  <section class="proximo" id="proximo-paso" aria-labelledby="t-proximo">
+    <p class="paso-num">Tu próximo paso${numeroPaso(sig.id) ? ` · paso ${numeroPaso(sig.id)} de ${PROCESO.length}` : ''}</p>
+    <h2 id="t-proximo">${esc(sig.titulo)}</h2>
+    <p>${esc(sig.texto)}</p>
+    <a class="boton primario grande" href="#${sig.id}">${esc(sig.boton)} →</a>
+  </section>
+  <ol class="carril" id="carril" aria-label="Los 5 pasos">${PROCESO.map((p, i) => `<li${p.id === sig.id ? ' class="ahora"' : ''}><a href="#${p.id}"><span class="num">${i + 1}</span><b>${p.t}</b><span>${esc(estadoDePaso(p.id, s))}</span></a></li>`).join('')}</ol>
+  ${avisos.length ? `<section class="bloque" id="avisos"><h2>Para tener en cuenta</h2><ul class="acciones-sugeridas">${avisos.map((a) => `<li>${a}</li>`).join('')}</ul></section>` : ''}
   <div class="kpis">
     <div class="kpi"><b>${num(L.length)}</b><span>negocios encontrados</span></div>
-    <div class="kpi"><b>${num(auditados.length)}</b><span>auditados</span></div>
+    <div class="kpi"><b>${num(auditados.length)}</b><span>webs revisadas</span></div>
     <div class="kpi caliente"><b>${num(calientes.length)}</b><span>prioritarios (${umbral()}+)</span></div>
-    <div class="kpi"><b>${num(analizados.length)}</b><span>analizados</span></div>
+    <div class="kpi"><b>${num(analizados.length)}</b><span>con mensaje</span></div>
     <div class="kpi"><b>${num(contactados)}</b><span>contactados</span></div>
     <div class="kpi"><b>${num(respondieron)}</b><span>respondieron</span></div>
     <div class="kpi ganado"><b>${num(etapa('ganado'))}</b><span>ventas</span></div>
   </div>
-  <section class="bloque"><h2>Qué hacer ahora</h2>${acciones.length ? `<ul class="acciones-sugeridas">${acciones.map((a) => `<li>${a}</li>`).join('')}</ul>` : '<p>Todo al día.</p>'}</section>
   <div class="fila" style="align-items:stretch">
     <section class="bloque" style="flex:1 1 18rem"><h2>Claves en Vercel</h2>${claves}</section>
     <section class="bloque" style="flex:1 1 18rem"><h2>Gasto en Claude</h2>
-      <p><b style="font-size:1.5rem">USD ${num(gasto, 4)}</b><br><span class="tenue">${num(conCosto.length)} análisis con IA${conCosto.length ? `, USD ${num(gasto / conCosto.length, 4)} por negocio` : ''}</span></p></section>
+      <p><b style="font-size:1.5rem">USD ${num(gasto, 4)}</b><br><span class="tenue">${num(conCosto.length)} mensajes con IA${conCosto.length ? `, USD ${num(gasto / conCosto.length, 4)} por negocio` : ''}</span></p></section>
   </div>
   <section class="bloque"><h2>Actividad reciente</h2>${E.eventos.length ? `<ul class="notas">${E.eventos.slice(0, 15).map((e) => `<li>${esc(e.texto)}<br><small>${new Date(e.fecha).toLocaleString('es-AR')}${e.quien ? `, ${esc(e.quien)}` : ''}</small></li>`).join('')}</ul>` : '<p class="tenue">Todavía no hay movimiento.</p>'}</section>`;
 }
 
 /* ---------- Buscar ---------- */
-// Google Places (Text Search con teléfono, web y reseñas) da 1.000 llamadas gratis por mes y la guía recomienda limitarlo
-// a 30 por día en Google Cloud. Los conteos son de este navegador.
+// Google Places (Text Search con teléfono, web y reseñas) da 1.000 llamadas gratis por mes y lo limitamos a 30 por día.
+// Con base de datos se cuentan las de los dos en el servidor (lib/uso.js); sin base, en cada navegador.
+// El día es el de Google: arranca a la medianoche de California.
 const CUPO_PLACES = 1000;
 const LIMITE_DIARIO = 30;
-const claveUsoPlaces = () => `radar-places-${hoy().slice(0, 7)}`;
-const claveUsoHoy = () => `radar-places-dia-${hoy()}`;
+const diaGoogle = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(new Date());
+const claveUsoPlaces = () => `radar-places-${diaGoogle().slice(0, 7)}`;
+const claveUsoHoy = () => `radar-places-dia-${diaGoogle()}`;
 const leerUso = (k) => { try { return Number(localStorage.getItem(k) || 0); } catch { return 0; } };
 const usoPlaces = () => leerUso(claveUsoPlaces());
 const usoHoy = () => leerUso(claveUsoHoy());
@@ -674,7 +895,7 @@ const opcionesRubro = (actual = '') => Object.entries(CATEGORIAS).map(([kc, nc])
 const sinTildes = (t) => String(t || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
 // Lo último que se eligió en Buscar queda guardado en este navegador.
-const BUSQUEDA_INICIAL = { pais: 'AR', zona: '', ciudad: '', rubros: [], otro: '', modo: 'muestra', paginas: '1' };
+const BUSQUEDA_INICIAL = { pais: 'AR', zona: '', ciudad: '', rubros: [], otro: '', modo: 'muestra', paginas: '1', revisar: true };
 function busquedaGuardada() {
   try { return { ...BUSQUEDA_INICIAL, ...JSON.parse(localStorage.getItem('radar-busqueda') || '{}') }; } catch { return { ...BUSQUEDA_INICIAL }; }
 }
@@ -699,14 +920,17 @@ function vistaBuscar() {
   const s = busquedaGuardada();
   const { pais } = leerPais(s.pais);
   const elegidos = new Set(s.rubros);
+  const e = estadoProceso();
+  const pendiente = [e.sinAuditar ? cuenta(e.sinAuditar, 'web sin revisar', 'webs sin revisar') : '', e.listos ? cuenta(e.listos, 'negocio listo', 'negocios listos') + ' para contactar' : ''].filter(Boolean);
   const rubros = Object.entries(CATEGORIAS).map(([kc, nc]) => `<fieldset class="categoria" data-categoria="${kc}"><legend>${esc(nc)} <button type="button" class="enlace-chico" data-todos="${kc}">todos</button></legend>
     ${Object.entries(NICHOS).filter(([, n]) => n.cat === kc).map(([k, n]) => `<label class="check" data-texto="${esc(sinTildes([n.nombre, ...n.es, ...n.en, ...['AR', 'ES', 'MX'].flatMap((p) => n[p] || [])].join(' ')))}"><input type="checkbox" name="rubro" value="${k}"${elegidos.has(k) ? ' checked' : ''}> ${esc(n.nombre)}</label>`).join('')}
   </fieldset>`).join('');
   return `
-  <div class="cabecera"><div><h1>Buscar negocios</h1><p>Busca en Google Maps por país, zona y rubro. Los mensajes y la demo de cada negocio salen en el idioma y el tono de su país. En modo muestra usa las dos búsquedas principales de cada rubro y una página de resultados: alcanza para medir sin gastar de más.</p></div></div>
+  ${cabeceraPaso('buscar')}
+  ${pendiente.length ? `<p class="nota">Todavía hay ${pendiente.join(' y ')}. Conviene terminar eso antes de buscar más: los negocios nuevos se acumulan y el cupo de Google no vuelve.</p>` : ''}
   <section class="bloque">
     <form id="form-buscar" class="buscador">
-      <div class="fila">
+      <div class="fila" id="donde-buscar">
         <label>País<select name="pais">${opcionesPais(s.pais)}</select></label>
         <label>Zona<select name="zona">${opcionesZona(pais, s.zona, 'Todas las zonas')}<option value="${CIUDAD}"${s.zona === CIUDAD ? ' selected' : ''}>Otra ciudad o barrio…</option></select></label>
         <label id="campo-ciudad"${s.zona === CIUDAD ? '' : ' hidden'}>Ciudad o barrio<input name="ciudad" value="${esc(s.ciudad)}" placeholder="Ej.: Valencia, Austin, TX o Palermo, CABA"></label>
@@ -720,19 +944,23 @@ function vistaBuscar() {
         </div>
         <div class="rubros" id="rubros">${rubros}</div>
       </fieldset>
-      <div class="fila">
-        <label>Modo<select name="modo"><option value="muestra"${s.modo === 'muestra' ? ' selected' : ''}>Muestra (barato)</option><option value="completo"${s.modo === 'completo' ? ' selected' : ''}>Completo</option></select></label>
+      <div class="fila" id="campo-modo">
+        <label>Modo<select name="modo"><option value="muestra"${s.modo === 'muestra' ? ' selected' : ''}>Muestra (recomendado)</option><option value="completo"${s.modo === 'completo' ? ' selected' : ''}>Completo (gasta mucho más)</option></select></label>
         <label>Páginas por búsqueda<select name="paginas">${['1', '2', '3'].map((n) => `<option${s.paginas === n ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
+      </div>
+      <label class="check" id="opcion-revisar"><input type="checkbox" name="revisar"${s.revisar ? ' checked' : ''}> Al terminar, revisar las webs de los negocios nuevos (paso 2, gratis)</label>
+      <p id="resumen-busqueda" class="resumen" aria-live="polite"></p>
+      <div class="fila">
         <button class="boton primario" type="submit" id="btn-buscar">Buscar</button>
         <button class="boton" type="button" id="btn-cancelar" hidden>Detener</button>
       </div>
     </form>
-    <p id="resumen-busqueda" class="tenue" style="margin-top:.8rem" aria-live="polite"></p>
     ${bloqueProgreso('bus')}
+    <div id="bus-fin" class="fin-tarea" hidden></div>
   </section>
-  <section class="bloque">
+  <section class="bloque" id="bloque-csv">
     <h2>Importar un CSV</h2>
-    <p>Sirve para cargar exportaciones de Outscraper, Apify o una planilla propia. Reconoce columnas como name, website, phone, address, rating, reviews y email.</p>
+    <p>Sirve para cargar exportaciones de Outscraper, Apify o una planilla propia. Reconoce columnas como name, website, phone, address, rating, reviews y email. No gasta búsquedas de Google.</p>
     <form id="form-csv" class="fila">
       <label>Archivo<input type="file" name="archivo" accept=".csv,text/csv" required></label>
       <label>País<select name="pais">${opcionesPais(s.pais)}</select></label>
@@ -740,15 +968,17 @@ function vistaBuscar() {
       <label>Zona<select name="zona">${opcionesZona(pais, '', 'Sin zona')}</select></label>
       <button class="boton" type="submit">Importar</button>
     </form>
-  </section>`;
+  </section>
+  ${pieDePaso('buscar')}`;
 }
 function montarBuscar() {
   const form = $('#form-buscar');
   const seleccion = () => {
     const f = new FormData(form);
     return { pais: f.get('pais'), zona: f.get('zona'), ciudad: String(f.get('ciudad') || '').trim(), rubros: f.getAll('rubro'),
-      otro: String(f.get('otro') || '').trim().slice(0, 60), modo: f.get('modo'), paginas: f.get('paginas') };
+      otro: String(f.get('otro') || '').trim().slice(0, 60), modo: f.get('modo'), paginas: f.get('paginas') || '1', revisar: Boolean(f.get('revisar')) };
   };
+  // Cuánto gasta la búsqueda elegida y si entra en lo que queda del cupo. Si no entra, no se puede empezar.
   const resumen = () => {
     const s = seleccion();
     try { localStorage.setItem('radar-busqueda', JSON.stringify(s)); } catch { /* no se recuerda la elección */ }
@@ -764,16 +994,20 @@ function montarBuscar() {
     const consultas = armarConsultas(s);
     const paginas = muestra ? 1 : Number(s.paginas);
     const llamadas = consultas.length * paginas;
+    const u = usoGoogle();
+    const quien = u.compartido ? 'entre los dos' : 'en este navegador';
+    const cupo = `Hoy quedan ${cuenta(u.restan, 'búsqueda', 'búsquedas')} (se usaron ${num(u.hoy)} de ${num(u.diario)} ${quien}; en el mes, ${num(u.mes)} de ${num(u.cupoMes)}).`;
     let texto;
-    if (!n) texto = 'Elegí al menos un rubro de la lista o escribí uno.';
-    else if (s.zona === CIUDAD && !s.ciudad) texto = 'Escribí la ciudad o el barrio.';
-    else {
-      texto = `${num(consultas.length)} búsquedas, hasta ${num(llamadas)} llamadas a Google Places. Hoy van ${num(usoHoy())} y este mes ${num(usoPlaces())} de las ${num(CUPO_PLACES)} gratis (contadas en este navegador).`;
-      if (llamadas > LIMITE_DIARIO - usoHoy()) texto += ` Con el límite de ${LIMITE_DIARIO} por día que recomienda la guía, lo que pase de eso se corta hasta mañana: conviene elegir menos rubros o una sola zona.`;
-    }
+    let entra = false;
+    if (!n) texto = `Elegí al menos un rubro de la lista o escribí uno. ${cupo}`;
+    else if (s.zona === CIUDAD && !s.ciudad) texto = `Escribí la ciudad o el barrio. ${cupo}`;
+    else if (!u.restan) texto = `No quedan búsquedas ${u.hoy >= u.diario ? 'hoy: mañana, desde las 4 o 5 de la mañana, se puede buscar de nuevo' : 'este mes'}. Mientras, se puede revisar, preparar, contactar y seguir: nada de eso usa búsquedas.`;
+    else if (llamadas > u.restan) texto = `Esta búsqueda usa ${cuenta(llamadas, 'búsqueda', 'búsquedas')} de Google y hoy quedan ${num(u.restan)}. Achicala: menos rubros, una sola zona${muestra ? '' : ', modo muestra'} u otra ciudad.`;
+    else { texto = `Va a usar ${cuenta(llamadas, 'búsqueda', 'búsquedas')} de Google. ${cupo}`; entra = true; }
     $('#resumen-busqueda').textContent = texto;
-    $('#btn-buscar').disabled = Boolean(TAREA) || !consultas.length;
-    return { s, consultas, paginas, llamadas };
+    $('#resumen-busqueda').classList.toggle('alerta', !entra && Boolean(n));
+    $('#btn-buscar').disabled = Boolean(TAREA) || !entra;
+    return { s, consultas, paginas, llamadas, entra };
   };
   form.addEventListener('change', (e) => {
     // Al cambiar de país, las zonas son otras.
@@ -805,35 +1039,45 @@ function montarBuscar() {
   };
   $('#filtro-rubros').onkeydown = (e) => { if (e.key === 'Enter') e.preventDefault(); };
   resumen();
+  // El cupo lo puede haber usado el otro: se trae el conteo actual de la base.
+  if (conBase()) api('estado').then((c) => { CONF.uso = c.uso; CONF.limites = c.limites; if (form.isConnected && !TAREA) resumen(); }).catch(() => {});
   $('#btn-cancelar').onclick = () => { if (TAREA) TAREA.cancelar = true; };
   form.onsubmit = async (e) => {
     e.preventDefault();
     if (!CONF.claves.google) return aviso('Falta la clave de Google en Vercel. Mirá Configuración.');
-    const { s, consultas, paginas, llamadas } = resumen();
-    if (!consultas.length) return;
-    const restanHoy = LIMITE_DIARIO - usoHoy();
-    const restanMes = CUPO_PLACES - usoPlaces();
-    const ojo = [];
-    if (llamadas > restanHoy) ojo.push(`hoy ya van ${num(usoHoy())}: si pusiste el límite de ${LIMITE_DIARIO} por día en Google Cloud, corta al llegar y el resto queda para mañana`);
-    if (llamadas > restanMes) ojo.push(`este mes quedan ${num(Math.max(restanMes, 0))} gratis: lo que pase del cupo lo cobra Google (o lo corta, si pusiste el límite)`);
-    if (ojo.length && !confirm(`Esta búsqueda puede usar hasta ${num(llamadas)} llamadas. Ojo: ${ojo.join('; ')}. ¿Seguir?`)) return;
+    const { s, consultas, paginas, entra } = resumen();
+    if (!entra) return;
     const { pais } = leerPais(s.pais);
     const donde = s.zona === CIUDAD ? s.ciudad : s.zona ? nombreZona(s.zona) : 'todas las zonas';
-    $('#btn-buscar').disabled = true; $('#btn-cancelar').hidden = false; $('#bus-prog').hidden = false;
-    let nuevos = 0;
+    $('#btn-buscar').disabled = true; $('#btn-cancelar').hidden = false; $('#bus-prog').hidden = false; $('#bus-fin').hidden = true;
+    const nuevos = [];
+    let cortada = false;
     const cancelada = await enTandas(consultas, 3, 1, async (tanda) => {
       try {
         const r = await api('buscar', { consultas: tanda, paginas });
-        sumarUsoPlaces(r.llamadas || 0);
-        nuevos += agregarLeads(r.leads);
+        if (r.uso) { CONF.uso = r.uso; CONF.limites = r.limites; } else sumarUsoPlaces(r.llamadas || 0);
+        nuevos.push(...agregarLeads(r.leads));
         r.errores.forEach((x) => log('bus', x));
-        if (r.limite && TAREA && !TAREA.cancelar) { TAREA.cancelar = true; log('bus', 'Google llegó al límite diario: la búsqueda se detuvo. Lo que falta, mañana.'); }
+        if (r.limite && TAREA && !TAREA.cancelar) { TAREA.cancelar = true; cortada = true; log('bus', 'Se llegó al límite de búsquedas: la búsqueda se detuvo. Lo que falta, mañana.'); }
       } catch (err) { log('bus', err.message); }
-    }, (h, t) => progreso('bus', h, t, `${h} de ${t} búsquedas. ${nuevos} negocios nuevos.`));
-    registrar(`Búsqueda en ${PAISES[pais].nombre} (${donde}): ${nuevos} negocios nuevos${cancelada ? ' (detenida)' : ''}`);
+    }, (h, t) => progreso('bus', h, t, `Buscando: ${h} de ${t}. ${cuenta(nuevos.length, 'negocio nuevo', 'negocios nuevos')}.`));
+    registrar(`Búsqueda en ${PAISES[pais].nombre} (${donde}): ${nuevos.length} negocios nuevos${cancelada ? ' (detenida)' : ''}`);
     guardar();
-    if (form.isConnected) { $('#btn-cancelar').hidden = true; resumen(); }
-    aviso(`${nuevos} negocios nuevos.`);
+    // Conducción: lo nuevo se revisa solo y queda listo para el paso 3.
+    let revision = null;
+    if (s.revisar && nuevos.length && (!cancelada || cortada)) {
+      revision = await revisarWebs(nuevos.map((id) => E.leads[id]).filter(Boolean), { id: 'bus' });
+    }
+    if (form.isConnected) {
+      $('#btn-cancelar').hidden = true;
+      resumen();
+      const fin = $('#bus-fin');
+      const sig = siguientePaso();
+      fin.innerHTML = `<p><b>Listo: ${cuenta(nuevos.length, 'negocio nuevo', 'negocios nuevos')}.</b>${revision ? ` Se revisaron sus webs: ${cuenta(revision.calientes, 'quedó prioritario', 'quedaron prioritarios')}.` : ''}</p>
+        <a class="boton primario" href="#${sig.id}">Siguiente: ${esc(sig.titulo)} →</a>`;
+      fin.hidden = false;
+    }
+    aviso(`${cuenta(nuevos.length, 'negocio nuevo', 'negocios nuevos')}.`);
   };
   const csv = $('#form-csv');
   csv.pais.onchange = () => { csv.zona.innerHTML = opcionesZona(leerPais(csv.pais.value).pais, '', 'Sin zona'); };
@@ -843,10 +1087,10 @@ function montarBuscar() {
     const { pais, idioma } = leerPais(f.get('pais'));
     const filas = leerCsv(await f.get('archivo').text());
     const lista = filas.map((fila) => filaALead(fila, { nicho: f.get('nicho'), zona: f.get('zona') || null, pais, idioma })).filter(Boolean);
-    const nuevos = agregarLeads(lista);
+    const nuevos = agregarLeads(lista).length;
     registrar(`Importación CSV: ${nuevos} negocios nuevos`);
     guardar();
-    aviso(`Importados ${nuevos} negocios nuevos de ${lista.length} filas.`);
+    aviso(`Importados ${nuevos} negocios nuevos de ${lista.length} filas. Siguiente: revisar sus webs.`);
   };
 }
 
@@ -891,54 +1135,86 @@ function filaALead(fila, { nicho, zona, pais, idioma }) {
   };
 }
 
-/* ---------- Auditar ---------- */
+/* ---------- Revisar webs (auditar) ---------- */
+// Revisa las webs y les pone prioridad. La usan este paso y Buscar, que revisa solo lo nuevo al terminar.
+async function revisarWebs(lista, { psi = false, id = 'aud' } = {}) {
+  let calientes = 0;
+  const cancelada = await enTandas(lista, psi ? 3 : 10, 3, async (tanda) => {
+    try {
+      const r = await api('auditar', { psi, leads: tanda.map(({ id: i, web, rating, resenas }) => ({ id: i, web, rating, resenas })) });
+      for (const [i, a] of Object.entries(r.resultados)) {
+        if (!E.leads[i]) continue;
+        E.leads[i].auditoria = a;
+        if (a.prioridad >= umbral()) calientes++;
+      }
+    } catch (err) { log(id, err.message); }
+  }, (h, t) => progreso(id, h, t, `Revisando webs: ${h} de ${t}. ${cuenta(calientes, 'prioritario', 'prioritarios')}.`));
+  registrar(`Revisión de webs: ${lista.length}, ${calientes} prioritarias${cancelada ? ' (detenida)' : ''}`);
+  guardar();
+  return { calientes, cancelada };
+}
+const minutosRevision = (n, psi) => Math.max(1, Math.ceil(psi ? (n * 25) / 9 / 60 : n / 60));
+
 function vistaAuditar() {
   const pendientes = leads().filter((l) => !l.auditoria).length;
   return `
-  <div class="cabecera"><div><h1>Auditar webs</h1><p>Revisa HTTPS, adaptación al celular, copyright viejo, plataforma, WhatsApp, formulario y email. Con PageSpeed además mide la velocidad móvil y guarda una captura del celular que después usa Claude.</p></div></div>
+  ${cabeceraPaso('auditar')}
   <section class="bloque">
-    <p><b>${num(pendientes)}</b> negocios sin auditar de ${num(leads().length)}.</p>
+    <p id="pendientes-auditar">${pendientes ? `<b>${num(pendientes)}</b> negocios sin revisar de ${num(leads().length)}.` : `Todas las webs están revisadas (${num(leads().length)} negocios): no hay nada que hacer acá.`}</p>
     <form id="form-auditar" class="fila">
-      <label>Cuántos<input type="number" name="limite" min="1" value="${Math.min(Math.max(pendientes, 1), 300)}"></label>
-      <label class="check"><input type="checkbox" name="psi"> Incluir PageSpeed (lento: unos 20 segundos por web)</label>
-      <label class="check"><input type="checkbox" name="todos"> Volver a auditar los ya auditados</label>
-      <button class="boton primario" type="submit" id="btn-auditar">Auditar</button>
+      <label>Cuántos<input type="number" name="limite" min="1" max="2000" value="${Math.min(Math.max(pendientes, 1), 300)}"></label>
+      <label class="check" id="campo-psi"><input type="checkbox" name="psi"> Incluir PageSpeed (lento: unos 20 segundos por web)</label>
+      <label class="check"><input type="checkbox" name="todos"> Volver a revisar los ya revisados</label>
+      <button class="boton primario" type="submit" id="btn-auditar">Revisar webs</button>
       <button class="boton" type="button" id="btn-cancelar" hidden>Detener</button>
     </form>
+    <p class="tenue" id="tiempo-auditar" aria-live="polite"></p>
     ${bloqueProgreso('aud')}
-  </section>`;
+    <div id="aud-fin" class="fin-tarea" hidden></div>
+  </section>
+  ${pieDePaso('auditar')}`;
 }
 function montarAuditar() {
+  const form = $('#form-auditar');
+  const elegidos = () => {
+    const f = new FormData(form);
+    return leads().filter((l) => f.get('todos') || !l.auditoria).sort((a, b) => (b.resenas || 0) - (a.resenas || 0)).slice(0, Math.max(0, Number(f.get('limite')) || 0));
+  };
+  const pintar = () => {
+    const n = elegidos().length;
+    const psi = form.psi.checked;
+    $('#tiempo-auditar').textContent = n ? `${cuenta(n, 'web', 'webs')}: unos ${cuenta(minutosRevision(n, psi), 'minuto', 'minutos')}. Se puede detener cuando quieras: lo revisado queda guardado.` : '';
+    $('#btn-auditar').disabled = Boolean(TAREA) || !n;
+  };
+  form.oninput = pintar;
+  form.onchange = pintar;
+  pintar();
   $('#btn-cancelar').onclick = () => { if (TAREA) TAREA.cancelar = true; };
-  $('#form-auditar').onsubmit = async (e) => {
+  form.onsubmit = async (e) => {
     e.preventDefault();
-    const f = new FormData(e.target);
-    const psi = Boolean(f.get('psi'));
-    const lista = leads().filter((l) => f.get('todos') || !l.auditoria).sort((a, b) => (b.resenas || 0) - (a.resenas || 0)).slice(0, Number(f.get('limite')));
-    if (!lista.length) return aviso('No hay negocios para auditar.');
-    $('#btn-auditar').disabled = true; $('#btn-cancelar').hidden = false; $('#aud-prog').hidden = false;
-    let calientes = 0;
-    await enTandas(lista, psi ? 3 : 10, 3, async (tanda) => {
-      try {
-        const r = await api('auditar', { psi, leads: tanda.map(({ id, web, rating, resenas }) => ({ id, web, rating, resenas })) });
-        for (const [id, a] of Object.entries(r.resultados)) {
-          if (!E.leads[id]) continue;
-          E.leads[id].auditoria = a;
-          if (a.prioridad >= umbral()) calientes++;
-        }
-      } catch (err) { log('aud', err.message); }
-    }, (h, t) => progreso('aud', h, t, `${h} de ${t} auditados. ${calientes} prioritarios.`));
-    registrar(`Auditoría: ${lista.length} webs, ${calientes} prioritarias`);
-    guardar();
-    $('#btn-auditar').disabled = false; $('#btn-cancelar').hidden = true;
-    aviso('Auditoría terminada.');
+    const lista = elegidos();
+    if (!lista.length) return aviso('No hay webs para revisar.');
+    const psi = form.psi.checked;
+    const repetidas = lista.filter((l) => l.auditoria).length;
+    if (repetidas > 20 && !confirm(`Vas a volver a revisar ${num(repetidas)} webs que ya estaban revisadas. No hace falta, salvo que hayan pasado meses. ¿Seguir?`)) return;
+    if (psi && lista.length > 30 && !confirm(`Con PageSpeed, ${num(lista.length)} webs tardan unos ${num(minutosRevision(lista.length, true))} minutos. Conviene usarlo solo con los pocos que vas a contactar. ¿Seguir?`)) return;
+    $('#btn-auditar').disabled = true; $('#btn-cancelar').hidden = false; $('#aud-prog').hidden = false; $('#aud-fin').hidden = true;
+    const r = await revisarWebs(lista, { psi, id: 'aud' });
+    if (form.isConnected) {
+      $('#btn-cancelar').hidden = true;
+      pintar();
+      const sig = siguientePaso();
+      $('#aud-fin').innerHTML = `<p><b>Listo: ${cuenta(r.calientes, 'negocio quedó prioritario', 'negocios quedaron prioritarios')}.</b></p><a class="boton primario" href="#${sig.id}">Siguiente: ${esc(sig.titulo)} →</a>`;
+      $('#aud-fin').hidden = false;
+    }
+    aviso('Revisión terminada.');
   };
 }
 
 /* ---------- Brecha ---------- */
 function vistaBrecha() {
   const auditados = leads().filter((l) => l.auditoria);
-  if (!auditados.length) return `<div class="cabecera"><div><h1>Brecha digital</h1></div></div><p class="vacio">Todavía no hay auditorías. Buscá y auditá primero.</p>`;
+  if (!auditados.length) return `<div class="cabecera"><div><h1>Brecha por rubro</h1></div></div><p class="vacio">Todavía no hay webs revisadas. Buscá negocios y revisá sus webs primero.</p>`;
   const anioViejo = new Date().getFullYear() - 3;
   // Por país, rubro y zona (o la ciudad escrita a mano, si se buscó fuera de las zonas).
   const grupos = {};
@@ -967,7 +1243,7 @@ function vistaBrecha() {
   }, {})).sort((a, b) => b.calientes - a.calientes);
   const p = (x) => (x == null ? '–' : `${x}%`);
   return `
-  <div class="cabecera"><div><h1>Brecha digital</h1><p>Qué rubro y qué zona tienen peores webs y más prospectos prioritarios. "Problemas serios" es no tener web, usar solo redes, tenerla caída o no adaptada al celular.</p></div></div>
+  <div class="cabecera"><div><h1>Brecha por rubro</h1><p>Qué rubro y qué zona tienen peores webs y más negocios prioritarios: sirve para decidir qué buscar la próxima vez. "Problemas serios" es no tener web, usar solo redes, tenerla caída o no adaptada al celular.</p></div><div class="cabecera-acciones">${botonAyuda('brecha')}</div></div>
   <section class="bloque"><h2>Ranking de rubros</h2>
     <div class="tabla-scroll"><table><thead><tr><th>Rubro</th><th class="num">Auditados</th><th class="num">Con problemas serios</th><th class="num">Prioritarios</th></tr></thead><tbody>
     ${ranking.map((r) => `<tr><td>${esc(nombreNicho(r.nicho))}</td><td class="num">${num(r.n)}</td><td class="num">${Math.round((r.serios / r.n) * 100)}%</td><td class="num"><b>${num(r.calientes)}</b></td></tr>`).join('')}
@@ -987,60 +1263,107 @@ const candidatosAnalisis = (rehacer) => {
 };
 const leadParaApi = (l) => ({ id: l.id, nombre: l.nombre, pais: l.pais, idioma: l.idioma, nicho: l.nicho, localidad: l.localidad, rating: l.rating, resenas: l.resenas, email: l.email, auditoria: l.auditoria });
 
+// Tokens aproximados por negocio (captura del celular + texto de su web, y la respuesta) para estimar el costo.
+const TOKENS_POR_NEGOCIO = { entrada: 2600, salida: 600 };
+function costoEstimado(n, modelo, batch) {
+  if (!CONF?.claves.anthropic) return 0;
+  const [entrada, salida] = CONF.modelos.precios[modelo || CONF.modelos.principal] || [2, 10];
+  return (n * (TOKENS_POR_NEGOCIO.entrada * entrada + TOKENS_POR_NEGOCIO.salida * salida)) / 1e6 * (batch ? 0.5 : 1);
+}
+
+// Cuántos hay para preparar y cuántos conviene, según lo que ya está listo para el lote del día.
+function situacionAnalizar(s = estadoProceso()) {
+  const cand = s.porPreparar;
+  const faltan = Math.max(0, s.lote - s.listos);
+  const sugerido = Math.min(cand, faltan);
+  const texto = !cand
+    ? `No hay negocios prioritarios sin mensaje.${s.sinAuditar ? ' Primero revisá las webs pendientes (paso 2).' : ' Para tener más, buscá negocios (paso 1).'}`
+    : `<b>${num(cand)}</b> prioritarios sin mensaje. Ya hay ${cuenta(s.listos, 'negocio listo', 'negocios listos')} para contactar y el lote del día es de ${num(s.lote)}: ${faltan ? `conviene preparar <b>${num(sugerido)}</b>` : '<b>alcanzan para hoy</b>, no hace falta preparar más'}.`;
+  return { cand, faltan, sugerido, texto };
+}
+
 function vistaAnalizar() {
-  const cand = candidatosAnalisis(false).length;
+  const s = estadoProceso();
+  const { cand, faltan, sugerido, texto: situacion } = situacionAnalizar(s);
   const conCosto = leads().filter((l) => l.analisis?.costo_usd != null);
   const porModelo = conCosto.reduce((a, l) => { const m = (a[l.analisis.modelo] ??= { n: 0, usd: 0, ti: 0, to: 0 }); m.n++; m.usd += l.analisis.costo_usd; m.ti += l.analisis.tokens_entrada || 0; m.to += l.analisis.tokens_salida || 0; return a; }, {});
   const modelos = CONF?.modelos?.disponibles || [];
+  const conIA = Boolean(CONF?.claves.anthropic);
   return `
-  <div class="cabecera"><div><h1>Analizar con Claude</h1><p>Escribe el mensaje, elige los problemas a mencionar y redacta los textos de la demo. Analizá solo lo que van a contactar en uno o dos días: un análisis que no se usa es plata tirada.</p></div></div>
-  ${CONF && !CONF.claves.anthropic ? '<p class="nota">No hay clave de Anthropic cargada: se usan plantillas (gratis, pero menos personalizadas). El modo batch necesita la clave.</p>' : ''}
+  ${cabeceraPaso('analizar')}
+  ${CONF && !conIA ? '<p class="nota">No hay clave de Anthropic: los mensajes salen de plantillas (gratis, pero menos personalizados). El modo batch necesita la clave.</p>' : ''}
+  ${!E.ajustes.marca ? '<p class="nota">Los mensajes van a firmar "de un estudio de diseño web". Para usar el nombre del estudio, completá la <a href="#config">Marca en Configuración</a> antes de preparar.</p>' : ''}
   <section class="bloque">
-    <p><b>${num(cand)}</b> negocios prioritarios sin analizar.</p>
+    <p id="situacion-analizar">${situacion}</p>
     <form id="form-analizar" class="fila">
-      <label>Cuántos<input type="number" name="cantidad" min="1" value="${Math.max(1, Math.min(cand || 1, Number(E.ajustes.tamano_lote) || 30))}"></label>
-      <label>Modo<select name="modo"><option value="directo">Directo (en el momento)</option><option value="batch">Batch (mitad de precio, en horas)</option></select></label>
+      <label id="cantidad-analizar">Cuántos<input type="number" name="cantidad" min="1" max="${Math.max(cand, 1)}" value="${Math.max(1, sugerido || Math.min(cand, s.lote))}"></label>
+      <label id="campo-modo-analisis">Modo<select name="modo"><option value="directo">Directo (listo en el momento)</option><option value="batch"${conIA ? '' : ' disabled'}>Batch (mitad de precio, tarda)</option></select></label>
       <label>Modelo<select name="modelo"><option value="">Automático${CONF ? ` (${esc(CONF.modelos.principal)}${CONF.modelos.economico ? ` / ${esc(CONF.modelos.economico)}` : ''})` : ''}</option>${modelos.map((m) => `<option value="${esc(m)}">${esc(m)}</option>`).join('')}</select></label>
-      <label class="check"><input type="checkbox" name="rehacer"> Rehacer los ya analizados</label>
-      <button class="boton primario" type="submit" id="btn-analizar">Analizar</button>
+      <label class="check"><input type="checkbox" name="rehacer"> Rehacer los que ya tienen mensaje</label>
+      ${cand && !faltan ? '<label class="check" id="campo-forzar"><input type="checkbox" name="forzar"> Preparar igual, aunque ya alcanza para hoy</label>' : ''}
+      <button class="boton primario" type="submit" id="btn-analizar">Preparar mensajes</button>
     </form>
+    <p id="costo-analisis" class="resumen" aria-live="polite"></p>
     ${bloqueProgreso('ana')}
+    <div id="ana-fin" class="fin-tarea" hidden></div>
   </section>
-  <section class="bloque"><h2>Batches</h2>
+  <section class="bloque" id="bloque-batches"><h2>Batches</h2>
+    <p class="tenue">Un batch suele estar listo en menos de una hora (puede tardar hasta 24). Cuando vuelvas, tocá "Traer resultados": Hoy te avisa si hay uno pendiente.</p>
     ${E.batches.length ? `<div class="tabla-scroll"><table><thead><tr><th>Enviado</th><th class="num">Negocios</th><th>Estado</th><th></th></tr></thead><tbody>
     ${E.batches.slice().reverse().map((b) => `<tr><td>${new Date(b.creado).toLocaleString('es-AR')}</td><td class="num">${Object.keys(b.mapa).length}</td><td>${b.procesado ? 'Resultados guardados' : esc(b.estado || 'en proceso')}</td><td>${b.procesado ? '' : `<button class="boton chico" data-batch="${esc(b.id)}">Traer resultados</button>`}</td></tr>`).join('')}
-    </tbody></table></div>` : '<p class="tenue">No enviaron batches todavía.</p>'}
+    </tbody></table></div>` : '<p class="tenue">No mandaron batches todavía.</p>'}
   </section>
   <section class="bloque"><h2>Consumo</h2>
-    ${conCosto.length ? `<div class="tabla-scroll"><table><thead><tr><th>Modelo</th><th class="num">Análisis</th><th class="num">Tokens entrada</th><th class="num">Tokens salida</th><th class="num">USD</th><th class="num">USD por negocio</th></tr></thead><tbody>
+    ${conCosto.length ? `<div class="tabla-scroll"><table><thead><tr><th>Modelo</th><th class="num">Mensajes</th><th class="num">Tokens entrada</th><th class="num">Tokens salida</th><th class="num">USD</th><th class="num">USD por negocio</th></tr></thead><tbody>
     ${Object.entries(porModelo).map(([m, x]) => `<tr><td>${esc(m)}</td><td class="num">${x.n}</td><td class="num">${num(x.ti)}</td><td class="num">${num(x.to)}</td><td class="num">${num(x.usd, 4)}</td><td class="num">${num(x.usd / x.n, 4)}</td></tr>`).join('')}
-    </tbody></table></div>` : '<p class="tenue">Sin análisis con IA todavía.</p>'}
-  </section>`;
+    </tbody></table></div>` : '<p class="tenue">Sin mensajes con IA todavía.</p>'}
+  </section>
+  ${pieDePaso('analizar')}`;
 }
 function guardarAnalisis(id, datos) {
   if (!E.leads[id]) return;
   E.leads[id].analisis = { ...datos, creado: ahora() };
 }
 function montarAnalizar() {
-  $('#form-analizar').onsubmit = async (e) => {
+  const form = $('#form-analizar');
+  const elegidos = () => candidatosAnalisis(form.rehacer.checked).slice(0, Math.max(0, Number(form.cantidad.value) || 0));
+  // Costo antes de empezar, y el botón solo se activa si tiene sentido preparar.
+  const pintar = () => {
+    const n = elegidos().length;
+    const batch = form.modo.value === 'batch';
+    const usd = costoEstimado(n, form.modelo.value, batch);
+    const bloqueado = form.forzar && !form.forzar.checked && !form.rehacer.checked;
+    $('#costo-analisis').textContent = !n ? 'No hay negocios para preparar.'
+      : bloqueado ? 'Ya hay mensajes listos para el lote de hoy. Si igual querés preparar más, tildá "Preparar igual".'
+        : CONF?.claves.anthropic ? `${cuenta(n, 'mensaje', 'mensajes')}: costo estimado USD ${num(usd, 2)} (unos USD ${num(usd / n, 3)} por negocio${batch ? ', a mitad de precio por ser batch' : ''}).`
+          : `${cuenta(n, 'mensaje', 'mensajes')} con plantillas: gratis.`;
+    $('#btn-analizar').disabled = Boolean(TAREA) || !n || bloqueado;
+    return { n, batch, usd };
+  };
+  form.oninput = pintar;
+  form.onchange = pintar;
+  pintar();
+  form.onsubmit = async (e) => {
     e.preventDefault();
-    const f = new FormData(e.target);
-    const lista = candidatosAnalisis(Boolean(f.get('rehacer'))).slice(0, Number(f.get('cantidad')));
-    if (!lista.length) return aviso('No hay negocios para analizar. ¿Auditaste? ¿El umbral es muy alto?');
+    const { batch, usd } = pintar();
+    const lista = elegidos();
+    if (!lista.length) return aviso('No hay negocios para preparar. ¿Revisaste las webs? ¿La prioridad mínima es muy alta?');
+    if (usd >= 0.5 && !confirm(`Preparar ${num(lista.length)} mensajes con Claude cuesta alrededor de USD ${num(usd, 2)}. ¿Seguir?`)) return;
     const ajustes = { firma: E.ajustes.firma || E.ajustes.quien, marca: E.ajustes.marca, firma_web: E.ajustes.firma_web };
-    const modelo = f.get('modelo') || undefined;
+    const modelo = form.modelo.value || undefined;
     $('#btn-analizar').disabled = true;
     try {
-      if (f.get('modo') === 'batch') {
+      if (batch) {
         const r = await api('analizar', { accion: 'batch-enviar', leads: lista.map(leadParaApi), ajustes, modelo });
         E.batches.push({ id: r.id, creado: ahora(), estado: r.estado, mapa: r.mapa, procesado: false });
         registrar(`Batch enviado con ${lista.length} negocios`);
         guardar();
-        aviso('Batch enviado. Volvé en unas horas y tocá "Traer resultados".');
+        aviso('Batch enviado. Volvé en un rato y tocá "Traer resultados".');
         mostrar();
         return;
       }
       $('#ana-prog').hidden = false;
+      $('#ana-fin').hidden = true;
       let conIA = 0;
       await enTandas(lista, 3, 2, async (tanda) => {
         try {
@@ -1048,11 +1371,16 @@ function montarAnalizar() {
           for (const [id, datos] of Object.entries(r.resultados)) { guardarAnalisis(id, datos); if (datos.modelo !== 'plantilla') conIA++; }
           r.errores?.forEach((x) => log('ana', x));
         } catch (err) { log('ana', err.message); }
-      }, (h, t) => progreso('ana', h, t));
-      registrar(`Análisis: ${lista.length} negocios (${conIA} con IA)`);
+      }, (h, t) => progreso('ana', h, t, `Preparando: ${h} de ${t}.`));
+      registrar(`Mensajes preparados: ${lista.length} negocios (${conIA} con IA)`);
       guardar();
-      aviso('Análisis terminado. Ya aparecen en el Lote del día.');
-    } catch (err) { aviso(err.message); } finally { const b = $('#btn-analizar'); if (b) b.disabled = false; }
+      if (form.isConnected) {
+        $('#situacion-analizar').innerHTML = situacionAnalizar().texto;
+        $('#ana-fin').innerHTML = `<p><b>Listo: ${cuenta(lista.length, 'mensaje preparado', 'mensajes preparados')}.</b> Ya están en Contactar.</p><a class="boton primario" href="#lote">Siguiente: 4. Contactar →</a>`;
+        $('#ana-fin').hidden = false;
+      }
+      aviso('Mensajes listos. Siguiente paso: Contactar.');
+    } catch (err) { aviso(err.message); } finally { if (form.isConnected) pintar(); }
   };
   $('#vista').onclick = async (e) => {
     const b = e.target.closest('[data-batch]');
@@ -1064,18 +1392,18 @@ function montarAnalizar() {
       const ajustes = { firma: E.ajustes.firma || E.ajustes.quien, marca: E.ajustes.marca, firma_web: E.ajustes.firma_web };
       const r = await api('analizar', { accion: 'batch-resultados', id: lote.id, leadsPorCustomId, ajustes });
       lote.estado = r.estado;
-      if (r.estado !== 'ended') { aviso('Todavía está en proceso. Probá más tarde.'); guardar(); mostrar(); return; }
+      if (r.estado !== 'ended') { aviso('Todavía está en proceso. Probá en un rato.'); guardar(); mostrar(); return; }
       for (const [id, datos] of Object.entries(r.resultados)) guardarAnalisis(id, datos);
       lote.procesado = true;
-      registrar(`Batch recibido: ${Object.keys(r.resultados).length} análisis`);
+      registrar(`Batch recibido: ${Object.keys(r.resultados).length} mensajes`);
       guardar();
-      aviso('Resultados guardados.');
+      aviso('Mensajes guardados. Siguiente paso: Contactar.');
       mostrar();
     } catch (err) { aviso(err.message); b.disabled = false; }
   };
 }
 
-/* ---------- Lote del día ---------- */
+/* ---------- Contactar (lote del día) ---------- */
 function filtroResponsable(l, filtro) {
   if (filtro === 'todos') return true;
   if (filtro === 'mios') return !l.pipeline.responsable || l.pipeline.responsable === E.ajustes.quien;
@@ -1084,16 +1412,28 @@ function filtroResponsable(l, filtro) {
 function vistaLote() {
   const filtro = sessionStorage.getItem('radar-filtro-lote') || 'mios';
   const L = leads().filter((l) => filtroResponsable(l, filtro));
-  const seg = L.filter((l) => l.pipeline.etapa === 'contactado' && l.pipeline.proximo && l.pipeline.proximo <= hoy() && l.analisis);
-  const nuevos = L.filter((l) => l.analisis && l.pipeline.etapa === 'nuevo' && prioridad(l) >= umbral()).sort((a, b) => prioridad(b) - prioridad(a)).slice(0, Number(E.ajustes.tamano_lote) || 30);
+  const seg = seguimientosHoy(L);
+  const nuevos = listosParaContactar(L).sort((a, b) => prioridad(b) - prioridad(a)).slice(0, tamanoLote());
   const conPais = variosPaises();
+  const s = estadoProceso();
+  const filtroHtml = `<label>Mostrar<select id="filtro-lote"><option value="mios"${filtro === 'mios' ? ' selected' : ''}>Míos y sin asignar</option><option value="libres"${filtro === 'libres' ? ' selected' : ''}>Sin asignar</option><option value="todos"${filtro === 'todos' ? ' selected' : ''}>Todos</option></select></label>`;
   return `
-  <div class="cabecera"><div><h1>Lote del día</h1><p>Revisá la demo, ajustá el mensaje si hace falta, mandalo por WhatsApp y marcalo como contactado. Primero los seguimientos.</p></div>
-    <label>Mostrar<select id="filtro-lote"><option value="mios"${filtro === 'mios' ? ' selected' : ''}>Míos y sin asignar</option><option value="libres"${filtro === 'libres' ? ' selected' : ''}>Sin asignar</option><option value="todos"${filtro === 'todos' ? ' selected' : ''}>Todos</option></select></label></div>
+  ${cabeceraPaso('lote', filtroHtml)}
+  <section class="bloque pasos-lote" id="lote-pasos">
+    <h2>Para cada negocio, tres toques</h2>
+    <ol>
+      <li><b>Ver demo</b>: que el nombre, el teléfono y los textos estén bien.</li>
+      <li><b>WhatsApp</b>: se abre con el mensaje escrito y lo mandás. Si no tiene, usá Llamar o Email.</li>
+      <li><b>Marcar contactado</b>: agenda el seguimiento y le avisa a tu socio que ya está hecho.</li>
+    </ol>
+    <p class="${s.hechosHoy >= s.lote ? 'alerta' : 'tenue'}">Hoy contactaste ${num(s.hechosHoy)} de ${num(s.lote)} recomendados${s.hechosHoy >= s.lote ? ': lote completo. Mandar muchos más el mismo día arriesga que WhatsApp suspenda el número.' : '.'}</p>
+  </section>
   ${seg.length ? `<h2>Seguimientos de hoy (${seg.length})</h2><div class="lote">${seg.map((l) => tarjeta(l, true, conPais)).join('')}</div>` : ''}
   <h2 style="margin-top:1.5rem">Primer contacto (${nuevos.length})</h2>
-  ${nuevos.length ? `<div class="lote">${nuevos.map((l) => tarjeta(l, false, conPais)).join('')}</div>` : '<p class="vacio">No hay negocios analizados listos. Pasá por <a href="#analizar">Analizar</a>.</p>'}`;
+  ${nuevos.length ? `<div class="lote">${nuevos.map((l) => tarjeta(l, false, conPais)).join('')}</div>` : '<p class="vacio">No hay negocios con mensaje listos. Pasá por <a href="#analizar">Preparar mensajes</a>.</p>'}
+  ${pieDePaso('lote')}`;
 }
+
 function tarjeta(l, esSeguimiento, conPais) {
   const a = l.auditoria || {};
   const [wa, conf] = numeroWhatsapp(l);
@@ -1114,6 +1454,7 @@ function tarjeta(l, esSeguimiento, conPais) {
     </div>
     <div class="botones">
       <button class="boton primario" data-accion="contactado">Marcar contactado</button>
+      <span class="recordatorio" hidden>¿Ya lo mandaste? Tocá Marcar contactado.</span>
       <button class="boton" data-accion="respondio">Respondió</button>
       <button class="boton peligro" data-accion="baja">No le escribimos más</button>
       <button class="boton" data-accion="detalle">Detalle</button>
@@ -1143,10 +1484,20 @@ async function montarLote() {
     const p = l.pipeline;
     if (accion !== 'copiar' && accion !== 'detalle' && (p.etapa !== t.dataset.etapa || String(p.intentos || 0) !== t.dataset.intentos)
       && !confirm(`${p.actualizado_por || p.contacto_por || 'Tu compañero'} ya lo pasó a "${NOMBRE_ETAPA[p.etapa]}"${p.actualizado ? ` (${haceCuanto(p.actualizado)})` : ''}. ¿Seguir igual?`)) return;
-    if (accion === 'wa') window.open(`https://wa.me/${b.dataset.numero}?text=${encodeURIComponent(texto)}`, '_blank', 'noopener');
+    // Pasado el lote del día se pregunta una vez: muchos mensajes el mismo día arriesgan el número.
+    if (['wa', 'email'].includes(accion) && !t.dataset.seg && sessionStorage.getItem('radar-lote-extra') !== hoy()) {
+      const s = estadoProceso();
+      if (s.hechosHoy >= s.lote) {
+        if (!confirm(`Hoy ya contactaste ${s.hechosHoy} y el lote recomendado es de ${s.lote}. Mandar muchos más el mismo día arriesga que WhatsApp suspenda el número. ¿Seguir igual?`)) return;
+        sessionStorage.setItem('radar-lote-extra', hoy());
+      }
+    }
+    const recordar = () => { t.classList.add('enviado'); t.querySelector('.recordatorio').hidden = false; };
+    if (accion === 'wa') { window.open(`https://wa.me/${b.dataset.numero}?text=${encodeURIComponent(texto)}`, '_blank', 'noopener'); recordar(); }
     else if (accion === 'email') {
       const url = await linkDemo(l);
       location.href = `mailto:${b.dataset.email}?subject=${encodeURIComponent(l.analisis.email_asunto || asuntoEmail(l))}&body=${encodeURIComponent((l.analisis.email_cuerpo || texto).replaceAll('{DEMO_URL}', url))}`;
+      recordar();
     } else if (accion === 'copiar') { await navigator.clipboard.writeText(texto); aviso('Mensaje copiado.'); }
     else if (accion === 'detalle') abrirDetalle(l.id);
     else {
@@ -1176,7 +1527,7 @@ function vistaCrm() {
     .sort((a, b) => prioridad(b) - prioridad(a));
   const responsables = [...new Set(leads().map((l) => l.pipeline.responsable).filter(Boolean))];
   return `
-  <div class="cabecera"><div><h1>Negocios</h1><p>Todos los negocios encontrados, analizados o no, con su etapa y responsable. Tocá uno para ver el detalle. El seguimiento del día a día está en la <a href="#planilla">Planilla</a>.</p></div></div>
+  <div class="cabecera"><div><h1>Todos los negocios</h1><p>Los encontrados, revisados o no, con su etapa y responsable. Sirve para buscar uno puntual: tocalo para ver el detalle, su mensaje y su demo. El día a día está en <a href="#planilla">Seguimiento</a>.</p></div><div class="cabecera-acciones">${botonAyuda('crm')}</div></div>
   <form id="filtros-crm" class="fila" style="margin-bottom:1rem">
     <label>Buscar<input name="q" value="${esc(f.q || '')}" placeholder="Nombre, localidad o web"></label>
     <label>Etapa<select name="etapa"><option value="">Todas</option>${ETAPAS.map((e) => `<option value="${e}"${f.etapa === e ? ' selected' : ''}>${NOMBRE_ETAPA[e]}</option>`).join('')}</select></label>
@@ -1264,7 +1615,7 @@ function vistaPlanilla() {
   const gente = usuarios();
   const columnas = columnasPlanilla();
   return `
-  <div class="cabecera"><div><h1>Planilla</h1><p>Cuando un negocio se analiza pasa acá. Anotá quién lo contactó, en qué quedó y cómo va su web: se guarda en la base y tu compañero lo ve en segundos.</p></div></div>
+  ${cabeceraPaso('planilla')}
   <div class="pestanas" role="tablist" aria-label="Momento del seguimiento">${PESTANAS.map((p) => `<button type="button" role="tab" data-pestana="${p.id}" aria-selected="${p === pestana}">${p.t} <span class="cuenta">${num(base.filter(p.f).length)}</span></button>`).join('')}</div>
   <form id="filtros-planilla" class="barra-hoja">
     <label>Buscar<input name="q" value="${esc(f.q || '')}" placeholder="Negocio, localidad o nota"></label>
@@ -1277,7 +1628,8 @@ function vistaPlanilla() {
     <thead><tr>${columnas.map((c, i) => `<th class="${i ? '' : 'fija'}${c.num ? ' num' : ''}" aria-sort="${c.id === col ? (dir > 0 ? 'ascending' : 'descending') : 'none'}"><button type="button" data-orden="${c.id}">${c.t}${c.id === col ? (dir > 0 ? ' ↑' : ' ↓') : ''}</button></th>`).join('')}</tr></thead>
     <tbody>${filas.map((l) => `<tr data-id="${esc(l.id)}">${columnas.map((c, i) => `<td class="${i ? '' : 'fija'}${c.num ? ' num' : ''}">${c.c(l, gente)}</td>`).join('')}</tr>`).join('')}</tbody>
   </table></div>`
-    : `<p class="vacio">${leads().some(enPlanilla) ? 'No hay negocios en esta pestaña.' : 'Todavía no hay negocios en la planilla: entran cuando se analizan en <a href="#analizar">Analizar</a>.'}</p>`}`;
+    : `<p class="vacio">${leads().some(enPlanilla) ? 'No hay negocios en esta pestaña.' : 'Todavía no hay negocios acá: entran cuando se les prepara el mensaje en <a href="#analizar">Preparar mensajes</a>.'}</p>`}
+  ${pieDePaso('planilla')}`;
 }
 
 const NOMBRE_CAMPO = { contacto_por: 'contactó', contactado_el: 'fecha de contacto', proximo: 'próximo seguimiento', responsable: 'a cargo', web: 'web nueva' };
@@ -1432,8 +1784,9 @@ async function abrirDetalle(id) {
 function vistaConfig() {
   const A = E.ajustes;
   const clave = (k, ok) => `<div class="estado-clave"><span class="punto ${ok ? 'ok' : ''}"></span><code>${k}</code>: ${ok ? 'cargada' : 'falta'}</div>`;
+  const u = usoGoogle();
   return `
-  <div class="cabecera"><div><h1>Configuración</h1></div></div>
+  <div class="cabecera"><div><h1>Configuración</h1><p>Cómo firmamos los mensajes, cuántos contactamos por día y las claves del panel.</p></div><div class="cabecera-acciones">${botonAyuda('config')}</div></div>
   <section class="bloque"><h2>Cómo firmamos</h2>
     <form id="form-ajustes" class="fila">
       <label>Tu nombre<input name="quien" value="${esc(A.quien)}" required></label>
@@ -1441,11 +1794,16 @@ function vistaConfig() {
       <label>Marca<input name="marca" value="${esc(A.marca)}" placeholder="Nombre del estudio"></label>
       <label>Web para la firma<input name="firma_web" value="${esc(A.firma_web)}" placeholder="https://…"></label>
       <label>Prioridad mínima<input type="number" name="umbral" min="0" max="100" value="${esc(A.umbral)}"></label>
-      <label>Tamaño del lote<input type="number" name="tamano_lote" min="1" max="200" value="${esc(A.tamano_lote)}"></label>
+      <label>Tamaño del lote<input type="number" name="tamano_lote" min="1" max="60" value="${esc(A.tamano_lote)}"></label>
       <button class="boton primario" type="submit">Guardar</button>
     </form>
+    <p class="tenue" style="margin-top:.8rem"><b>Prioridad mínima</b>: desde qué puntaje (0 a 100) un negocio vale la pena contactar; 45 es un buen punto de partida. <b>Tamaño del lote</b>: cuántos negocios nuevos contactás por día; más de 30 por número arriesga que WhatsApp lo suspenda.</p>
   </section>
-  <section class="bloque"><h2>Claves en Vercel</h2>
+  <section class="bloque" id="bloque-limites"><h2>Límites de Google</h2>
+    <p>Búsquedas usadas hoy: <b>${num(u.hoy)} de ${num(u.diario)}</b>. En el mes: <b>${num(u.mes)} de ${num(u.cupoMes)}</b>. ${u.compartido ? 'Se cuentan las de los dos, en la base.' : 'Se cuentan solo las de este navegador (falta la base de datos).'}</p>
+    <p class="tenue">Google da 1.000 búsquedas gratis por mes; el tope de 30 por día reparte el cupo en el mes y evita que una búsqueda grande lo gaste de una. El día de Google arranca a la medianoche de California (4 o 5 de la mañana de Argentina). Para cambiar los topes: <code>PLACES_LIMITE_DIARIO</code> y <code>PLACES_CUPO_MES</code> en Vercel (lo que pase de 1.000 por mes lo cobra Google).</p>
+  </section>
+  <section class="bloque" id="bloque-claves"><h2>Claves en Vercel</h2>
     ${CONF ? clave('DATABASE_URL (base de datos compartida)', CONF.claves.base) + clave('GOOGLE_MAPS_API_KEY', CONF.claves.google) + clave('ANTHROPIC_API_KEY', CONF.claves.anthropic) + clave('PAGESPEED_API_KEY (opcional, usa la de Google si falta)', CONF.claves.pagespeed) : ''}
     ${CONF ? clave('PLANILLA_URL (reporte en Google Sheets)', CONF.claves.planilla) : ''}
     <p style="margin-top:1rem">Se cargan en Vercel, no acá: proyecto <b>radar-panel</b>, Settings, Environment Variables. Después de agregarlas hay que hacer Redeploy del último deployment para que tomen efecto. Opcionales: <code>CLAUDE_MODEL</code> (por defecto claude-sonnet-5), <code>CLAUDE_MODEL_ECONOMICO</code> (por ejemplo claude-haiku-4-5-20251001), <code>PRIORIDAD_MODELO_PRINCIPAL</code> y <code>NICHOS_MODELO_PRINCIPAL</code>.</p>
@@ -1457,7 +1815,7 @@ function vistaConfig() {
       <div class="fila"><button class="boton" id="btn-planilla">Probar y mandar todo</button>${PLANILLA.url ? `<a class="boton" href="${esc(PLANILLA.url)}" target="_blank" rel="noopener">Abrir planilla</a>` : ''}</div>`
     : '<p>Todavía no está conectada. En la planilla: Extensiones, Apps Script, pegar el archivo <code>planilla/Codigo.gs</code> del repositorio, implementarlo como aplicación web con acceso "Cualquier usuario" y cargar la URL en Vercel como <code>PLANILLA_URL</code>.</p>'}
   </section>
-  <section class="bloque"><h2>Datos</h2>
+  <section class="bloque" id="bloque-datos"><h2>Datos</h2>
     ${conBase() ? `<p>Todo se guarda en la base de datos compartida (Supabase): lo que carga uno lo ve el otro en segundos. Este navegador guarda además una copia para abrir rápido y seguir andando si se corta internet (se sube cuando vuelve).</p>
       <p class="tenue">${esc(SYNC.error ? `Último intento con error: ${SYNC.error}` : SYNC.ultimo ? `Sincronizado ${haceCuanto(SYNC.ultimo)}.` : 'Todavía no se sincronizó.')}</p>
       <p>Exportar sirve como copia de seguridad. Importar suma un archivo exportado antes a la base, sin pisar lo que ya hay (gana el cambio más reciente de cada negocio).</p>`
@@ -1549,7 +1907,7 @@ const VISTAS = {
   brecha: [vistaBrecha], analizar: [vistaAnalizar, montarAnalizar], lote: [vistaLote, montarLote], planilla: [vistaPlanilla, montarPlanilla],
   crm: [vistaCrm, montarCrm], config: [vistaConfig, montarConfig],
 };
-const vistaActual = () => (VISTAS[location.hash.slice(1)] ? location.hash.slice(1) : 'guia');
+const vistaActual = () => (VISTAS[location.hash.slice(1)] ? location.hash.slice(1) : 'inicio');
 // conservarScroll: para repintar la misma vista (un cambio, o lo que llegó de la base) sin saltar arriba de todo.
 async function mostrar({ conservarScroll = false } = {}) {
   const nombre = vistaActual();
@@ -1583,6 +1941,7 @@ async function mostrar({ conservarScroll = false } = {}) {
     else a.removeAttribute('aria-current');
   }
   await montar?.();
+  pintarNav();
 }
 let confPromesa = null;
 function cargarConf() {
@@ -1606,6 +1965,10 @@ async function entrar() {
   cargaInicial = cargarConf().then(() => { pintarSync(); programarPlanilla(1500); return sincronizar(); });
   escucharCambios();
   await mostrar();
+  // La primera vez en este navegador arranca el tutorial (después se abre con "Ver el tutorial").
+  let visto = true;
+  try { visto = Boolean(localStorage.getItem('radar-tutorial-visto')); } catch { /* sin almacenamiento, no se insiste */ }
+  if (!visto) setTimeout(() => lanzarTour('general'), 400);
 }
 // Mientras la pestaña está a la vista, cada 20 segundos se trae lo que cambió el otro (y al volver a la pestaña).
 function escucharCambios() {
@@ -1633,6 +1996,22 @@ $('#form-acceso').onsubmit = async (e) => {
     E.ajustes.quien = quien; pintarUsuario(); guardar();
   } catch (err) { $('#error-acceso').textContent = err.message; }
 };
-window.addEventListener('hashchange', () => { if (TAREA) aviso('La tarea sigue corriendo en segundo plano.'); mostrar(); });
+window.addEventListener('hashchange', () => {
+  // El tutorial ya dibujó la pantalla a la que fue (irA): no se dibuja dos veces.
+  if (saltearHash === vistaActual()) { saltearHash = null; return; }
+  if (TAREA) aviso('La tarea sigue corriendo en segundo plano.');
+  mostrar();
+});
+// "Cómo se usa esta pantalla" y "Ver el tutorial", en cualquier lugar.
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-tour]');
+  if (b) { e.preventDefault(); lanzarTour(b.dataset.tour); }
+});
+// Se recuerda si cerraste la ayuda de cada paso.
+document.addEventListener('toggle', (e) => {
+  const d = e.target;
+  if (!d.matches?.('details[data-ayuda]')) return;
+  try { localStorage.setItem(`radar-ayuda-${d.dataset.ayuda}`, d.open ? 'abierta' : 'cerrada'); } catch { /* no se recuerda */ }
+}, true);
 
 if (localStorage.getItem('radar-clave')) entrar(); else { $('#acceso').hidden = false; $('#quien').value = localStorage.getItem('radar-quien') || ''; }

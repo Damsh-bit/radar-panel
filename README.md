@@ -7,6 +7,17 @@ Producción: https://radar-panel-sandy.vercel.app (proyecto `radar-panel` en el 
 
 ## Cómo funciona
 
+El panel es un camino de 5 pasos, en el menú y en ese orden. La pantalla **Hoy** (`vistaInicio` y `siguientePaso` en
+[app.js](app.js)) mira cómo está todo y dice qué conviene hacer ahora: primero los seguimientos, después los mensajes
+listos, preparar más, revisar webs y recién al final buscar. Cada paso explica qué hace, cuándo usarlo, cuándo no y sus
+límites (`PROCESO` en app.js), y al terminar ofrece el siguiente. El tutorial guiado ([tour.js](tour.js), recorridos en
+`TOURS`) arranca solo la primera vez en cada navegador y se vuelve a abrir con "Ver el tutorial" o "Cómo se usa esta
+pantalla".
+
+Topes para no equivocarse: una búsqueda que no entra en el cupo de Google no se puede empezar; al buscar se revisan solas
+las webs nuevas; Preparar mensajes sugiere cuántos (lo que falta para el lote del día), muestra el costo de Claude antes y
+pide confirmar si pasa de medio dólar; Contactar recuerda marcar como contactado y pregunta antes de pasar el lote del día.
+
 1. **Buscar** (`api/buscar.js`, `lib/places.js`): negocios por país, zona y rubro con Google Places, o importando un CSV.
    Países: Argentina, España, México, Estados Unidos (en inglés o en español) y Canadá. Más de 70 rubros agrupados por
    categoría, o cualquier otro escrito a mano.
@@ -60,7 +71,8 @@ vista previa no tocan los datos reales.
 
 - **Google Places**: 1.000 búsquedas gratis por mes (Text Search con teléfono, web y reseñas). En Google Cloud,
   Places API (New) → Cuotas → `SearchTextRequest` por día: 30. Así nunca se pasa del cupo. El panel cuenta las
-  llamadas del día y del mes en cada navegador, avisa antes de pasarse y frena la búsqueda si Google corta.
+  búsquedas de los dos en la base (tabla `radar.uso`, [lib/uso.js](lib/uso.js)), por día de Google (medianoche de
+  California), y no deja empezar una que no entra. Los topes se cambian con `PLACES_LIMITE_DIARIO` y `PLACES_CUPO_MES`.
 - **PageSpeed**: gratis.
 - **Claude**: opcional. Sin clave, plantillas.
 - **Google Sheets**: gratis, con Apps Script.

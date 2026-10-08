@@ -40,6 +40,15 @@ create table if not exists radar.ajustes (
   actualizado timestamptz not null default now()
 );
 
+-- Uso de las APIs con cupo (Google Places), contado para todos los que usan el panel (lib/uso.js).
+-- dia: fecha del Pacífico, que es cuando Google reinicia el cupo diario.
+create table if not exists radar.uso (
+  dia date not null,
+  servicio text not null,
+  llamadas integer not null default 0,
+  primary key (dia, servicio)
+);
+
 -- Usuario del panel (la contraseña se crea aparte y va en DATABASE_URL, en Vercel):
 --   create role radar_app login password '...';
 grant usage on schema radar to radar_app;

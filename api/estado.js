@@ -1,7 +1,8 @@
-// Qué claves están cargadas (sin revelarlas) y los modelos de Claude. Países, zonas y rubros los importa el panel
-// directamente de lib/config.js.
+// Qué claves están cargadas (sin revelarlas), los modelos de Claude y el cupo de Google usado.
+// Países, zonas y rubros los importa el panel directamente de lib/config.js.
 import { autorizar } from '../lib/auth.js';
 import { PRECIOS, modeloEconomico, modeloPrincipal } from '../lib/claude.js';
+import { LIMITES, leerUso } from '../lib/uso.js';
 
 export default async function handler(req, res) {
   if (!autorizar(req, res)) return;
@@ -14,5 +15,8 @@ export default async function handler(req, res) {
       base: Boolean(process.env.DATABASE_URL),
     },
     modelos: { principal: modeloPrincipal(), economico: modeloEconomico(), disponibles: Object.keys(PRECIOS), precios: PRECIOS },
+    // Búsquedas de Google usadas hoy y este mes, entre todos (null si no hay base: se cuentan en el navegador).
+    uso: await leerUso(),
+    limites: LIMITES,
   });
 }

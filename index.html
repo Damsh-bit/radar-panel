@@ -27,21 +27,23 @@
 
 <div id="app" class="app" hidden>
   <nav class="lateral" aria-label="Secciones">
-    <a class="marca" href="#guia">Radar</a>
-    <p class="grupo">Entender</p>
-    <a href="#guia">Guía</a>
-    <p class="grupo">Operar</p>
-    <a href="#inicio">Inicio</a>
-    <a href="#buscar">Buscar</a>
-    <a href="#auditar">Auditar</a>
-    <a href="#brecha">Brecha</a>
-    <a href="#analizar">Analizar</a>
-    <a href="#lote">Lote del día</a>
-    <p class="grupo">Seguir</p>
-    <a href="#planilla">Planilla</a>
-    <a href="#crm">Negocios</a>
+    <a class="marca" href="#inicio">Radar</a>
+    <a href="#inicio" data-nav="inicio" class="nav-hoy">Hoy<span class="marca-ahora">ahora</span></a>
+    <p class="grupo">El proceso, en orden</p>
+    <ol class="proceso" id="nav-proceso">
+      <li><a href="#buscar" data-nav="buscar"><span class="num">1</span><span class="txt">Buscar negocios</span><span class="cuenta-nav"></span><span class="marca-ahora">ahora</span></a></li>
+      <li><a href="#auditar" data-nav="auditar"><span class="num">2</span><span class="txt">Revisar webs</span><span class="cuenta-nav"></span><span class="marca-ahora">ahora</span></a></li>
+      <li><a href="#analizar" data-nav="analizar"><span class="num">3</span><span class="txt">Preparar mensajes</span><span class="cuenta-nav"></span><span class="marca-ahora">ahora</span></a></li>
+      <li><a href="#lote" data-nav="lote"><span class="num">4</span><span class="txt">Contactar</span><span class="cuenta-nav"></span><span class="marca-ahora">ahora</span></a></li>
+      <li><a href="#planilla" data-nav="planilla"><span class="num">5</span><span class="txt">Seguimiento</span><span class="cuenta-nav"></span><span class="marca-ahora">ahora</span></a></li>
+    </ol>
+    <p class="grupo">Consultar</p>
+    <a href="#crm">Todos los negocios</a>
+    <a href="#brecha">Brecha por rubro</a>
+    <a href="#guia">Guía y manual</a>
     <p class="grupo">Ajustes</p>
-    <a href="#config">Configuración</a>
+    <a href="#config" data-nav="config">Configuración<span class="marca-ahora">ahora</span></a>
+    <button type="button" class="boton-tutorial" id="btn-tutorial" data-tour="general">Ver el tutorial</button>
     <p class="usuario"><span id="usuario"></span><span class="sync" id="estado-sync"></span></p>
   </nav>
   <main id="vista" class="vista" tabindex="-1"></main>
@@ -56,6 +58,21 @@
     <h1>Vendemos webs a negocios que ya tienen clientes, pero no una web que les traiga más.</h1>
     <p class="bajada">Radar busca esos negocios en Google Maps, revisa sus webs, prioriza a los que más les conviene cambiar, les arma una demo y nos deja el mensaje listo. Nosotros hacemos lo que no se automatiza: hablar, vender y entregar.</p>
   </header>
+
+  <section id="guia-uso" aria-labelledby="t-uso">
+    <h2 id="t-uso">Cómo se usa el panel</h2>
+    <p>Cinco pasos, siempre en este orden. No hace falta acordarse de nada: la pantalla <a href="#inicio">Hoy</a> dice cuál toca y el menú lo marca. Todo lo que gasta plata o cupo avisa antes, y lo que no entra en el cupo no se puede empezar.</p>
+    <p><button type="button" class="boton primario" data-tour="general">Ver el tutorial</button></p>
+    <div class="pasos-guia" id="guia-pasos"></div>
+    <h3>Límites y costos, en preguntas</h3>
+    <details><summary>¿Cuántas búsquedas de Google podemos hacer?</summary><p>30 por día y 1.000 por mes, contando las de los dos: es lo que Google da gratis y el panel no deja pasarse. Cada localidad por cada búsqueda es una; con 2 o 3 páginas de resultados, cuenta 2 o 3. "Todas las zonas" con varios rubros gasta mucho: mejor una zona y pocos rubros por vez.</p></details>
+    <details><summary>¿Cuándo se reinician?</summary><p>El día de Google arranca a la medianoche de California: a las 4 o 5 de la mañana de Argentina (según el horario de verano de allá). El cupo del mes, el día 1.</p></details>
+    <details><summary>¿Qué pasa si se terminan las búsquedas?</summary><p>No se puede empezar una búsqueda nueva hasta el día siguiente. Todo lo demás sigue andando: revisar webs, preparar mensajes, contactar y seguir no usan búsquedas.</p></details>
+    <details><summary>¿Revisar webs tiene límite?</summary><p>No cuesta nada. PageSpeed es gratis hasta 25.000 por día, pero tarda unos 20 segundos por web: usalo solo con los pocos que vas a contactar.</p></details>
+    <details><summary>¿Cuánto cuesta preparar mensajes?</summary><p>Sin clave de Claude, nada: se usan plantillas. Con Claude, alrededor de 1 centavo de dólar por negocio, y la mitad en modo batch. El panel muestra el costo estimado antes de empezar, pide confirmación si pasa de medio dólar y registra el costo real en Hoy.</p></details>
+    <details><summary>¿Cuántos WhatsApp mandamos por día?</summary><p>Hasta 30 por número (el tamaño del lote, en Configuración), a mano y de a uno. Mandar muchos a gente que no te tiene agendado, sobre todo con un número nuevo, hace que algunos te bloqueen o te reporten, y WhatsApp puede suspender el número. El panel pregunta antes de pasarte.</p></details>
+    <details><summary>¿Y si los dos le escribimos al mismo negocio?</summary><p>En Contactar, "Míos y sin asignar" muestra solo los tuyos y los libres. Al marcar contactado, el negocio queda a tu cargo. Si tu socio lo tocó mientras tanto, el panel avisa antes de mandar.</p></details>
+  </section>
 
   <section class="embudo-seccion" aria-labelledby="t-numeros">
     <h2 id="t-numeros">Los números del mes</h2>
@@ -101,23 +118,6 @@
       </section>
     </div>
     <p class="nota"><strong>Más rubros y más países.</strong> El buscador tiene más de 70 rubros (salud, oficios del hogar, autos, gastronomía, belleza, educación, comercios y más) y acepta cualquier otro escrito a mano. Busca en Argentina, España, México, Estados Unidos (en inglés o en español, para negocios hispanos) y Canadá. Cada negocio recibe el mensaje y la demo en su idioma y con el tono de su país: voseo en Argentina, tuteo en España, "usted" en México e inglés en Estados Unidos y Canadá. Estos cuatro rubros siguen siendo la apuesta principal en Argentina; el resto, para probar con tandas chicas y medir en la Brecha.</p>
-  </section>
-
-  <section aria-labelledby="t-maquina">
-    <h2 id="t-maquina">Cómo funciona la máquina</h2>
-    <p>Siete pasos. Los cuatro primeros los hace el sistema; los últimos tres son nuestros.</p>
-    <div class="pasos" id="pasos">
-      <ol class="pasos-lista" role="tablist">
-        <li><button role="tab" data-paso="0" aria-selected="true">Buscar</button></li>
-        <li><button role="tab" data-paso="1">Auditar</button></li>
-        <li><button role="tab" data-paso="2">Priorizar</button></li>
-        <li><button role="tab" data-paso="3">Analizar</button></li>
-        <li><button role="tab" data-paso="4">Demo</button></li>
-        <li><button role="tab" data-paso="5">Contactar</button></li>
-        <li><button role="tab" data-paso="6">Seguir y cerrar</button></li>
-      </ol>
-      <div class="paso-detalle" id="paso-detalle" role="tabpanel"></div>
-    </div>
   </section>
 
   <section aria-labelledby="t-costos">
@@ -182,15 +182,15 @@
   <section aria-labelledby="t-reparto">
     <h2 id="t-reparto">Cómo nos repartimos</h2>
     <p>Una forma simple: uno se ocupa de buscar, contactar y hacer las llamadas; el otro, de entregar las webs y el plan mensual. En el panel cada contacto tiene un responsable, así nadie le escribe dos veces al mismo negocio.</p>
-    <p class="nota"><strong>Trabajamos sobre la misma lista:</strong> todo se guarda en una base de datos compartida, así que lo que carga uno lo ve el otro en segundos. En la <a href="#planilla">Planilla</a> queda quién contactó a cada negocio, en qué quedó y cómo va su web. Si el otro ya le escribió a un negocio, el Lote del día avisa antes de mandarle otro mensaje.</p>
+    <p class="nota"><strong>Trabajamos sobre la misma lista:</strong> todo se guarda en una base de datos compartida, así que lo que carga uno lo ve el otro en segundos. En <a href="#planilla">Seguimiento</a> queda quién contactó a cada negocio, en qué quedó y cómo va su web. Si el otro ya le escribió a un negocio, Contactar avisa antes de mandarle otro mensaje.</p>
   </section>
 
   <section aria-labelledby="t-rutina">
     <h2 id="t-rutina">La rutina</h2>
     <ul>
-      <li><strong>A la noche:</strong> Analizar en modo batch lo que se manda al día siguiente.</li>
-      <li><strong>A la mañana:</strong> traer los resultados del batch y abrir el Lote del día. Primero los seguimientos, después los nuevos.</li>
-      <li><strong>Durante el día:</strong> responder todo el mismo día, hacer las llamadas agendadas y anotar en la Planilla en qué quedó cada uno.</li>
+      <li><strong>A la mañana:</strong> abrir Hoy y hacer lo que dice el próximo paso: primero los seguimientos, después los nuevos en Contactar.</li>
+      <li><strong>Durante el día:</strong> responder todo el mismo día, hacer las llamadas agendadas y anotar en Seguimiento en qué quedó cada uno.</li>
+      <li><strong>A la noche (con Claude):</strong> preparar en modo batch los mensajes del día siguiente, a mitad de precio.</li>
       <li><strong>Los viernes:</strong> buscar y auditar una tanda nueva, mirar la Brecha y el Inicio, y decidir qué rubro y qué país acelerar.</li>
     </ul>
   </section>
