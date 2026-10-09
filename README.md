@@ -61,6 +61,11 @@ los textos que se insertan son los mismos del mensaje.
   demo básica. Las eliminadas siguen respondiendo, así no se rompen las demos ya mandadas; editarla cambia todas sus demos.
 - Tabla `radar.plantillas` ([db/esquema.sql](db/esquema.sql)). Ojo con el nombre: `lib/plantillas.js` son los mensajes sin IA,
   no estas páginas.
+- [plantillas/](plantillas/): copia de las plantillas armadas acá, para editarlas y volver a subirlas desde el panel
+  ("Editar y probar", subir el archivo). La que usan las demos es la de la base. Se publican en `/plantillas/` (sin indexar),
+  así se pueden traer con "Traer de un link".
+  - [constructoras.html](plantillas/constructoras.html): Constructoras y desarrolladoras. Si el negocio no tiene WhatsApp,
+    la página saca lo marcado con `data-solo-whatsapp` y muestra lo marcado con `data-sin-whatsapp` (llamar).
 
 ## Stack
 

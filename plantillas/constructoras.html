@@ -1,0 +1,1091 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!--
+  Plantilla de Radar: Constructoras y desarrolladoras. Los datos del negocio van como campos entre llaves dobles
+  (nombre, ciudad, direccion, telefono, titulo, bajada, boton, sobre, servicio1 a servicio5, puntaje, resenas, año, marca).
+  data-radar="logo": el logo del negocio. data-radar-si="campo": se saca si el negocio no tiene ese dato.
+  Color de marca: --color-marca y sus tonos (--marca-*). Los botones de WhatsApp y de llamar usan números de ejemplo.
+  El presupuesto no es un formulario: arma el mensaje y lo abre en el WhatsApp del botón principal (#whatsapp-principal).
+-->
+<title>{{nombre}} | Construcción, reformas y desarrollos</title>
+<meta name="description" content="{{nombre}}: obra nueva, dirección de obra, reformas y desarrollos inmobiliarios. Presupuesto por etapas y seguimiento de obra con reportes de avance.">
+<meta name="theme-color" content="#c2410c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://images.unsplash.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..800&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>document.documentElement.classList.add('js');</script>
+<style>
+  :root {
+    --color-marca: #c2410c;
+    --marca-oscuro: #9a3412;
+    --marca-profundo: #7c2d12;
+    --marca-luz: #fdba74;
+    --marca-claro: #ffedd5;
+    --marca-tenue: #fff7ed;
+    --tinta: #1c1917;
+    --tinta-2: #44403c;
+    --tinta-3: #78716c;
+    --fondo: #fafaf9;
+    --papel: #ffffff;
+    --linea: #e7e5e4;
+    --hormigon: #f2f1ef;
+    --noche: #161412;
+    --pozo: #3730a3;
+    --pozo-claro: #eef2ff;
+    --lista: #166534;
+    --lista-claro: #dcfce7;
+    --error: #be123c;
+    --radio: 18px;
+    --sombra: 0 1px 2px rgba(28, 25, 23, .05), 0 14px 34px -16px rgba(28, 25, 23, .22);
+    --ancho: 1180px;
+    --alto-cabecera: 68px;
+    --display: 'Archivo', 'Arial Narrow', system-ui, sans-serif;
+    --texto: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+  body { margin: 0; background: var(--fondo); color: var(--tinta); font: 400 1rem/1.65 var(--texto); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+  img { max-width: 100%; display: block; }
+  a { color: inherit; }
+  button { font: inherit; color: inherit; }
+  svg.i { width: 1.25em; height: 1.25em; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  :focus-visible { outline: 3px solid var(--color-marca); outline-offset: 3px; border-radius: 6px; }
+  h1, h2, h3 { margin: 0; font-family: var(--display); font-stretch: 108%; font-weight: 800; line-height: 1.08; letter-spacing: -.02em; text-wrap: balance; }
+  p { margin: 0; }
+  [hidden] { display: none !important; }
+  .contenedor { width: min(100% - 2.5rem, var(--ancho)); margin-inline: auto; }
+  .saltar { position: absolute; left: -9999px; top: .5rem; z-index: 100; padding: .6rem 1rem; background: var(--papel); border-radius: 8px; }
+  .saltar:focus { left: .5rem; }
+  .oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  section[id] { scroll-margin-top: calc(var(--alto-cabecera) + 10px); }
+
+  /* Botones */
+  .boton { display: inline-flex; align-items: center; justify-content: center; gap: .55rem; min-height: 3.1rem; padding: .8rem 1.4rem; border: 2px solid transparent; border-radius: 999px;
+    font: 700 1rem/1.1 var(--texto); text-decoration: none; cursor: pointer; white-space: nowrap; transition: background-color .2s, border-color .2s, color .2s, transform .2s; }
+  .boton:active { transform: scale(.98); }
+  .boton-marca { background: var(--color-marca); color: #fff; }
+  .boton-marca:hover { background: var(--marca-oscuro); }
+  .boton-borde { border-color: var(--linea); background: var(--papel); color: var(--tinta); }
+  .boton-borde:hover { border-color: var(--tinta); }
+  .boton-vidrio { border-color: rgba(255, 255, 255, .55); color: #fff; background: rgba(255, 255, 255, .08); backdrop-filter: blur(6px); }
+  .boton-vidrio:hover { background: rgba(255, 255, 255, .18); }
+  .boton-blanco { background: #fff; color: var(--marca-profundo); }
+  .boton-blanco:hover { background: var(--marca-tenue); }
+  .boton-chico { min-height: 2.6rem; padding: .5rem 1rem; font-size: .92rem; }
+
+  /* Cabecera */
+  .cabecera { position: sticky; top: 0; z-index: 50; background: rgba(250, 250, 249, .9); backdrop-filter: saturate(1.4) blur(12px); -webkit-backdrop-filter: saturate(1.4) blur(12px);
+    border-bottom: 1px solid transparent; transition: border-color .2s, box-shadow .2s; }
+  .cabecera.con-sombra { border-color: var(--linea); box-shadow: 0 10px 24px -20px rgba(28, 25, 23, .5); }
+  .cabecera .contenedor { display: flex; align-items: center; gap: 1rem; height: var(--alto-cabecera); }
+  .logo { display: flex; align-items: center; min-width: 0; margin-right: auto; text-decoration: none; }
+  .logo [data-radar="logo"] { font: 800 clamp(1.02rem, 3.8vw, 1.22rem)/1.12 var(--display); font-stretch: 112%; letter-spacing: -.01em;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .logo img { max-height: 2.6rem; width: auto; }
+  .menu { display: flex; align-items: center; gap: .25rem; }
+  .menu a { padding: .5rem .75rem; border-radius: 999px; font-weight: 600; font-size: .95rem; text-decoration: none; color: var(--tinta-2); }
+  .menu a:hover { color: var(--tinta); background: var(--hormigon); }
+  .menu .boton { color: #fff; margin-left: .5rem; padding-inline: 1.15rem; }
+  .menu .boton:hover { background: var(--marca-oscuro); color: #fff; }
+  .boton-menu { display: none; align-items: center; justify-content: center; width: 2.9rem; height: 2.9rem; border: 1px solid var(--linea); border-radius: 50%; background: var(--papel); cursor: pointer; }
+  @media (max-width: 959px) {
+    .boton-menu { display: inline-flex; }
+    .menu { position: absolute; top: 100%; left: 0; right: 0; flex-direction: column; align-items: stretch; gap: 0; padding: .5rem 1.25rem 1.25rem; background: var(--papel);
+      border-bottom: 1px solid var(--linea); box-shadow: 0 24px 40px -24px rgba(28, 25, 23, .45); visibility: hidden; opacity: 0; transform: translateY(-8px); transition: opacity .2s, transform .2s, visibility .2s; }
+    .menu.abierto { visibility: visible; opacity: 1; transform: none; }
+    .menu a { padding: .95rem .25rem; border-radius: 0; border-bottom: 1px solid var(--linea); font-size: 1.05rem; color: var(--tinta); }
+    .menu a:hover { background: none; }
+    .menu .boton { margin: 1rem 0 0; border-radius: 999px; border-bottom: 0; justify-content: center; }
+  }
+
+  /* Portada */
+  .hero { position: relative; isolation: isolate; display: flex; align-items: flex-end; min-height: 620px; min-height: min(90svh, 780px); padding: 7rem 0 3rem; overflow: hidden; background: var(--noche); color: #fff; }
+  .hero-foto { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: center 45%; }
+  .hero::before { content: ""; position: absolute; inset: 0; z-index: -1;
+    background: linear-gradient(180deg, rgba(22, 20, 18, .4) 0%, rgba(22, 20, 18, .2) 30%, rgba(22, 20, 18, .88) 100%), linear-gradient(90deg, rgba(22, 20, 18, .55) 0%, rgba(22, 20, 18, 0) 70%); }
+  .hero-eyebrow { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .5rem; font: 700 .82rem/1.35 var(--texto); letter-spacing: .08em; text-transform: uppercase; color: rgba(255, 255, 255, .92); }
+  .hero-eyebrow::before { content: ""; width: 1.75rem; height: 2px; background: var(--marca-luz); }
+  .hero h1 { max-width: 16ch; margin: 1rem 0 1.1rem; font-size: clamp(2.35rem, 7.4vw, 4.7rem); }
+  .hero .bajada { max-width: 46ch; font-size: clamp(1.05rem, 2.1vw, 1.25rem); color: rgba(255, 255, 255, .88); }
+  .hero-acciones { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.9rem; }
+  .hero-sellos { display: flex; flex-wrap: wrap; gap: .5rem 1.4rem; margin: 1.75rem 0 0; padding: 0; list-style: none; font-size: .95rem; color: rgba(255, 255, 255, .88); }
+  .hero-sellos li { display: flex; align-items: center; gap: .45rem; }
+  .hero-sellos .i { color: var(--marca-luz); }
+  .google { display: inline-flex; align-items: center; gap: .4rem; margin-top: 1.4rem; padding: .45rem .9rem; border-radius: 999px; font-weight: 700; font-size: .92rem; background: rgba(255, 255, 255, .12); backdrop-filter: blur(8px); }
+  @media (max-width: 479px) { .hero-acciones .boton { flex: 1 1 100%; } }
+  @media (prefers-reduced-motion: no-preference) {
+    .hero-texto > * { animation: subir .8s cubic-bezier(.2, .7, .2, 1) both; }
+    .hero-texto > :nth-child(2) { animation-delay: .08s; }
+    .hero-texto > :nth-child(3) { animation-delay: .16s; }
+    .hero-texto > :nth-child(n+4) { animation-delay: .24s; }
+    @keyframes subir { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+  }
+
+  /* Secciones */
+  .seccion { padding: clamp(4rem, 9vw, 7rem) 0; }
+  .cabeza { max-width: 46rem; margin-bottom: clamp(2rem, 4vw, 3rem); }
+  .antetitulo { display: inline-flex; align-items: center; gap: .6rem; margin-bottom: 1rem; font: 800 .78rem/1 var(--texto); letter-spacing: .14em; text-transform: uppercase; color: var(--color-marca); }
+  .antetitulo::before { content: ""; width: 1.75rem; height: 2px; background: currentColor; }
+  .cabeza h2 { font-size: clamp(1.95rem, 4.6vw, 3.05rem); }
+  .cabeza p { max-width: 58ch; margin-top: 1rem; font-size: 1.08rem; color: var(--tinta-2); }
+  .aparecer { transition: opacity .7s ease, transform .7s cubic-bezier(.2, .7, .2, 1); }
+  .js .aparecer:not(.visible) { opacity: 0; transform: translateY(22px); }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .js .aparecer:not(.visible) { opacity: 1; transform: none; } *, *::before { animation: none !important; transition: none !important; } }
+
+  /* Por dónde empezar */
+  .empezar { position: relative; z-index: 2; padding: 2.5rem 0 0; }
+  .opciones { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15.5rem), 1fr)); gap: 1rem; }
+  .opcion { display: flex; flex-direction: column; gap: .55rem; padding: 1.4rem 1.4rem 1.3rem; border: 1px solid var(--linea); border-radius: var(--radio); background: var(--papel); text-decoration: none; transition: transform .25s, box-shadow .25s, border-color .25s; }
+  .opcion:hover { transform: translateY(-4px); border-color: transparent; box-shadow: var(--sombra); }
+  .opcion-icono { display: grid; place-items: center; width: 2.9rem; height: 2.9rem; margin-bottom: .35rem; border-radius: 14px; background: var(--marca-claro); color: var(--marca-oscuro); }
+  .opcion h3 { font-size: 1.2rem; }
+  .opcion p { font-size: .96rem; color: var(--tinta-2); }
+  .opcion .ir { display: inline-flex; align-items: center; gap: .35rem; margin-top: auto; padding-top: .5rem; font-weight: 700; font-size: .95rem; color: var(--color-marca); }
+  @media (min-width: 960px) { .empezar { margin-top: -3.5rem; padding-top: 0; } .hero { padding-bottom: 6.5rem; } }
+
+  /* Obras */
+  .filtros { display: flex; gap: .5rem; margin: 0 0 1.5rem; padding: 0 0 .25rem; overflow-x: auto; scrollbar-width: none; }
+  .filtros::-webkit-scrollbar { display: none; }
+  .filtro { flex: none; min-height: 2.75rem; padding: .5rem 1.05rem; border: 1px solid var(--linea); border-radius: 999px; background: var(--papel); font-weight: 700; font-size: .93rem; color: var(--tinta-2); cursor: pointer; }
+  .filtro span { margin-left: .3rem; font-weight: 600; opacity: .55; }
+  .filtro[aria-pressed="true"] { border-color: var(--tinta); background: var(--tinta); color: #fff; }
+  .obras { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20.5rem), 1fr)); gap: 1.25rem; }
+  .obra { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--linea); border-radius: var(--radio); background: var(--papel); transition: box-shadow .25s; }
+  .obra:hover { box-shadow: var(--sombra); }
+  .obra-foto { position: relative; aspect-ratio: 4 / 3; overflow: hidden; background: var(--hormigon); }
+  .obra-foto img { width: 100%; height: 100%; object-fit: cover; transition: transform .6s cubic-bezier(.2, .7, .2, 1); }
+  .obra:hover .obra-foto img { transform: scale(1.045); }
+  .estado { position: absolute; left: .85rem; top: .85rem; padding: .4rem .75rem; border-radius: 999px; font: 800 .76rem/1 var(--texto); letter-spacing: .02em; }
+  .estado-pozo { background: var(--pozo-claro); color: var(--pozo); }
+  .estado-obra { background: var(--color-marca); color: #fff; }
+  .estado-lista { background: var(--lista-claro); color: var(--lista); }
+  .ejemplo { position: absolute; right: .85rem; top: .85rem; padding: .32rem .55rem; border-radius: 6px; background: rgba(22, 20, 18, .72); color: #fff; font: 700 .68rem/1 var(--texto); letter-spacing: .07em; text-transform: uppercase; }
+  .obra-cuerpo { display: flex; flex: 1; flex-direction: column; gap: .75rem; padding: 1.2rem 1.25rem 1.3rem; }
+  .obra h3 { font-size: 1.22rem; }
+  .obra-lugar { display: flex; align-items: center; gap: .35rem; margin-top: -.35rem; font-size: .9rem; color: var(--tinta-3); }
+  .obra-datos { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0; padding: 0; list-style: none; }
+  .obra-datos li { padding: .3rem .6rem; border-radius: 7px; background: var(--hormigon); font-size: .85rem; color: var(--tinta-2); }
+  .avance { display: grid; gap: .4rem; font-size: .86rem; }
+  .avance-fila { display: flex; justify-content: space-between; gap: 1rem; color: var(--tinta-2); }
+  .avance-fila b { color: var(--tinta); }
+  .barra { height: .5rem; overflow: hidden; border-radius: 99px; background: var(--hormigon); }
+  .barra i { display: block; width: var(--p); height: 100%; border-radius: inherit; background: var(--color-marca); }
+  .obra-acciones { display: flex; gap: .6rem; margin-top: auto; padding-top: .35rem; }
+  .obra-acciones .boton { flex: 1; }
+  .obra-detalle { display: none; }
+  .nota-ejemplo { display: flex; gap: .55rem; align-items: flex-start; margin-top: 1.5rem; font-size: .92rem; color: var(--tinta-3); }
+
+  /* Ficha */
+  dialog.ficha { width: min(100% - 1.5rem, 46rem); max-height: min(92vh, 54rem); padding: 0; overflow: auto; border: 0; border-radius: 22px; background: var(--papel); color: var(--tinta); box-shadow: 0 40px 90px -30px rgba(0, 0, 0, .55); }
+  dialog.ficha::backdrop { background: rgba(22, 20, 18, .62); backdrop-filter: blur(3px); }
+  .ficha-foto { position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: var(--hormigon); }
+  .ficha-foto img { width: 100%; height: 100%; object-fit: cover; }
+  .ficha-cuerpo { padding: 1.4rem 1.5rem 1.6rem; }
+  .ficha-cuerpo h3 { font-size: clamp(1.45rem, 4vw, 1.9rem); }
+  .ficha dl { display: grid; gap: .1rem; margin: 1.1rem 0 1.25rem; }
+  .ficha dl div { display: grid; grid-template-columns: 8.5rem 1fr; gap: 1rem; padding: .65rem 0; border-bottom: 1px solid var(--linea); }
+  .ficha dt { color: var(--tinta-3); font-size: .93rem; }
+  .ficha dd { margin: 0; font-weight: 600; }
+  .ficha .nota-ficha { margin-bottom: 1.25rem; font-size: .88rem; color: var(--tinta-3); }
+  .ficha .boton { width: 100%; }
+  .cerrar-ficha { position: absolute; top: .8rem; right: .8rem; z-index: 2; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .94); cursor: pointer; box-shadow: 0 4px 14px rgba(0, 0, 0, .18); }
+  @media (max-width: 479px) { .ficha dl div { grid-template-columns: 1fr; gap: .15rem; } }
+
+  /* Servicios */
+  .servicios { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 0 2.5rem; counter-reset: servicio; }
+  .servicio { display: grid; grid-template-columns: 2.6rem 1fr; gap: .3rem .9rem; padding: 1.6rem 0 1.8rem; border-top: 1px solid var(--linea); counter-increment: servicio; }
+  .servicio::before { content: counter(servicio, decimal-leading-zero); grid-row: span 2; font: 800 1.05rem/1.55 var(--display); color: var(--color-marca); }
+  .servicio h3 { font-size: 1.22rem; }
+  .servicio p { color: var(--tinta-2); }
+
+  /* Cómo trabajamos */
+  .fondo-hormigon { background: var(--hormigon); }
+  .proceso { display: grid; gap: 3rem; }
+  .pasos { margin: 0; padding: 0; list-style: none; counter-reset: paso; }
+  .paso { position: relative; padding: 0 0 2.1rem 3.6rem; counter-increment: paso; }
+  .paso::before { content: counter(paso); position: absolute; left: 0; top: -.15rem; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border: 2px solid var(--color-marca); border-radius: 50%; background: var(--papel); color: var(--color-marca); font: 800 1rem var(--display); }
+  .paso::after { content: ""; position: absolute; left: calc(1.25rem - 1px); top: 2.6rem; bottom: .35rem; width: 2px; background: var(--linea); }
+  .paso:last-child { padding-bottom: 0; }
+  .paso:last-child::after { display: none; }
+  .paso h3 { margin-bottom: .35rem; font-size: 1.18rem; }
+  .paso p { color: var(--tinta-2); }
+  .incluye { margin-top: 2.25rem; padding: 1.3rem 1.4rem; border: 1px solid var(--linea); border-radius: var(--radio); background: var(--papel); }
+  .incluye h3 { margin-bottom: .8rem; font-size: 1.05rem; }
+  .lista-check { display: grid; gap: .55rem; margin: 0; padding: 0; list-style: none; }
+  .lista-check li { display: flex; align-items: flex-start; gap: .6rem; }
+  .lista-check .i { margin-top: .2rem; color: var(--color-marca); }
+  .reporte { padding: 1.25rem; border: 1px solid var(--linea); border-radius: 22px; background: var(--papel); box-shadow: var(--sombra); }
+  .reporte-cabeza { display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem; font-weight: 800; }
+  .reporte-cabeza small { display: block; margin-top: .15rem; font-weight: 500; font-size: .88rem; color: var(--tinta-3); }
+  .etiqueta { flex: none; padding: .3rem .55rem; border-radius: 6px; background: var(--hormigon); font: 800 .68rem/1 var(--texto); letter-spacing: .07em; text-transform: uppercase; color: var(--tinta-3); }
+  .reporte-fotos { display: grid; grid-template-columns: 1.35fr 1fr; gap: .5rem; margin: 1rem 0 1.1rem; }
+  .reporte-fotos img { width: 100%; height: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 12px; }
+  .reporte .avance { gap: .75rem; font-size: .92rem; }
+  .reporte-nota { margin-top: 1.1rem; padding: .8rem .95rem; border-left: 3px solid var(--color-marca); border-radius: 10px; background: var(--marca-tenue); font-size: .93rem; color: var(--tinta-2); }
+  @media (min-width: 960px) { .proceso { grid-template-columns: 1.1fr .9fr; gap: 4.5rem; align-items: start; } .reporte { position: sticky; top: calc(var(--alto-cabecera) + 1.5rem); } }
+
+  /* Para comprar o invertir */
+  .oscura { background: var(--noche); color: #e7e5e4; }
+  .oscura .antetitulo { color: var(--marca-luz); }
+  .oscura .cabeza p { color: #d6d3d1; }
+  .invertir { display: grid; gap: 2.5rem; }
+  .invertir-foto { position: relative; overflow: hidden; border-radius: 22px; aspect-ratio: 4 / 3; background: #262320; }
+  .invertir-foto img { width: 100%; height: 100%; object-fit: cover; }
+  .invertir-foto figcaption { position: absolute; left: .85rem; bottom: .85rem; padding: .3rem .55rem; border-radius: 6px; background: rgba(22, 20, 18, .72); font: 700 .7rem/1 var(--texto); letter-spacing: .06em; text-transform: uppercase; color: #fff; }
+  .pestanas { display: inline-flex; gap: .3rem; max-width: 100%; padding: .35rem; overflow-x: auto; border-radius: 999px; background: rgba(255, 255, 255, .07); scrollbar-width: none; }
+  .pestana { flex: none; min-height: 2.6rem; padding: .5rem 1.05rem; border: 0; border-radius: 999px; background: transparent; color: #d6d3d1; font-weight: 700; font-size: .93rem; cursor: pointer; }
+  .pestana[aria-selected="true"] { background: var(--color-marca); color: #fff; }
+  .panel { padding-top: 1.6rem; }
+  .panel h3 { margin-bottom: .6rem; font-size: clamp(1.4rem, 3.2vw, 1.75rem); color: #fff; }
+  .panel > p { color: #d6d3d1; }
+  .panel .lista-check { margin: 1.25rem 0 1.75rem; }
+  .panel .lista-check .i { color: var(--marca-luz); }
+  .pagos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: .9rem; margin-top: 3rem; }
+  .pago { padding: 1.2rem 1.25rem; border: 1px solid rgba(255, 255, 255, .1); border-radius: var(--radio); background: rgba(255, 255, 255, .04); }
+  .pago h3 { margin-bottom: .35rem; font-size: 1.08rem; color: #fff; }
+  .pago p { font-size: .94rem; color: #d6d3d1; }
+  .nota-oscura { margin-top: 1rem; font-size: .9rem; color: #a8a29e; }
+  @media (min-width: 960px) { .invertir { grid-template-columns: 1fr 1fr; gap: 4rem; align-items: center; } }
+
+  /* Terrenos */
+  .terreno { display: grid; gap: 1.5rem; padding: clamp(1.75rem, 4vw, 2.75rem); border-radius: 26px; background: var(--marca-claro); }
+  .terreno h2 { font-size: clamp(1.6rem, 3.6vw, 2.3rem); }
+  .terreno p { max-width: 56ch; margin-top: .75rem; color: var(--tinta-2); }
+  @media (min-width: 768px) { .terreno { grid-template-columns: 1fr auto; align-items: center; gap: 2.5rem; } }
+
+  /* Quiénes somos */
+  .nosotros { display: grid; gap: 2.5rem; }
+  .nosotros-foto { overflow: hidden; border-radius: 22px; aspect-ratio: 4 / 3; background: var(--hormigon); }
+  .nosotros-foto img { width: 100%; height: 100%; object-fit: cover; }
+  .nosotros h2 { font-size: clamp(2rem, 4.8vw, 3.2rem); }
+  .nosotros .sobre { margin-top: 1.25rem; font-size: 1.1rem; color: var(--tinta-2); }
+  .nosotros .google { margin-top: 1.5rem; background: var(--papel); border: 1px solid var(--linea); color: var(--tinta); backdrop-filter: none; }
+  .diferenciales { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1.6rem 2rem; margin-top: 3.25rem; }
+  .diferencial { display: grid; grid-template-columns: auto 1fr; gap: .2rem .9rem; }
+  .diferencial .icono { grid-row: span 2; display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 12px; background: var(--marca-claro); color: var(--marca-oscuro); }
+  .diferencial h3 { font-size: 1.06rem; font-family: var(--texto); font-stretch: 100%; font-weight: 800; letter-spacing: 0; }
+  .diferencial p { font-size: .95rem; color: var(--tinta-2); }
+  @media (min-width: 960px) { .nosotros { grid-template-columns: .95fr 1.05fr; gap: 4.5rem; align-items: center; } }
+
+  /* Opiniones */
+  .testimonios { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 1.25rem; }
+  .testimonio { display: flex; flex-direction: column; gap: 1rem; margin: 0; padding: 1.6rem; border: 1px solid var(--linea); border-radius: var(--radio); background: var(--papel); }
+  .testimonio blockquote { margin: 0; font-size: 1.06rem; line-height: 1.6; }
+  .testimonio blockquote::before { content: "“"; display: block; height: 2.2rem; font: 800 3.4rem/1 var(--display); color: var(--color-marca); }
+  .testimonio figcaption { margin-top: auto; font-size: .92rem; color: var(--tinta-3); }
+  .testimonio .etiqueta { align-self: flex-start; }
+
+  /* Presupuesto y contacto */
+  .contacto { display: grid; gap: 2rem; }
+  .cotizador { padding: clamp(1.3rem, 3.4vw, 2.1rem); border: 1px solid var(--linea); border-radius: 24px; background: var(--papel); box-shadow: var(--sombra); }
+  .cotizador fieldset { min-width: 0; margin: 0 0 1.4rem; padding: 0; border: 0; }
+  .cotizador legend, .campo > span { display: block; margin-bottom: .6rem; font-weight: 800; font-size: .98rem; }
+  .pildoras { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .pildora { position: relative; }
+  .pildora input { position: absolute; opacity: 0; pointer-events: none; }
+  .pildora span { display: inline-flex; align-items: center; min-height: 2.8rem; padding: .55rem 1.05rem; border: 1.5px solid var(--linea); border-radius: 999px; background: var(--fondo); font-weight: 700; font-size: .93rem; cursor: pointer; transition: border-color .15s, background-color .15s; }
+  .pildora input:checked + span { border-color: var(--color-marca); background: var(--marca-tenue); color: var(--marca-profundo); }
+  .pildora input:focus-visible + span { outline: 3px solid var(--color-marca); outline-offset: 2px; }
+  .cotizador.falta .pildoras span { border-color: var(--error); }
+  .campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 0 1rem; }
+  .campo { display: block; margin-bottom: 1.4rem; }
+  .campo input, .campo select { width: 100%; min-height: 3.1rem; padding: .7rem .95rem; border: 1.5px solid var(--linea); border-radius: 14px; background: var(--fondo); color: var(--tinta); font: 500 1rem var(--texto); }
+  .campo select { appearance: none; padding-right: 2.6rem; background: var(--fondo) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2378716c' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right .9rem center / 1.1rem; }
+  .campo input:focus, .campo select:focus { border-color: var(--color-marca); outline: none; box-shadow: 0 0 0 4px var(--marca-claro); }
+  .checks { display: grid; gap: .35rem; }
+  .checks label { display: flex; align-items: center; gap: .65rem; min-height: 2.5rem; font-weight: 600; cursor: pointer; }
+  .checks input { width: 1.2rem; height: 1.2rem; accent-color: var(--color-marca); }
+  .cotizador .boton { width: 100%; margin-top: .25rem; }
+  .ayuda-cotizador { margin-top: .85rem; text-align: center; font-size: .9rem; color: var(--tinta-3); }
+  .sin-whatsapp h3 { margin-bottom: .6rem; font-size: 1.3rem; }
+  .sin-whatsapp p { margin-bottom: 1.4rem; color: var(--tinta-2); }
+  .error-cotizador { margin: -.6rem 0 1.2rem; font-weight: 700; font-size: .92rem; color: var(--error); }
+  .canales { display: grid; gap: .85rem; align-content: start; }
+  .canal { display: flex; align-items: center; gap: 1rem; padding: 1rem 1.15rem; border: 1px solid var(--linea); border-radius: var(--radio); background: var(--papel); text-decoration: none; transition: border-color .2s; }
+  a.canal:hover { border-color: var(--color-marca); }
+  .canal-icono { display: grid; flex: none; place-items: center; width: 2.9rem; height: 2.9rem; border-radius: 50%; background: var(--marca-claro); color: var(--marca-oscuro); }
+  .canal b { display: block; font-size: 1.02rem; }
+  .canal small { display: block; font-size: .9rem; color: var(--tinta-3); }
+  .mapa { overflow: hidden; border: 1px solid var(--linea); border-radius: var(--radio); aspect-ratio: 4 / 3; background: var(--hormigon); }
+  .mapa iframe { display: block; width: 100%; height: 100%; border: 0; }
+  @media (min-width: 960px) { .contacto { grid-template-columns: 1.2fr .8fr; gap: 3rem; align-items: start; } }
+
+  /* Preguntas frecuentes */
+  .preguntas { max-width: 54rem; }
+  .preguntas details { border-bottom: 1px solid var(--linea); }
+  .preguntas summary { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1.2rem 0; list-style: none; font-weight: 700; font-size: 1.08rem; line-height: 1.35; cursor: pointer; }
+  .preguntas summary::-webkit-details-marker { display: none; }
+  .preguntas summary::after { content: "+"; flex: none; display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border-radius: 50%; background: var(--marca-claro); color: var(--marca-oscuro); font: 600 1.35rem/1 var(--texto); transition: transform .25s; }
+  .preguntas details[open] summary::after { transform: rotate(45deg); }
+  .preguntas details p { max-width: 64ch; padding: 0 0 1.35rem; color: var(--tinta-2); }
+
+  /* Cierre */
+  .cierre { display: grid; gap: 1.75rem; padding: clamp(2rem, 5.5vw, 3.75rem); border-radius: 28px; background: var(--color-marca); color: #fff;
+    background-image: radial-gradient(120% 140% at 100% 0%, var(--marca-oscuro) 0%, var(--color-marca) 55%); }
+  .cierre h2 { font-size: clamp(1.9rem, 4.6vw, 3rem); }
+  .cierre p { max-width: 50ch; margin-top: .8rem; font-size: 1.08rem; color: rgba(255, 255, 255, .9); }
+  .cierre-acciones { display: flex; flex-wrap: wrap; gap: .75rem; }
+  @media (max-width: 479px) { .cierre-acciones .boton { flex: 1 1 100%; } }
+  @media (min-width: 960px) { .cierre { grid-template-columns: 1fr auto; align-items: center; } }
+
+  /* Pie */
+  .pie { margin-top: clamp(4rem, 9vw, 7rem); padding: 3.5rem 0 2rem; background: var(--noche); color: #d6d3d1; font-size: .96rem; }
+  .pie-grilla { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 2.25rem; }
+  .pie .logo [data-radar="logo"] { color: #fff; }
+  .pie .logo img { max-height: 3rem; padding: .4rem .6rem; border-radius: 10px; background: #fff; }
+  .pie-texto { max-width: 34ch; margin-top: .9rem; color: #a8a29e; }
+  .pie h3 { margin-bottom: .9rem; font: 800 .78rem/1 var(--texto); letter-spacing: .14em; text-transform: uppercase; color: #a8a29e; }
+  .pie ul { display: grid; gap: .55rem; margin: 0; padding: 0; list-style: none; }
+  .pie a { text-decoration: none; }
+  .pie a:hover { color: #fff; text-decoration: underline; }
+  .pie-legal { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 1.5rem; margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid rgba(255, 255, 255, .1); font-size: .88rem; color: #a8a29e; }
+
+  /* Botones fijos: barra en el celular, botón flotante en la computadora */
+  .barra-movil { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: .6rem; padding: .65rem .9rem calc(.65rem + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--linea); background: rgba(255, 255, 255, .96); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 -10px 30px -20px rgba(28, 25, 23, .45); }
+  .barra-movil .boton { min-height: 3rem; padding: .6rem .8rem; font-size: .98rem; }
+  .barra-movil .boton:only-child { border-color: transparent; background: var(--color-marca); color: #fff; }
+  .pie { padding-bottom: calc(6.6rem + env(safe-area-inset-bottom)); }
+  .flotante { display: none; }
+  @media (min-width: 960px) {
+    .barra-movil { display: none; }
+    .pie { padding-bottom: 2rem; }
+    .flotante { position: fixed; right: 1.5rem; bottom: 1.5rem; z-index: 60; display: inline-flex; width: 3.75rem; height: 3.75rem; padding: 0; border-radius: 50%; box-shadow: 0 14px 34px -10px rgba(28, 25, 23, .55); }
+    .flotante .i { width: 1.6rem; height: 1.6rem; }
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.5L3 20.5l1.6-5.3A8.4 8.4 0 1 1 21 11.5Z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01"/></symbol>
+  <symbol id="i-tel" viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-flecha" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-cerrar" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-casa" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9v12h14V9"/><path d="M10 21v-6h4v6"/></symbol>
+  <symbol id="i-ampliar" viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></symbol>
+  <symbol id="i-edificio" viewBox="0 0 24 24"><path d="M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"/><path d="M16 9h2a2 2 0 0 1 2 2v10M2 21h20M8 7h4M8 11h4M8 15h4"/></symbol>
+  <symbol id="i-terreno" viewBox="0 0 24 24"><path d="M3 6.5 9 3.5l6 3 6-3v14l-6 3-6-3-6 3z"/><path d="M9 3.5v14M15 6.5v14"/></symbol>
+  <symbol id="i-plano" viewBox="0 0 24 24"><path d="M3 3h18v18H3z"/><path d="M3 9h7V3M14 21v-7h7"/></symbol>
+  <symbol id="i-persona" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+  <symbol id="i-foto" viewBox="0 0 24 24"><path d="M3 7h3l2-3h8l2 3h3v13H3z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+  <symbol id="i-documento" viewBox="0 0 24 24"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 13h6M9 17h6"/></symbol>
+  <symbol id="i-equipo" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/></symbol>
+  <symbol id="i-llave" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4.5"/><path d="m11.5 11.5 8-8M17 6l2.5 2.5M14.5 8.5 17 11"/></symbol>
+</svg>
+<a class="saltar" href="#contenido">Ir al contenido</a>
+
+<header class="cabecera">
+  <div class="contenedor">
+    <a class="logo" href="#arriba" aria-label="Inicio"><span data-radar="logo">{{nombre}}</span></a>
+    <nav class="menu" id="menu" aria-label="Secciones">
+      <a href="#obras">Obras</a>
+      <a href="#servicios">Servicios</a>
+      <a href="#proceso">Cómo trabajamos</a>
+      <a href="#invertir">Comprar o invertir</a>
+      <a href="#preguntas">Preguntas</a>
+      <a class="boton boton-marca boton-chico" href="#presupuesto">Pedir presupuesto</a>
+    </nav>
+    <button class="boton-menu" id="boton-menu" type="button" aria-expanded="false" aria-controls="menu" aria-label="Abrir el menú"><svg class="i"><use href="#i-menu"/></svg></button>
+  </div>
+</header>
+
+<main id="contenido">
+  <section class="hero" id="arriba">
+    <img class="hero-foto" src="https://images.unsplash.com/photo-1599995903128-531fc7fb694b?auto=format&fit=crop&w=1800&q=72"
+      srcset="https://images.unsplash.com/photo-1599995903128-531fc7fb694b?auto=format&fit=crop&w=900&q=70 900w, https://images.unsplash.com/photo-1599995903128-531fc7fb694b?auto=format&fit=crop&w=1800&q=72 1800w, https://images.unsplash.com/photo-1599995903128-531fc7fb694b?auto=format&fit=crop&w=2600&q=72 2600w"
+      sizes="100vw" alt="Grúas sobre una obra en construcción al atardecer" fetchpriority="high">
+    <div class="contenedor hero-texto">
+      <p class="hero-eyebrow"><span>{{nombre}}</span><span data-radar-si="ciudad">· {{ciudad}}</span></p>
+      <h1>{{titulo|Construimos con un plan claro, de los planos a la entrega}}</h1>
+      <p class="bajada">{{bajada|Obra nueva, reformas y desarrollos inmobiliarios con presupuesto por etapas, un responsable a cargo y reportes de avance durante toda la obra.}}</p>
+      <div class="hero-acciones">
+        <a class="boton boton-marca" id="whatsapp-principal" href="https://wa.me/5491100000000?text=Hola%2C%20quiero%20pedir%20un%20presupuesto." target="_blank" rel="noopener"><svg class="i"><use href="#i-chat"/></svg>{{boton|Pedir presupuesto}}</a>
+        <a class="boton boton-vidrio" href="#obras">Ver obras y desarrollos</a>
+      </div>
+      <ul class="hero-sellos">
+        <li><svg class="i"><use href="#i-check"/></svg>Presupuesto por etapas</li>
+        <li><svg class="i"><use href="#i-check"/></svg>Seguimiento con fotos</li>
+        <li><svg class="i"><use href="#i-check"/></svg>Un responsable por obra</li>
+      </ul>
+      <p class="google" data-radar-si="puntaje">{{puntaje}} ★ en Google, {{resenas}} reseñas</p>
+    </div>
+  </section>
+
+  <section class="empezar" aria-labelledby="t-empezar">
+    <div class="contenedor">
+      <h2 class="oculto" id="t-empezar">Por dónde empezar</h2>
+      <div class="opciones">
+        <a class="opcion aparecer" href="#presupuesto" data-tipo="Obra nueva">
+          <span class="opcion-icono"><svg class="i"><use href="#i-casa"/></svg></span>
+          <h3>Construir</h3>
+          <p>Una casa, un edificio o una obra para empresas, llave en mano.</p>
+          <span class="ir">Pedir presupuesto <svg class="i"><use href="#i-flecha"/></svg></span>
+        </a>
+        <a class="opcion aparecer" href="#presupuesto" data-tipo="Reforma o ampliación">
+          <span class="opcion-icono"><svg class="i"><use href="#i-ampliar"/></svg></span>
+          <h3>Reformar o ampliar</h3>
+          <p>Sumar metros, renovar o adaptar un espacio que ya existe.</p>
+          <span class="ir">Pedir presupuesto <svg class="i"><use href="#i-flecha"/></svg></span>
+        </a>
+        <a class="opcion aparecer" href="#invertir">
+          <span class="opcion-icono"><svg class="i"><use href="#i-edificio"/></svg></span>
+          <h3>Comprar o invertir</h3>
+          <p>Unidades en pozo, en construcción o terminadas.</p>
+          <span class="ir">Ver opciones <svg class="i"><use href="#i-flecha"/></svg></span>
+        </a>
+        <a class="opcion aparecer" href="#terrenos">
+          <span class="opcion-icono"><svg class="i"><use href="#i-terreno"/></svg></span>
+          <h3>Ofrecer un terreno</h3>
+          <p>Compra, permuta por unidades o asociación para un nuevo desarrollo.</p>
+          <span class="ir">Cómo funciona <svg class="i"><use href="#i-flecha"/></svg></span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section class="seccion" id="obras" aria-labelledby="t-obras">
+    <div class="contenedor">
+      <div class="cabeza aparecer">
+        <p class="antetitulo">Obras y desarrollos</p>
+        <h2 id="t-obras">Lo que construimos, con su estado y su avance</h2>
+        <p>Cada obra con la información para decidir: en qué etapa está, qué incluye y cuánto falta para la entrega.</p>
+      </div>
+      <div class="filtros" role="group" aria-label="Filtrar las obras">
+        <button class="filtro" type="button" data-filtro="todas" aria-pressed="true">Todas<span></span></button>
+        <button class="filtro" type="button" data-filtro="pozo" aria-pressed="false">En pozo<span></span></button>
+        <button class="filtro" type="button" data-filtro="obra" aria-pressed="false">En construcción<span></span></button>
+        <button class="filtro" type="button" data-filtro="lista" aria-pressed="false">Terminadas<span></span></button>
+      </div>
+      <div class="obras">
+        <article class="obra aparecer" data-estado="pozo">
+          <div class="obra-foto">
+            <img src="https://images.unsplash.com/photo-1763116147214-369ad5ce72eb?auto=format&fit=crop&w=900&q=70" alt="Edificio de viviendas con balcones (imagen ilustrativa)" loading="lazy" width="900" height="675">
+            <span class="estado estado-pozo">En pozo</span><span class="ejemplo">Ejemplo</span>
+          </div>
+          <div class="obra-cuerpo">
+            <h3>Edificio de viviendas</h3>
+            <p class="obra-lugar" data-radar-si="ciudad"><svg class="i"><use href="#i-pin"/></svg>{{ciudad}}</p>
+            <ul class="obra-datos"><li>1 a 3 dormitorios</li><li>Terraza y piscina</li><li>Plan de pagos</li></ul>
+            <div class="avance"><div class="avance-fila"><span>Inicio de obra</span><b>Próximamente</b></div><div class="barra"><i style="--p: 4%"></i></div></div>
+            <div class="obra-acciones">
+              <button class="boton boton-borde boton-chico" type="button" data-ficha>Ver ficha</button>
+              <a class="boton boton-marca boton-chico" href="https://wa.me/5491100000000?text=Hola%2C%20quiero%20informaci%C3%B3n%20sobre%20el%20edificio%20de%20viviendas%20en%20pozo." target="_blank" rel="noopener">Consultar</a>
+            </div>
+          </div>
+          <div class="obra-detalle">
+            <p>Unidades con balcón y orientaciones a elección. Ideal para vivir o invertir con pagos distribuidos durante la obra.</p>
+            <dl>
+              <div><dt>Estado</dt><dd>En pozo</dd></div>
+              <div data-radar-si="ciudad"><dt>Ubicación</dt><dd>{{ciudad}}</dd></div>
+              <div><dt>Unidades</dt><dd>1 a 3 dormitorios</dd></div>
+              <div><dt>Espacios comunes</dt><dd>Terraza, piscina y salón de usos múltiples</dd></div>
+              <div><dt>Entrega</dt><dd>Según el cronograma de obra</dd></div>
+            </dl>
+          </div>
+        </article>
+
+        <article class="obra aparecer" data-estado="obra">
+          <div class="obra-foto">
+            <img src="https://images.unsplash.com/photo-1508450859948-4e04fabaa4ea?auto=format&fit=crop&w=900&q=70" alt="Estructura de hormigón de un edificio en construcción (imagen ilustrativa)" loading="lazy" width="900" height="675">
+            <span class="estado estado-obra">En construcción</span><span class="ejemplo">Ejemplo</span>
+          </div>
+          <div class="obra-cuerpo">
+            <h3>Edificio residencial</h3>
+            <p class="obra-lugar" data-radar-si="ciudad"><svg class="i"><use href="#i-pin"/></svg>{{ciudad}}</p>
+            <ul class="obra-datos"><li>1 y 2 dormitorios</li><li>Unidades con balcón</li></ul>
+            <div class="avance"><div class="avance-fila"><span>Avance de obra</span><b>60 %</b></div><div class="barra"><i style="--p: 60%"></i></div></div>
+            <div class="obra-acciones">
+              <button class="boton boton-borde boton-chico" type="button" data-ficha>Ver ficha</button>
+              <a class="boton boton-marca boton-chico" href="https://wa.me/5491100000000?text=Hola%2C%20quiero%20informaci%C3%B3n%20sobre%20el%20edificio%20en%20construcci%C3%B3n." target="_blank" rel="noopener">Consultar</a>
+            </div>
+          </div>
+          <div class="obra-detalle">
+            <p>Estructura terminada y mampostería en curso. Se puede recorrer la obra con visita coordinada.</p>
+            <dl>
+              <div><dt>Estado</dt><dd>En construcción</dd></div>
+              <div data-radar-si="ciudad"><dt>Ubicación</dt><dd>{{ciudad}}</dd></div>
+              <div><dt>Unidades</dt><dd>1 y 2 dormitorios, con balcón</dd></div>
+              <div><dt>Avance</dt><dd>Estructura terminada</dd></div>
+              <div><dt>Seguimiento</dt><dd>Reportes de avance con fotos</dd></div>
+            </dl>
+          </div>
+        </article>
+
+        <article class="obra aparecer" data-estado="lista">
+          <div class="obra-foto">
+            <img src="https://images.unsplash.com/photo-1580587771525-78b9dba3b914?auto=format&fit=crop&w=900&q=70" alt="Casa moderna de dos plantas con piscina (imagen ilustrativa)" loading="lazy" width="900" height="675">
+            <span class="estado estado-lista">Terminada</span><span class="ejemplo">Ejemplo</span>
+          </div>
+          <div class="obra-cuerpo">
+            <h3>Vivienda llave en mano</h3>
+            <p class="obra-lugar" data-radar-si="ciudad"><svg class="i"><use href="#i-pin"/></svg>{{ciudad}}</p>
+            <ul class="obra-datos"><li>Dos plantas</li><li>Piscina y galería</li><li>Proyecto propio</li></ul>
+            <div class="avance"><div class="avance-fila"><span>Obra</span><b>Entregada</b></div><div class="barra"><i style="--p: 100%"></i></div></div>
+            <div class="obra-acciones">
+              <button class="boton boton-borde boton-chico" type="button" data-ficha>Ver ficha</button>
+              <a class="boton boton-marca boton-chico" href="https://wa.me/5491100000000?text=Hola%2C%20quiero%20construir%20una%20casa%20parecida." target="_blank" rel="noopener">Quiero una así</a>
+            </div>
+          </div>
+          <div class="obra-detalle">
+            <p>Del anteproyecto a la entrega de llaves con un único responsable: proyecto, permisos, construcción y terminaciones.</p>
+            <dl>
+              <div><dt>Estado</dt><dd>Terminada y entregada</dd></div>
+              <div data-radar-si="ciudad"><dt>Ubicación</dt><dd>{{ciudad}}</dd></div>
+              <div><dt>Tipo de obra</dt><dd>Vivienda unifamiliar llave en mano</dd></div>
+              <div><dt>Incluye</dt><dd>Proyecto, permisos, obra y terminaciones</dd></div>
+            </dl>
+          </div>
+        </article>
+
+        <article class="obra aparecer" data-estado="lista">
+          <div class="obra-foto">
+            <img src="https://images.unsplash.com/photo-1574958269340-fa927503f3dd?auto=format&fit=crop&w=900&q=70" alt="Edificio de oficinas con fachada de vidrio y metal (imagen ilustrativa)" loading="lazy" width="900" height="675">
+            <span class="estado estado-lista">Terminada</span><span class="ejemplo">Ejemplo</span>
+          </div>
+          <div class="obra-cuerpo">
+            <h3>Edificio corporativo</h3>
+            <p class="obra-lugar" data-radar-si="ciudad"><svg class="i"><use href="#i-pin"/></svg>{{ciudad}}</p>
+            <ul class="obra-datos"><li>Obra para empresa</li><li>Oficinas y locales</li></ul>
+            <div class="avance"><div class="avance-fila"><span>Obra</span><b>Entregada</b></div><div class="barra"><i style="--p: 100%"></i></div></div>
+            <div class="obra-acciones">
+              <button class="boton boton-borde boton-chico" type="button" data-ficha>Ver ficha</button>
+              <a class="boton boton-marca boton-chico" href="https://wa.me/5491100000000?text=Hola%2C%20quiero%20consultar%20por%20una%20obra%20para%20empresa." target="_blank" rel="noopener">Consultar</a>
+            </div>
+          </div>
+          <div class="obra-detalle">
+            <p>Proyecto y construcción para una empresa, con un cronograma pensado para mudarse sin frenar la operación.</p>
+            <dl>
+              <div><dt>Estado</dt><dd>Terminada y entregada</dd></div>
+              <div data-radar-si="ciudad"><dt>Ubicación</dt><dd>{{ciudad}}</dd></div>
+              <div><dt>Tipo de obra</dt><dd>Oficinas y locales comerciales</dd></div>
+              <div><dt>Incluye</dt><dd>Dirección de obra e instalaciones</dd></div>
+            </dl>
+          </div>
+        </article>
+
+        <article class="obra aparecer" data-estado="obra">
+          <div class="obra-foto">
+            <img src="https://images.unsplash.com/photo-1771530789155-b1f03fbf82b5?auto=format&fit=crop&w=900&q=70" alt="Interior de una nave con piso de hormigón pulido (imagen ilustrativa)" loading="lazy" width="900" height="675">
+            <span class="estado estado-obra">En construcción</span><span class="ejemplo">Ejemplo</span>
+          </div>
+          <div class="obra-cuerpo">
+            <h3>Nave logística</h3>
+            <p class="obra-lugar" data-radar-si="ciudad"><svg class="i"><use href="#i-pin"/></svg>{{ciudad}}</p>
+            <ul class="obra-datos"><li>Estructura metálica</li><li>Piso de hormigón alisado</li></ul>
+            <div class="avance"><div class="avance-fila"><span>Avance de obra</span><b>80 %</b></div><div class="barra"><i style="--p: 80%"></i></div></div>
+            <div class="obra-acciones">
+              <button class="boton boton-borde boton-chico" type="button" data-ficha>Ver ficha</button>
+              <a class="boton boton-marca boton-chico" href="https://wa.me/5491100000000?text=Hola%2C%20quiero%20consultar%20por%20una%20obra%20industrial." target="_blank" rel="noopener">Consultar</a>
+            </div>
+          </div>
+          <div class="obra-detalle">
+            <p>Obra industrial con etapas planificadas para habilitar sectores a medida que se terminan.</p>
+            <dl>
+              <div><dt>Estado</dt><dd>En construcción</dd></div>
+              <div data-radar-si="ciudad"><dt>Ubicación</dt><dd>{{ciudad}}</dd></div>
+              <div><dt>Tipo de obra</dt><dd>Nave logística</dd></div>
+              <div><dt>Sistema</dt><dd>Estructura metálica y piso de hormigón</dd></div>
+            </dl>
+          </div>
+        </article>
+
+        <article class="obra aparecer" data-estado="lista">
+          <div class="obra-foto">
+            <img src="https://images.unsplash.com/photo-1600684388091-627109f3cd60?auto=format&fit=crop&w=900&q=70" alt="Cocina renovada con muebles negros y piso de madera (imagen ilustrativa)" loading="lazy" width="900" height="675">
+            <span class="estado estado-lista">Terminada</span><span class="ejemplo">Ejemplo</span>
+          </div>
+          <div class="obra-cuerpo">
+            <h3>Reforma integral</h3>
+            <p class="obra-lugar" data-radar-si="ciudad"><svg class="i"><use href="#i-pin"/></svg>{{ciudad}}</p>
+            <ul class="obra-datos"><li>Cocina y áreas comunes</li><li>Vivienda habitada</li></ul>
+            <div class="avance"><div class="avance-fila"><span>Obra</span><b>Entregada</b></div><div class="barra"><i style="--p: 100%"></i></div></div>
+            <div class="obra-acciones">
+              <button class="boton boton-borde boton-chico" type="button" data-ficha>Ver ficha</button>
+              <a class="boton boton-marca boton-chico" href="https://wa.me/5491100000000?text=Hola%2C%20quiero%20consultar%20por%20una%20reforma." target="_blank" rel="noopener">Quiero una así</a>
+            </div>
+          </div>
+          <div class="obra-detalle">
+            <p>Renovación por sectores para que la familia siguiera viviendo en la casa durante la obra.</p>
+            <dl>
+              <div><dt>Estado</dt><dd>Terminada y entregada</dd></div>
+              <div data-radar-si="ciudad"><dt>Ubicación</dt><dd>{{ciudad}}</dd></div>
+              <div><dt>Tipo de obra</dt><dd>Reforma integral de cocina y áreas comunes</dd></div>
+              <div><dt>Organización</dt><dd>Obra por sectores, con la casa habitada</dd></div>
+            </dl>
+          </div>
+        </article>
+      </div>
+      <p class="nota-ejemplo"><svg class="i"><use href="#i-foto"/></svg>Fichas de ejemplo con imágenes ilustrativas: así se verían las obras de {{nombre}}, con sus fotos, su estado y su avance real.</p>
+    </div>
+  </section>
+
+  <dialog class="ficha" id="ficha" aria-labelledby="ficha-titulo">
+    <button class="cerrar-ficha" type="button" data-cerrar aria-label="Cerrar la ficha"><svg class="i"><use href="#i-cerrar"/></svg></button>
+    <div id="ficha-contenido"></div>
+  </dialog>
+
+  <section class="seccion fondo-hormigon" id="servicios" aria-labelledby="t-servicios">
+    <div class="contenedor">
+      <div class="cabeza aparecer">
+        <p class="antetitulo">Servicios</p>
+        <h2 id="t-servicios">Una obra completa, con un solo equipo</h2>
+        <p>Desde la primera idea hasta la entrega: proyecto, permisos, construcción y seguimiento.</p>
+      </div>
+      <div class="servicios">
+        <article class="servicio aparecer"><h3>{{servicio1|Obra nueva llave en mano}}</h3><p>{{servicio1_texto|Viviendas, edificios y locales: proyecto, permisos, construcción y entrega con un único responsable.}}</p></article>
+        <article class="servicio aparecer"><h3>{{servicio2|Dirección de obra}}</h3><p>{{servicio2_texto|Control de calidad, plazos y costos en cada etapa, también sobre proyectos de otros estudios.}}</p></article>
+        <article class="servicio aparecer"><h3>{{servicio3|Reformas y ampliaciones}}</h3><p>{{servicio3_texto|Más metros o espacios renovados, con una obra planificada para convivir lo menos posible con ella.}}</p></article>
+        <article class="servicio aparecer" data-radar-si="servicio4"><h3>{{servicio4|Desarrollos inmobiliarios}}</h3><p>{{servicio4_texto|Edificios propios con unidades en pozo, en construcción y terminadas, para vivir o invertir.}}</p></article>
+        <article class="servicio aparecer" data-radar-si="servicio5"><h3>{{servicio5|Obras para empresas}}</h3><p>{{servicio5_texto|Locales, oficinas y naves industriales con cronogramas que respetan la operación del negocio.}}</p></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="seccion" id="proceso" aria-labelledby="t-proceso">
+    <div class="contenedor proceso">
+      <div>
+        <div class="cabeza aparecer">
+          <p class="antetitulo">Cómo trabajamos</p>
+          <h2 id="t-proceso">Un proceso claro, sin sorpresas</h2>
+          <p>Cinco etapas, cada una con su entrega por escrito. Así se sabe siempre qué sigue y cuánto falta.</p>
+        </div>
+        <ol class="pasos">
+          <li class="paso aparecer"><h3>Primera reunión</h3><p>Escuchamos la idea, visitamos el terreno o la propiedad y definimos juntos el alcance de la obra.</p></li>
+          <li class="paso aparecer"><h3>Anteproyecto y presupuesto</h3><p>Un presupuesto detallado por etapas y un cronograma estimado, por escrito, antes de comprometer nada.</p></li>
+          <li class="paso aparecer"><h3>Permisos y documentación</h3><p>Planos, aprobaciones y seguros en regla antes de empezar.</p></li>
+          <li class="paso aparecer"><h3>Obra con seguimiento</h3><p>Un responsable a cargo y reportes periódicos con fotos para seguir el avance sin tener que ir a la obra.</p></li>
+          <li class="paso aparecer"><h3>Entrega y posventa</h3><p>Recorrido final, entrega de documentación y acompañamiento después de la entrega.</p></li>
+        </ol>
+        <div class="incluye aparecer">
+          <h3>Cada presupuesto incluye</h3>
+          <ul class="lista-check">
+            <li><svg class="i"><use href="#i-check"/></svg>El alcance de cada etapa y lo que no está incluido</li>
+            <li><svg class="i"><use href="#i-check"/></svg>Materiales y terminaciones especificados</li>
+            <li><svg class="i"><use href="#i-check"/></svg>Un cronograma estimado de obra</li>
+            <li><svg class="i"><use href="#i-check"/></svg>La forma de pago, atada al avance</li>
+          </ul>
+        </div>
+      </div>
+      <aside class="reporte aparecer" aria-label="Ejemplo de reporte de avance">
+        <div class="reporte-cabeza"><div>Reporte de avance<small>Semana 14 · Vivienda de dos plantas</small></div><span class="etiqueta">Ejemplo</span></div>
+        <div class="reporte-fotos">
+          <img src="https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=700&q=70" alt="Obreros trabajando sobre una losa con hierros" loading="lazy" width="700" height="525">
+          <img src="https://images.unsplash.com/photo-1503387762-592deb58ef4e?auto=format&fit=crop&w=500&q=70" alt="Arquitecto revisando planos sobre una mesa" loading="lazy" width="500" height="375">
+        </div>
+        <div class="avance">
+          <div><div class="avance-fila"><span>Estructura</span><b>100 %</b></div><div class="barra"><i style="--p: 100%"></i></div></div>
+          <div><div class="avance-fila"><span>Mampostería</span><b>70 %</b></div><div class="barra"><i style="--p: 70%"></i></div></div>
+          <div><div class="avance-fila"><span>Instalaciones</span><b>35 %</b></div><div class="barra"><i style="--p: 35%"></i></div></div>
+          <div><div class="avance-fila"><span>Terminaciones</span><b>Próxima etapa</b></div><div class="barra"><i style="--p: 0%"></i></div></div>
+        </div>
+        <p class="reporte-nota">Próxima semana: cierre de mampostería en planta alta y avance de instalaciones sanitarias.</p>
+      </aside>
+    </div>
+  </section>
+
+  <section class="seccion oscura" id="invertir" aria-labelledby="t-invertir">
+    <div class="contenedor">
+      <div class="invertir">
+        <figure class="invertir-foto aparecer" style="margin:0">
+          <img src="https://images.unsplash.com/photo-1583847268964-b28dc8f51f92?auto=format&fit=crop&w=1100&q=70" alt="Living luminoso de una unidad terminada" loading="lazy" width="1100" height="825">
+          <figcaption>Imagen ilustrativa</figcaption>
+        </figure>
+        <div class="aparecer">
+          <div class="cabeza" style="margin-bottom:1.75rem">
+            <p class="antetitulo">Para comprar o invertir</p>
+            <h2 id="t-invertir">Unidades en cada etapa de la obra</h2>
+            <p>Cada momento de compra tiene sus ventajas. Enviamos disponibilidad, planos y condiciones vigentes de cada desarrollo.</p>
+          </div>
+          <div class="pestanas" role="tablist" aria-label="Cuándo comprar">
+            <button class="pestana" type="button" role="tab" id="tab-pozo" aria-controls="panel-pozo" aria-selected="true">En pozo</button>
+            <button class="pestana" type="button" role="tab" id="tab-obra" aria-controls="panel-obra" aria-selected="false" tabindex="-1">En construcción</button>
+            <button class="pestana" type="button" role="tab" id="tab-lista" aria-controls="panel-lista" aria-selected="false" tabindex="-1">Terminadas</button>
+          </div>
+          <div class="panel" role="tabpanel" id="panel-pozo" aria-labelledby="tab-pozo">
+            <h3>Comprar en pozo</h3>
+            <p>Más unidades para elegir y un plan de pagos que acompaña la construcción.</p>
+            <ul class="lista-check">
+              <li><svg class="i"><use href="#i-check"/></svg>Mayor variedad de unidades y orientaciones</li>
+              <li><svg class="i"><use href="#i-check"/></svg>Pagos distribuidos durante la obra</li>
+              <li><svg class="i"><use href="#i-check"/></svg>Reportes de avance hasta la entrega</li>
+            </ul>
+          </div>
+          <div class="panel" role="tabpanel" id="panel-obra" aria-labelledby="tab-obra" hidden>
+            <h3>Comprar en construcción</h3>
+            <p>La obra ya avanzó y la entrega está más cerca.</p>
+            <ul class="lista-check">
+              <li><svg class="i"><use href="#i-check"/></svg>El avance real se ve en cada visita</li>
+              <li><svg class="i"><use href="#i-check"/></svg>Menos espera hasta la entrega</li>
+              <li><svg class="i"><use href="#i-check"/></svg>Recorridos de obra coordinados</li>
+            </ul>
+          </div>
+          <div class="panel" role="tabpanel" id="panel-lista" aria-labelledby="tab-lista" hidden>
+            <h3>Comprar terminado</h3>
+            <p>Se recorre la unidad tal cual es y se puede ocupar o alquilar enseguida.</p>
+            <ul class="lista-check">
+              <li><svg class="i"><use href="#i-check"/></svg>Lista para mudarse o alquilar</li>
+              <li><svg class="i"><use href="#i-check"/></svg>Terminaciones a la vista antes de decidir</li>
+              <li><svg class="i"><use href="#i-check"/></svg>Documentación disponible al comprar</li>
+            </ul>
+          </div>
+          <a class="boton boton-marca" href="https://wa.me/5491100000000?text=Hola%2C%20quiero%20conocer%20las%20unidades%20disponibles." target="_blank" rel="noopener"><svg class="i"><use href="#i-chat"/></svg>Consultar unidades disponibles</a>
+        </div>
+      </div>
+      <div class="pagos">
+        <div class="pago aparecer"><h3>Reserva de la unidad</h3><p>Para asegurarla mientras se revisan los planos y la documentación.</p></div>
+        <div class="pago aparecer"><h3>Anticipo y cuotas</h3><p>Planes de pago a medida de cada desarrollo y de cada etapa de la obra.</p></div>
+        <div class="pago aparecer"><h3>Todo por escrito</h3><p>Condiciones, plazos y especificaciones de la unidad, antes de firmar.</p></div>
+      </div>
+      <p class="nota-oscura">Las condiciones de pago dependen de cada desarrollo y se informan por escrito.</p>
+    </div>
+  </section>
+
+  <section class="seccion" id="terrenos" aria-labelledby="t-terrenos">
+    <div class="contenedor">
+      <div class="terreno aparecer">
+        <div>
+          <p class="antetitulo">Dueños de terrenos</p>
+          <h2 id="t-terrenos">¿Hay un terreno para desarrollar?</h2>
+          <p>Evaluamos terrenos para nuevos proyectos: compra, permuta por unidades terminadas o asociación. Con la ubicación y las medidas damos una primera respuesta.</p>
+        </div>
+        <a class="boton boton-marca" href="#presupuesto" data-tipo="Ofrecer un terreno">Ofrecer un terreno<svg class="i"><use href="#i-flecha"/></svg></a>
+      </div>
+    </div>
+  </section>
+
+  <section class="seccion fondo-hormigon" id="nosotros" aria-labelledby="t-nosotros">
+    <div class="contenedor">
+      <div class="nosotros">
+        <div class="nosotros-foto aparecer"><img src="https://images.unsplash.com/photo-1541888946425-d81bb19240f5?auto=format&fit=crop&w=1100&q=70" alt="Equipo de obra con cascos sobre una losa recién hormigonada" loading="lazy" width="1100" height="825"></div>
+        <div class="aparecer">
+          <p class="antetitulo">Quiénes somos</p>
+          <h2 id="t-nosotros">{{nombre}}</h2>
+          <p class="sobre">{{sobre|Somos un equipo de profesionales de la construcción. Acompañamos cada proyecto desde la primera idea hasta la entrega, con un presupuesto claro por etapas, un responsable a cargo de cada obra y reportes de avance para seguirla sin sorpresas.}}</p>
+          <p class="google" data-radar-si="puntaje">{{puntaje}} ★ en Google, {{resenas}} reseñas</p>
+        </div>
+      </div>
+      <div class="diferenciales">
+        <div class="diferencial aparecer"><span class="icono"><svg class="i"><use href="#i-documento"/></svg></span><h3>Presupuesto por etapas</h3><p>Cada etapa detallada por escrito antes de empezar.</p></div>
+        <div class="diferencial aparecer"><span class="icono"><svg class="i"><use href="#i-persona"/></svg></span><h3>Un responsable por obra</h3><p>Una persona a cargo, con contacto directo durante toda la obra.</p></div>
+        <div class="diferencial aparecer"><span class="icono"><svg class="i"><use href="#i-foto"/></svg></span><h3>Avance con fotos</h3><p>Reportes periódicos para seguir la obra desde cualquier lugar.</p></div>
+        <div class="diferencial aparecer"><span class="icono"><svg class="i"><use href="#i-plano"/></svg></span><h3>Permisos en regla</h3><p>Planos, aprobaciones y seguros antes de mover una piedra.</p></div>
+        <div class="diferencial aparecer"><span class="icono"><svg class="i"><use href="#i-equipo"/></svg></span><h3>Equipo coordinado</h3><p>Cada gremio y proveedor organizado para evitar demoras.</p></div>
+        <div class="diferencial aparecer"><span class="icono"><svg class="i"><use href="#i-llave"/></svg></span><h3>Posventa</h3><p>Acompañamiento también después de la entrega de llaves.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="seccion" id="opiniones" aria-labelledby="t-opiniones">
+    <div class="contenedor">
+      <div class="cabeza aparecer">
+        <p class="antetitulo">Opiniones</p>
+        <h2 id="t-opiniones">Lo que más se valora de trabajar así</h2>
+      </div>
+      <div class="testimonios">
+        <figure class="testimonio aparecer">
+          <span class="etiqueta">Testimonio de ejemplo</span>
+          <blockquote>Teníamos miedo de que la obra se eternizara. Con el cronograma por etapas y las fotos de cada semana, siempre supimos en qué punto estábamos.</blockquote>
+          <figcaption>Familia que construyó su casa</figcaption>
+        </figure>
+        <figure class="testimonio aparecer">
+          <span class="etiqueta">Testimonio de ejemplo</span>
+          <blockquote>Compramos en pozo y recibimos reportes de avance hasta la entrega. Eso nos dio tranquilidad durante toda la obra.</blockquote>
+          <figcaption>Comprador de una unidad</figcaption>
+        </figure>
+        <figure class="testimonio aparecer">
+          <span class="etiqueta">Testimonio de ejemplo</span>
+          <blockquote>Necesitábamos ampliar el local sin cerrar. Organizaron la obra por sectores y pudimos seguir atendiendo.</blockquote>
+          <figcaption>Comercio que amplió su local</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="seccion fondo-hormigon" id="presupuesto" aria-labelledby="t-presupuesto">
+    <div class="contenedor">
+      <div class="cabeza aparecer">
+        <p class="antetitulo">Presupuesto</p>
+        <h2 id="t-presupuesto">Contar el proyecto en un minuto</h2>
+        <p>Con estos datos la consulta llega lista para responder. Sin compromiso.</p>
+      </div>
+      <div class="contacto">
+        <div class="cotizador aparecer" id="cotizador" role="group" aria-labelledby="t-presupuesto" data-solo-whatsapp>
+          <fieldset>
+            <legend>Qué proyecto</legend>
+            <div class="pildoras">
+              <label class="pildora"><input type="radio" name="tipo" value="Obra nueva"><span>Obra nueva</span></label>
+              <label class="pildora"><input type="radio" name="tipo" value="Reforma o ampliación"><span>Reforma o ampliación</span></label>
+              <label class="pildora"><input type="radio" name="tipo" value="Obra para empresa"><span>Obra para empresa</span></label>
+              <label class="pildora"><input type="radio" name="tipo" value="Comprar una unidad"><span>Comprar una unidad</span></label>
+              <label class="pildora"><input type="radio" name="tipo" value="Ofrecer un terreno"><span>Ofrecer un terreno</span></label>
+            </div>
+          </fieldset>
+          <p class="error-cotizador" id="error-cotizador" role="alert" hidden>Elegir qué proyecto es, para poder responder bien.</p>
+          <div class="campos">
+            <label class="campo"><span>Superficie aproximada</span>
+              <select id="superficie">
+                <option value="">Sin definir todavía</option>
+                <option>Hasta 100 m²</option>
+                <option>De 100 a 200 m²</option>
+                <option>De 200 a 500 m²</option>
+                <option>Más de 500 m²</option>
+              </select>
+            </label>
+            <label class="campo"><span>Para cuándo</span>
+              <select id="plazo">
+                <option value="">Sin apuro</option>
+                <option>Lo antes posible</option>
+                <option>En los próximos 6 meses</option>
+                <option>En más de 6 meses</option>
+              </select>
+            </label>
+            <label class="campo"><span>Barrio o ciudad</span><input id="ubicacion" type="text" autocomplete="address-level2" placeholder="Dónde sería la obra"></label>
+            <label class="campo"><span>Nombre</span><input id="nombre-cliente" type="text" autocomplete="name" placeholder="Opcional"></label>
+          </div>
+          <fieldset>
+            <legend>Lo que ya hay</legend>
+            <div class="checks">
+              <label><input type="checkbox" name="ya" value="terreno o propiedad"> Terreno o propiedad</label>
+              <label><input type="checkbox" name="ya" value="planos o anteproyecto"> Planos o anteproyecto</label>
+              <label><input type="checkbox" name="ya" value="interés en financiación"> Interés en financiación</label>
+            </div>
+          </fieldset>
+          <button class="boton boton-marca" type="button" id="enviar-cotizador"><svg class="i"><use href="#i-chat"/></svg>Enviar por WhatsApp</button>
+          <p class="ayuda-cotizador">Se abre WhatsApp con el mensaje armado: solo queda enviarlo.</p>
+        </div>
+        <div class="cotizador sin-whatsapp" data-sin-whatsapp hidden>
+          <h3>Pedir presupuesto por teléfono</h3>
+          <p>Una llamada corta alcanza para contar el proyecto: qué obra es, dónde y para cuándo. Después enviamos el presupuesto por etapas, por escrito.</p>
+          <a class="boton boton-marca" href="tel:+5491100000000"><svg class="i"><use href="#i-tel"/></svg>Llamar</a>
+        </div>
+        <div class="canales">
+          <a class="canal aparecer" data-solo-whatsapp href="https://wa.me/5491100000000?text=Hola%2C%20quiero%20hacer%20una%20consulta." target="_blank" rel="noopener">
+            <span class="canal-icono"><svg class="i"><use href="#i-chat"/></svg></span>
+            <span><b>Escribir por WhatsApp</b><small>Consultas y presupuestos</small></span>
+          </a>
+          <a class="canal aparecer" href="tel:+5491100000000">
+            <span class="canal-icono"><svg class="i"><use href="#i-tel"/></svg></span>
+            <span><b>{{telefono|Llamar}}</b><small>Atención por teléfono</small></span>
+          </a>
+          <a class="canal aparecer" data-radar-si="direccion" href="https://www.google.com/maps/search/?api=1&amp;query=Buenos%20Aires" target="_blank" rel="noopener">
+            <span class="canal-icono"><svg class="i"><use href="#i-pin"/></svg></span>
+            <span><b>{{direccion}}</b><small>Cómo llegar</small></span>
+          </a>
+          <div class="mapa aparecer"><iframe src="https://www.google.com/maps?q=Buenos%20Aires&amp;output=embed" title="Mapa de la ubicación" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="seccion" id="preguntas" aria-labelledby="t-preguntas">
+    <div class="contenedor">
+      <div class="cabeza aparecer">
+        <p class="antetitulo">Preguntas frecuentes</p>
+        <h2 id="t-preguntas">Antes de empezar</h2>
+      </div>
+      <div class="preguntas">
+        <details><summary>¿Cómo se arma el presupuesto?</summary><p>Con una primera reunión y una visita al terreno o la propiedad. Después entregamos un presupuesto por etapas, por escrito, con lo que incluye cada una y un cronograma estimado.</p></details>
+        <details><summary>¿Trabajan con un proyecto propio o de otro estudio?</summary><p>Con los dos: podemos proyectar desde cero o construir sobre planos existentes, con dirección de obra propia.</p></details>
+        <details><summary>¿Qué sistemas constructivos usan?</summary><p>Construcción tradicional, en seco o mixta, según el proyecto, el plazo y el presupuesto. Lo definimos juntos en el anteproyecto.</p></details>
+        <details><summary>¿Cuánto tarda una obra?</summary><p>Depende de la superficie, el sistema constructivo y los permisos. Con el anteproyecto entregamos un cronograma estimado por etapas.</p></details>
+        <details><summary>¿Cómo se sigue el avance?</summary><p>Con reportes periódicos con fotos y un responsable de obra como contacto directo. También se pueden coordinar visitas a la obra.</p></details>
+        <details><summary>¿Se puede comprar una unidad en pozo en cuotas?</summary><p>Cada desarrollo tiene su plan de pagos. Enviamos la disponibilidad y las condiciones vigentes, por escrito.</p></details>
+        <details><summary>¿Quién se ocupa de los permisos?</summary><p>Nos ocupamos de la documentación y las aprobaciones necesarias antes de empezar la obra.</p></details>
+        <details><summary>¿En qué zonas trabajan?</summary><p>Principalmente en {{ciudad|la zona}} y alrededores. Con un mensaje confirmamos la cobertura para cada obra.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="t-cierre">
+    <div class="contenedor">
+      <div class="cierre aparecer">
+        <div>
+          <h2 id="t-cierre">Hablemos del proyecto</h2>
+          <p>Una primera conversación sin compromiso para entender qué se necesita y cuál es la mejor forma de encararlo.</p>
+        </div>
+        <div class="cierre-acciones">
+          <a class="boton boton-blanco" data-solo-whatsapp href="https://wa.me/5491100000000?text=Hola%2C%20quiero%20hablar%20de%20un%20proyecto." target="_blank" rel="noopener"><svg class="i"><use href="#i-chat"/></svg>Escribir por WhatsApp</a>
+          <a class="boton boton-vidrio" href="tel:+5491100000000"><svg class="i"><use href="#i-tel"/></svg>Llamar</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="pie">
+  <div class="contenedor">
+    <div class="pie-grilla">
+      <div>
+        <a class="logo" href="#arriba"><span data-radar="logo">{{nombre}}</span></a>
+        <p class="pie-texto">Obra nueva, dirección de obra, reformas y desarrollos inmobiliarios<span data-radar-si="ciudad"> en {{ciudad}}</span>.</p>
+      </div>
+      <div>
+        <h3>Secciones</h3>
+        <ul>
+          <li><a href="#obras">Obras y desarrollos</a></li>
+          <li><a href="#servicios">Servicios</a></li>
+          <li><a href="#proceso">Cómo trabajamos</a></li>
+          <li><a href="#invertir">Comprar o invertir</a></li>
+          <li><a href="#preguntas">Preguntas frecuentes</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Contacto</h3>
+        <ul>
+          <li data-solo-whatsapp><a href="https://wa.me/5491100000000" target="_blank" rel="noopener">WhatsApp</a></li>
+          <li><a href="tel:+5491100000000">{{telefono|Llamar}}</a></li>
+          <li data-radar-si="direccion">{{direccion}}</li>
+        </ul>
+      </div>
+    </div>
+    <div class="pie-legal">
+      <span>© {{año}} {{nombre}}</span>
+      <span data-radar-si="marca">Sitio diseñado por {{marca}}</span>
+    </div>
+  </div>
+</footer>
+
+<nav class="barra-movil" aria-label="Contacto rápido">
+  <a class="boton boton-marca" data-solo-whatsapp href="https://wa.me/5491100000000?text=Hola%2C%20quiero%20hacer%20una%20consulta." target="_blank" rel="noopener"><svg class="i"><use href="#i-chat"/></svg>WhatsApp</a>
+  <a class="boton boton-borde" href="tel:+5491100000000"><svg class="i"><use href="#i-tel"/></svg>Llamar</a>
+</nav>
+<a class="boton boton-marca flotante" data-solo-whatsapp href="https://wa.me/5491100000000?text=Hola%2C%20quiero%20hacer%20una%20consulta." target="_blank" rel="noopener" aria-label="Escribir por WhatsApp"><svg class="i"><use href="#i-chat"/></svg></a>
+
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+  // Sin WhatsApp (el botón principal llama): se saca lo que solo sirve con WhatsApp y se muestra la opción de llamar.
+  const conWhatsapp = /wa\.me|whatsapp\.com|^whatsapp:/i.test($('#whatsapp-principal').getAttribute('href') || '');
+  if (!conWhatsapp) {
+    $$('[data-solo-whatsapp]').forEach((el) => el.remove());
+    $$('[data-sin-whatsapp]').forEach((el) => { el.hidden = false; });
+    $$('a[href^="tel:"] use[href="#i-chat"]').forEach((u) => u.setAttribute('href', '#i-tel'));
+  }
+
+  // Aparecen al llegar a la pantalla.
+  const aparecer = $$('.aparecer');
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((entradas) => entradas.forEach((e) => {
+      if (e.isIntersecting) { e.target.classList.add('visible'); io.unobserve(e.target); }
+    }), { rootMargin: '0px 0px -6% 0px' });
+    aparecer.forEach((el) => io.observe(el));
+  } else aparecer.forEach((el) => el.classList.add('visible'));
+
+  // Cabecera con sombra al bajar y menú del celular.
+  const cabecera = $('.cabecera');
+  const sombra = () => cabecera.classList.toggle('con-sombra', window.scrollY > 8);
+  window.addEventListener('scroll', sombra, { passive: true });
+  sombra();
+  const botonMenu = $('#boton-menu');
+  const menu = $('#menu');
+  const cerrarMenu = () => { menu.classList.remove('abierto'); botonMenu.setAttribute('aria-expanded', 'false'); };
+  botonMenu.addEventListener('click', () => botonMenu.setAttribute('aria-expanded', String(menu.classList.toggle('abierto'))));
+  menu.addEventListener('click', (e) => { if (e.target.closest('a')) cerrarMenu(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') cerrarMenu(); });
+  document.addEventListener('click', (e) => { if (!e.target.closest('.cabecera')) cerrarMenu(); });
+
+  // Filtros de obras, con cuántas hay en cada estado.
+  const obras = $$('.obra');
+  const filtros = $$('.filtro');
+  filtros.forEach((f) => {
+    const n = f.dataset.filtro === 'todas' ? obras.length : obras.filter((o) => o.dataset.estado === f.dataset.filtro).length;
+    f.querySelector('span').textContent = n;
+    f.hidden = !n;
+    f.addEventListener('click', () => {
+      filtros.forEach((x) => x.setAttribute('aria-pressed', String(x === f)));
+      obras.forEach((o) => { o.hidden = f.dataset.filtro !== 'todas' && o.dataset.estado !== f.dataset.filtro; });
+    });
+  });
+
+  // Ficha de cada obra.
+  const ficha = $('#ficha');
+  const contenido = $('#ficha-contenido');
+  $$('[data-ficha]').forEach((b) => b.addEventListener('click', () => {
+    const obra = b.closest('.obra');
+    const foto = obra.querySelector('.obra-foto').cloneNode(true);
+    foto.className = 'ficha-foto';
+    const cuerpo = document.createElement('div');
+    cuerpo.className = 'ficha-cuerpo';
+    const titulo = obra.querySelector('h3').cloneNode(true);
+    titulo.id = 'ficha-titulo';
+    const nota = document.createElement('p');
+    nota.className = 'nota-ficha';
+    nota.textContent = 'Ficha de ejemplo con imagen ilustrativa.';
+    const consultar = obra.querySelector('.obra-acciones a').cloneNode(true);
+    consultar.classList.remove('boton-chico');
+    cuerpo.append(titulo, ...obra.querySelector('.obra-detalle').cloneNode(true).childNodes, nota, consultar);
+    contenido.replaceChildren(foto, cuerpo);
+    if (ficha.showModal) ficha.showModal(); else ficha.setAttribute('open', '');
+  }));
+  ficha.addEventListener('click', (e) => { if (e.target === ficha || e.target.closest('[data-cerrar]')) ficha.close ? ficha.close() : ficha.removeAttribute('open'); });
+
+  // Pestañas de "comprar o invertir", también con las flechas del teclado.
+  const pestanas = $$('[role="tab"]');
+  const elegir = (t) => pestanas.forEach((x) => {
+    const sel = x === t;
+    x.setAttribute('aria-selected', String(sel));
+    x.tabIndex = sel ? 0 : -1;
+    document.getElementById(x.getAttribute('aria-controls')).hidden = !sel;
+  });
+  pestanas.forEach((t, i) => {
+    t.addEventListener('click', () => elegir(t));
+    t.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      const otra = pestanas[(i + (e.key === 'ArrowRight' ? 1 : -1) + pestanas.length) % pestanas.length];
+      elegir(otra);
+      otra.focus();
+    });
+  });
+
+  // Los accesos rápidos dejan elegido el tipo de proyecto en el presupuesto.
+  $$('[data-tipo]').forEach((a) => a.addEventListener('click', () => {
+    const opcion = $$('input[name="tipo"]').find((r) => r.value === a.dataset.tipo);
+    if (opcion) { opcion.checked = true; $('#cotizador').classList.remove('falta'); $('#error-cotizador').hidden = true; }
+  }));
+
+  // Presupuesto: arma el mensaje y lo abre en el WhatsApp del botón principal (o llama, si no hay WhatsApp).
+  const abrir = (texto) => {
+    let destino = $('#whatsapp-principal').getAttribute('href') || '';
+    if (!destino || destino === '#') return;
+    const web = /^https?:/i.test(destino);
+    if (web) destino = `${destino.split('?')[0]}?text=${encodeURIComponent(texto)}`;
+    const a = document.createElement('a');
+    a.href = destino;
+    a.target = web ? '_blank' : '_self';
+    a.rel = 'noopener';
+    document.body.append(a);
+    a.click();
+    a.remove();
+  };
+  $$('input[name="tipo"]').forEach((r) => r.addEventListener('change', () => { $('#cotizador').classList.remove('falta'); $('#error-cotizador').hidden = true; }));
+  $('#enviar-cotizador')?.addEventListener('click', () => {
+    const tipo = $('input[name="tipo"]:checked');
+    if (!tipo) {
+      $('#cotizador').classList.add('falta');
+      $('#error-cotizador').hidden = false;
+      $('input[name="tipo"]').focus();
+      return;
+    }
+    const valor = (s) => $(s).value.trim();
+    const ya = $$('input[name="ya"]:checked').map((c) => c.value);
+    const lineas = ['Hola, quiero hacer una consulta.', `Proyecto: ${tipo.value}`];
+    if (valor('#superficie')) lineas.push(`Superficie aproximada: ${valor('#superficie')}`);
+    if (valor('#ubicacion')) lineas.push(`Ubicación: ${valor('#ubicacion')}`);
+    if (valor('#plazo')) lineas.push(`Para cuándo: ${valor('#plazo')}`);
+    if (ya.length) lineas.push(`Ya hay: ${ya.join(', ')}`);
+    if (valor('#nombre-cliente')) lineas.push(`Nombre: ${valor('#nombre-cliente')}`);
+    abrir(lineas.join('\n'));
+  });
+})();
+</script>
+</body>
+</html>
