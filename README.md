@@ -66,6 +66,8 @@ los textos que se insertan son los mismos del mensaje.
   así se pueden traer con "Traer de un link".
   - [constructoras.html](plantillas/constructoras.html): Constructoras y desarrolladoras. Si el negocio no tiene WhatsApp,
     la página saca lo marcado con `data-solo-whatsapp` y muestra lo marcado con `data-sin-whatsapp` (llamar).
+  - [salud.html](plantillas/salud.html): Salud privada de alto ticket (implantes, cirugía plástica, medicina estética).
+    Las opciones de la reserva salen de los tratamientos de cada negocio. Mismo manejo de WhatsApp que la anterior.
 
 ## Stack
 
