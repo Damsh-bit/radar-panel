@@ -110,10 +110,17 @@
 
   [hidden] { display: none !important; }
   .cargando { min-height: 100vh; display: grid; place-items: center; font: 1rem system-ui, sans-serif; color: #555; padding: 2rem; text-align: center; }
+
+  /* Con plantilla: el aviso arriba y la página de la plantilla, aislada, debajo */
+  body.con-plantilla { height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; background: #fff; }
+  .barra { flex: none; margin: 0; padding: .45rem 1rem; background: #111; color: #fff; font: 400 .8rem/1.35 system-ui, sans-serif; text-align: center; }
+  .marco { flex: 1; width: 100%; min-height: 0; border: 0; display: block; }
 </style>
 </head>
 <body>
 <div class="cargando" id="cargando">…</div>
+<p class="barra" id="barra" hidden></p>
+<iframe class="marco" id="marco" hidden sandbox="allow-scripts allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation"></iframe>
 <div id="demo" hidden>
 <div class="aviso"><div class="contenedor"><p id="txt-aviso"></p></div></div>
 <header class="principal"><div class="contenedor">
@@ -148,7 +155,11 @@
 <script type="module">
 // Diseño y textos base de cada familia de rubros: lib/temas.js. El contenido del negocio viaja comprimido en el link.
 // Links v2: tm (tema) y lg (idioma). Los v1 (antes de los países) traen ni (rubro), que coincide con el nombre del tema.
+// pl: plantilla del rubro (pantalla Plantillas del panel), que se baja de /api/plantillas y se adapta con lib/demo.js.
+// Si no carga, sale la demo básica. cm: color de la marca del negocio; lo: su logo; e: su email.
 import { TEMAS } from '/lib/temas.js';
+import { cambiarColor } from '/lib/colores.js';
+import { adaptarPlantilla } from '/lib/demo.js';
 
 const UI = {
   es: {
@@ -175,8 +186,31 @@ async function descomprimir(b64) {
 }
 const el = (tag, props = {}, hijos = []) => { const e = Object.assign(document.createElement(tag), props); e.append(...hijos); return e; };
 
+async function conPlantilla(d) {
+  try {
+    const r = await fetch(`/api/plantillas?id=${encodeURIComponent(d.pl)}`);
+    if (!r.ok) return false;
+    const p = await r.json();
+    if (!p.html) return false;
+    const lg = d.lg === 'en' ? 'en' : 'es';
+    document.documentElement.lang = lg;
+    document.title = UI[lg].titulo(d.n);
+    document.body.classList.add('con-plantilla');
+    const marco = document.getElementById('marco');
+    marco.title = UI[lg].titulo(d.n);
+    marco.srcdoc = adaptarPlantilla(p.html, d, p.ejemplo || {});
+    Object.assign(document.getElementById('barra'), { textContent: UI[lg].aviso(d.n, d.mk), hidden: false });
+    marco.hidden = false;
+    document.getElementById('cargando').hidden = true;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 async function iniciar() {
   const d = await descomprimir(location.hash.slice(1));
+  if (d.pl && await conPlantilla(d)) return;
   const tema = TEMAS[d.tm] || TEMAS[d.ni] || TEMAS.general;
   const lg = d.lg === 'en' ? 'en' : 'es';
   const base = tema[lg];
@@ -184,7 +218,9 @@ async function iniciar() {
   const c = d.c || {};
   document.documentElement.lang = lg;
   const raiz = document.documentElement.style;
-  const vars = { base: tema.base, tinta: tema.tinta, acento: tema.acento, 'sobre-acento': tema.sobre_acento, suave: tema.suave, linea: tema.linea,
+  // Con el color de su marca: el acento del tema y sus tonos parecidos pasan a ese color.
+  const color = (x) => (d.cm ? cambiarColor(x, tema.acento, d.cm) : x);
+  const vars = { base: tema.base, tinta: tema.tinta, acento: color(tema.acento), 'sobre-acento': tema.sobre_acento, suave: color(tema.suave), linea: color(tema.linea),
     display: tema.display, texto: tema.texto, radio: tema.radio, peso: tema.peso_display, tracking: tema.tracking };
   for (const [k, v] of Object.entries(vars)) raiz.setProperty(`--${k}`, v);
   document.getElementById('fuentes').href = `https://fonts.googleapis.com/css2?${tema.fuentes}&display=swap`;

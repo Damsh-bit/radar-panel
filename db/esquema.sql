@@ -49,6 +49,19 @@ create table if not exists radar.uso (
   primary key (dia, servicio)
 );
 
+-- Plantillas de demo por rubro (api/plantillas.js). "datos": nombre, idioma, rubros, categorías, países, datos del
+-- negocio de ejemplo y color principal; "html": la página. Al eliminar queda "borrado" y la página sigue respondiendo,
+-- así las demos que ya se mandaron no se rompen.
+create table if not exists radar.plantillas (
+  id text primary key,
+  datos jsonb not null,
+  html text not null,
+  creado timestamptz not null default now(),
+  actualizado timestamptz not null default now(),
+  quien text,
+  borrado timestamptz
+);
+
 -- Usuario del panel (la contraseña se crea aparte y va en DATABASE_URL, en Vercel):
 --   create role radar_app login password '...';
 grant usage on schema radar to radar_app;

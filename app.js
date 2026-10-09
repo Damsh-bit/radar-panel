@@ -2,7 +2,9 @@
 // en IndexedDB para abrir rápido. Sin base configurada, todo queda en el navegador y se comparte exportando/importando.
 import { estable, fusionarLead } from '/lib/fusion.js';
 import { CATEGORIAS, NICHOS, OTRO, PAISES, ZONAS, busquedasDe, idiomaDe, nombreRubro, paisDe, temaDe, textoBusqueda, zonasDelRubro } from '/lib/config.js';
-import { asuntoEmail, seguimiento } from '/lib/plantillas.js';
+import { asuntoEmail, contenidoDemo, seguimiento } from '/lib/plantillas.js';
+import { hexNormal } from '/lib/colores.js';
+import { CAMPOS, EJEMPLOS, adaptarPlantilla, analizarPlantilla } from '/lib/demo.js';
 import { iniciarTour, tourActivo } from '/tour.js';
 
 /* ---------- utilidades ---------- */
@@ -375,13 +377,9 @@ async function comprimir(obj) {
   return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-// El link se arma en cada navegador (lleva la marca de quien lo manda) y se recuerda mientras la página está abierta.
-const DEMOS = new Map();
-async function linkDemo(lead) {
-  const an = lead.analisis;
-  if (!an) return null;
-  if (DEMOS.get(lead.id)?.clave === an.creado) return DEMOS.get(lead.id).url;
-  const c = an.contenido_demo || {};
+// Lo que viaja en el link de la demo. pl: la plantilla de su rubro (o ninguna: demo básica).
+function datosDemo(lead, pl) {
+  const c = lead.analisis?.contenido_demo || contenidoDemo(lead);
   const [wa, conf] = numeroWhatsapp(lead);
   // El botón de la demo abre WhatsApp si es un celular seguro o si en ese país los negocios lo usan; si no, llama.
   const conWhatsapp = conf === 'web' || conf === 'celular' || (conf === 'verificar' && PAISES[paisDe(lead)].whatsapp);
@@ -391,9 +389,83 @@ async function linkDemo(lead) {
     m: lead.maps_url || '', r: lead.rating || 0, rc: lead.resenas || 0, mk: E.ajustes.marca || '',
     c: { th: c.titulo_hero, bh: c.bajada_hero, s: (c.servicios || []).map((s) => [s.titulo, s.texto]), so: c.sobre || '', cta: c.cta || '' },
   };
+  const color = colorDemo(lead);
+  if (color) datos.cm = color;
+  const logo = logoDemo(lead);
+  if (logo) datos.lo = logo;
+  if (pl) {
+    datos.pl = pl.id;
+    const email = lead.auditoria?.email_web || lead.email;
+    if (email) datos.e = email;
+  }
+  return datos;
+}
+
+// El link se arma en cada navegador (lleva la marca de quien lo manda) y se recuerda mientras la página está abierta.
+// plantilla: para probar una en particular (si no, la que le toca al negocio).
+const DEMOS = new Map();
+async function linkDemo(lead, plantilla) {
+  if (!lead.analisis && plantilla === undefined) return null;
+  const datos = datosDemo(lead, plantilla === undefined ? plantillaDe(lead) : plantilla);
+  const clave = huella(estable(datos));
+  if (DEMOS.get(lead.id)?.clave === clave) return DEMOS.get(lead.id).url;
   const url = `${location.origin}/d/${slug(lead.nombre)}#${await comprimir(datos)}`;
-  DEMOS.set(lead.id, { url, clave: an.creado });
+  DEMOS.set(lead.id, { url, clave });
   return url;
+}
+
+/* ---------- plantillas de demo por rubro ---------- */
+// Las páginas completas que armamos por rubro (api/plantillas.js). Acá solo están sus datos, sin la página: la demo la
+// baja al abrirse. Se traen al entrar, al abrir la pantalla Plantillas y cada 5 minutos.
+let PLANTILLAS = { lista: [], cargadas: null, error: null };
+const TODOS_LOS_RUBROS = '*';
+async function cargarPlantillas() {
+  if (!conBase()) return;
+  try {
+    const r = await api('plantillas', { accion: 'listar' });
+    PLANTILLAS = { lista: r.plantillas, cargadas: Date.now(), error: null };
+    idb.escribir('plantillas', r.plantillas).catch(() => {});
+  } catch (e) {
+    PLANTILLAS.error = e.message;
+  }
+}
+// Las activas que le sirven a un negocio, de la más específica a la más general: la de su rubro antes que la de su
+// categoría, y la de su país antes que la de todos.
+function plantillasPara(lead) {
+  const idioma = idiomaDe(lead);
+  const pais = paisDe(lead);
+  const cat = NICHOS[lead.nicho]?.cat;
+  const puntos = (p) => {
+    if (!p.activa || p.idioma !== idioma || (p.paises?.length && !p.paises.includes(pais))) return 0;
+    const rubro = p.rubros?.includes(lead.nicho) ? 6 : cat && p.categorias?.includes(cat) ? 4 : p.categorias?.includes(TODOS_LOS_RUBROS) ? 2 : 0;
+    return rubro && rubro + (p.paises?.length ? 1 : 0);
+  };
+  return PLANTILLAS.lista.map((p) => [puntos(p), p]).filter(([n]) => n)
+    .sort((a, b) => b[0] - a[0] || b[1].actualizado.localeCompare(a[1].actualizado)).map(([, p]) => p);
+}
+// La que usa su demo: la elegida en su detalle o la automática. null: demo básica.
+function plantillaDe(lead) {
+  const elegida = lead.demo?.plantilla;
+  if (elegida === 'basica') return null;
+  return (elegida && PLANTILLAS.lista.find((p) => p.id === elegida)) || plantillasPara(lead)[0] || null;
+}
+// Color de su marca: el elegido a mano, el que vio Claude en la captura o el de su web.
+function colorDetectado(lead) {
+  const claude = hexNormal(lead.analisis?.contenido_demo?.color_marca);
+  if (claude) return { color: claude, origen: 'la captura de su web' };
+  const web = hexNormal(lead.auditoria?.color_web);
+  return web ? { color: web, origen: 'su web' } : null;
+}
+function colorDemo(lead) {
+  const elegido = lead.demo?.color;
+  if (elegido === 'plantilla') return '';
+  return hexNormal(elegido) || colorDetectado(lead)?.color || '';
+}
+// Logo: solo si se eligió (el que se detecta en su web a veces es otra imagen); si no, la demo usa su nombre.
+function logoDemo(lead) {
+  const logo = lead.demo?.logo;
+  if (logo === 'web') return lead.auditoria?.logo || '';
+  return /^https?:\/\//i.test(logo || '') ? logo : '';
 }
 
 /* ---------- reporte en Google Sheets ---------- */
@@ -539,7 +611,7 @@ const PROCESO = [
     cuandoNo: 'No hace falta volver a revisar los ya revisados. PageSpeed no lo uses con cientos: tarda unos 20 segundos por web.',
     limites: 'Gratis. PageSpeed también (Google da 25.000 por día), pero es lento. Sin PageSpeed, son unos minutos cada 100 negocios.' },
   { id: 'analizar', t: 'Preparar mensajes',
-    que: 'Para los negocios prioritarios escribe el mensaje de WhatsApp (y el email, si tienen) y arma su demo: una web de muestra con su nombre. Con Claude sale personalizado; sin clave, con plantillas.',
+    que: 'Para los negocios prioritarios escribe el mensaje de WhatsApp (y el email, si tienen) y arma su demo: una web de muestra con su nombre, sobre la plantilla de su rubro si hay una cargada en Plantillas. Con Claude sale personalizado; sin clave, con textos base.',
     cuando: 'Solo para los que vas a contactar en uno o dos días: el panel te sugiere cuántos. A la noche en modo batch (mitad de precio) para el día siguiente, o en el momento (directo).',
     cuandoNo: 'Si ya tenés mensajes listos para el lote de hoy. Preparar de más es plata tirada con Claude y los datos se desactualizan. No hace falta rehacer los ya preparados.',
     limites: 'Con plantillas, gratis. Con Claude, alrededor de 1 centavo de dólar por negocio y la mitad en batch: el panel muestra la estimación antes de empezar. El batch suele tardar menos de una hora (puede llegar a 24).' },
@@ -727,6 +799,12 @@ const TOURS = {
     { vista: 'config', el: '#form-ajustes', titulo: 'Cómo firmamos', texto: '<p>Tu nombre, la firma y la marca van en cada mensaje. <b>Prioridad mínima</b>: desde qué puntaje un negocio vale la pena. <b>Tamaño del lote</b>: cuántos contactás por día.</p>' },
     { vista: 'config', el: '#bloque-limites', titulo: 'Límites de Google', texto: '<p>Cuántas búsquedas se usaron hoy y en el mes, entre los dos.</p>' },
     { vista: 'config', el: '#bloque-datos', titulo: 'Datos', texto: '<p>Copias de seguridad y borrado. Borrar todo pide escribir BORRAR para que no pase por error.</p>' },
+  ],
+  plantillas: [
+    { vista: 'plantillas', el: '#bloque-plantillas', titulo: 'Plantillas de demo', texto: '<p>Páginas completas por rubro, armadas por nosotros. La demo de cada negocio sale de la plantilla de su rubro, con su nombre, su contacto, su ciudad, los textos de su mensaje y el color de su marca.</p>' },
+    { vista: 'plantillas', el: '#btn-nueva-plantilla', titulo: 'Agregar una', texto: '<p>Subí el archivo HTML, pegá el código o traela de un link. Elegí los rubros y probala con un negocio real antes de guardar.</p>' },
+    { vista: 'plantillas', el: '#cobertura', titulo: 'Qué rubros tienen', texto: '<p>Cada rubro, en español y en inglés, con la plantilla que usa. Los que no tienen salen con la demo básica.</p><p>"Conviene armar primero" marca los rubros con más negocios para contactar.</p>' },
+    { vista: 'plantillas', el: '#como-plantilla', titulo: 'Cómo armarla', texto: '<p>Las instrucciones para pegarle a la IA con la que armes la página, así queda lista para que Radar la adapte a cada negocio.</p>' },
   ],
   guia: [
     { vista: 'guia', el: '#guia-pasos .paso-guia', titulo: 'El manual', texto: '<p>Cada paso explicado: qué hace, cuándo usarlo, cuándo no y sus límites. Más abajo, las preguntas frecuentes sobre cupos y costos, y después la estrategia: números, rubros, oferta y cómo hacer la llamada.</p>' },
@@ -1710,6 +1788,14 @@ async function abrirDetalle(id) {
   const an = l.analisis;
   const d = $('#detalle');
   const demo = an ? await linkDemo(l) : null;
+  // La demo: con qué plantilla, qué color y qué logo.
+  const dm = l.demo || {};
+  const usada = plantillaDe(l);
+  const automatica = plantillasPara(l)[0];
+  const detectado = colorDetectado(l);
+  const logoLink = /^https?:\/\//i.test(dm.logo || '') ? dm.logo : '';
+  d.classList.remove('ancho');
+  d.oncancel = null;
   d.innerHTML = `<div class="interior">
     <button class="boton chico cerrar" data-cerrar>Cerrar</button>
     <h2>${esc(l.nombre)}</h2>
@@ -1727,8 +1813,30 @@ async function abrirDetalle(id) {
     ${a.motivos?.length ? `<h3>Problemas detectados</h3><ul>${a.motivos.map((m) => `<li>${esc(m)}</li>`).join('')}</ul>` : ''}
     ${an ? `<h3>Mensaje</h3><p style="white-space:pre-wrap">${esc((an.mensaje_whatsapp || '').replaceAll('{DEMO_URL}', demo))}</p>
       ${an.email_cuerpo ? `<details><summary>Email: ${esc(an.email_asunto)}</summary><p style="white-space:pre-wrap">${esc(an.email_cuerpo.replaceAll('{DEMO_URL}', demo))}</p></details>` : ''}
-      <p class="tenue">Generado con ${esc(an.modelo)}${an.costo_usd != null ? `, USD ${num(an.costo_usd, 4)}` : ''}.</p>
-      <p><a class="boton" href="${esc(demo)}" target="_blank" rel="noopener">Ver demo</a></p>` : ''}
+      <p class="tenue">Generado con ${esc(an.modelo)}${an.costo_usd != null ? `, USD ${num(an.costo_usd, 4)}` : ''}.</p>` : ''}
+    <h3>Demo</h3>
+    <p>${demo ? `<a class="boton" href="${esc(demo)}" target="_blank" rel="noopener">Ver demo</a> ` : ''}<span class="tenue">${usada ? `Con la plantilla <b>${esc(usada.nombre)}</b>.` : 'Demo básica.'}${demo ? '' : ' El link se arma cuando tiene mensaje (paso 3).'}</span></p>
+    <form id="form-demo" class="fila">
+      <label>Página<select name="plantilla">
+        <option value="">Automática: ${esc(automatica ? automatica.nombre : 'demo básica (su rubro no tiene plantilla)')}</option>
+        ${PLANTILLAS.lista.filter((p) => p.idioma === idiomaDe(l)).map((p) => `<option value="${esc(p.id)}"${dm.plantilla === p.id ? ' selected' : ''}>${esc(p.nombre)}${p.activa ? '' : ' (borrador)'}</option>`).join('')}
+        <option value="basica"${dm.plantilla === 'basica' ? ' selected' : ''}>Demo básica</option>
+      </select></label>
+      <label>Color de su marca<select name="modo_color">
+        <option value="">${detectado ? `Automático: el de ${esc(detectado.origen)}` : 'Automático: no se detectó, queda el de la plantilla'}</option>
+        <option value="elegido"${hexNormal(dm.color) ? ' selected' : ''}>Elegido a mano</option>
+        <option value="plantilla"${dm.color === 'plantilla' ? ' selected' : ''}>El de la plantilla</option>
+      </select></label>
+      <label>Color<input type="color" name="color" value="${esc(hexNormal(dm.color) || detectado?.color || '#2450b8')}"></label>
+      <label>Logo<select name="logo">
+        <option value="">Su nombre, en texto</option>
+        ${a.logo ? `<option value="web"${dm.logo === 'web' ? ' selected' : ''}>El que está en su web</option>` : ''}
+        <option value="link"${logoLink ? ' selected' : ''}>Otro (link a la imagen)</option>
+      </select></label>
+      <label id="campo-logo"${logoLink ? '' : ' hidden'}>Link del logo<input type="url" name="logo_link" value="${esc(logoLink)}" placeholder="https://…"></label>
+      <button class="boton" type="submit">Guardar demo</button>
+    </form>
+    ${a.logo ? `<p class="tenue logo-web">Logo encontrado en su web: <img src="${esc(a.logo)}" alt="" loading="lazy" referrerpolicy="no-referrer"> Fijate que sea el logo y no otra imagen antes de usarlo.</p>` : ''}
     <h3>Seguimiento</h3>
     ${l.pipeline.actualizado_por ? `<p class="tenue">Último cambio: ${esc(l.pipeline.actualizado_por)}, ${esc(haceCuanto(l.pipeline.actualizado))}.</p>` : ''}
     <form id="form-detalle" class="fila">
@@ -1777,6 +1885,454 @@ async function abrirDetalle(id) {
     e.preventDefault();
     agregarNota(l, new FormData(e.target).get('texto'));
     abrirDetalle(id);
+  };
+  const formDemo = $('#form-demo');
+  formDemo.onchange = (e) => {
+    if (e.target.name === 'color') formDemo.modo_color.value = 'elegido';
+    if (e.target.name === 'logo') $('#campo-logo').hidden = e.target.value !== 'link';
+  };
+  formDemo.onsubmit = (e) => {
+    e.preventDefault();
+    const f = new FormData(formDemo);
+    const modo = f.get('modo_color');
+    let logo = f.get('logo');
+    if (logo === 'link') {
+      logo = String(f.get('logo_link') || '').trim();
+      if (!/^https?:\/\//i.test(logo)) return aviso('Pegá el link de la imagen del logo, con https://');
+    }
+    l.demo = { plantilla: f.get('plantilla') || '', color: modo === 'elegido' ? f.get('color') : modo === 'plantilla' ? 'plantilla' : '', logo: logo || '', actualizado: ahora() };
+    guardar();
+    aviso('Demo guardada.');
+    abrirDetalle(id);
+  };
+}
+
+/* ---------- Plantillas de demo ---------- */
+const NOMBRE_IDIOMA = { es: 'Español', en: 'Inglés' };
+const pesoTexto = (bytes) => (bytes >= 1e6 ? `${num(bytes / 1e6, 1)} MB` : `${num(Math.max(1, Math.round(bytes / 1e3)))} KB`);
+const paisesDeIdioma = (idioma) => Object.keys(PAISES).filter((k) => PAISES[k].idiomas.includes(idioma));
+const cuandoFue = (iso) => { const t = haceCuanto(iso); return /^(hace|reci)/.test(t) ? t : `el ${t}`; };
+const dominioDe = (url) => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return url; } };
+// Un negocio inventado para probar una plantilla, con los datos que suele tener uno real de cada idioma.
+const NEGOCIOS_EJEMPLO = {
+  es: { nombre: 'Nombre del Negocio', localidad: 'Palermo, CABA', direccion: 'Av. Santa Fe 1234, CABA', telefono: '011 4555-0000', telefono_intl: '+54 9 11 4555-0000', pais: 'AR', idioma: 'es' },
+  en: { nombre: 'Business Name', localidad: 'Austin, TX', direccion: '1234 Congress Ave, Austin, TX', telefono: '(512) 555-0100', telefono_intl: '+1 512-555-0100', pais: 'US', idioma: 'en' },
+};
+const negocioEjemplo = (idioma, nicho) => ({ id: 'ejemplo', nicho: nicho || `${OTRO}ejemplo`, rating: 4.8, resenas: 127, maps_url: '', ...NEGOCIOS_EJEMPLO[idioma === 'en' ? 'en' : 'es'] });
+
+// Las plantillas activas de un rubro e idioma, en cualquier país, de la más específica a la más general.
+function plantillasDelRubro(nicho, idioma) {
+  const cat = NICHOS[nicho]?.cat;
+  const puntos = (p) => (!p.activa || p.idioma !== idioma ? 0 : p.rubros?.includes(nicho) ? 3 : cat && p.categorias?.includes(cat) ? 2 : p.categorias?.includes(TODOS_LOS_RUBROS) ? 1 : 0);
+  return PLANTILLAS.lista.map((p) => [puntos(p), p]).filter(([n]) => n).sort((a, b) => b[0] - a[0]).map(([, p]) => p);
+}
+function alcancePlantilla(p) {
+  const partes = (p.categorias || []).filter((k) => CATEGORIAS[k]).map((k) => `${CATEGORIAS[k]} (toda la categoría)`);
+  partes.push(...(p.rubros || []).map(nombreRubro));
+  if (p.categorias?.includes(TODOS_LOS_RUBROS)) partes.push('cualquier rubro que no tenga una propia');
+  return partes.join(', ') || 'ningún rubro';
+}
+// Qué cambia Radar en una plantilla y qué conviene corregir (sale de analizarPlantilla en lib/demo.js).
+function cambiosPlantilla(r, ejemplo = {}) {
+  if (!r) return { cambia: [], avisos: [] };
+  const c = r.campos || {};
+  const ej = r.ejemplos || {};
+  const veces = (n, uno, varios) => (n === 1 ? uno : `${varios} (${n})`);
+  const cambia = [];
+  const nombre = (c.nombre || 0) + (ej.nombre || 0);
+  if (nombre) cambia.push(veces(nombre, 'el nombre', 'el nombre'));
+  for (const [k, t] of [['telefono', 'el teléfono'], ['ciudad', 'la ciudad'], ['direccion', 'la dirección']]) { const n = (c[k] || 0) + (ej[k] || 0); if (n) cambia.push(veces(n, t, t)); }
+  const wa = (r.whatsapp || 0) + (c.whatsapp || 0);
+  if (wa) cambia.push(wa === 1 ? 'el botón de WhatsApp' : `${wa} botones de WhatsApp`);
+  const tel = (r.llamar || 0) + (c.llamar || 0);
+  if (tel) cambia.push(tel === 1 ? 'el botón de llamar' : `${tel} botones de llamar`);
+  if (r.email) cambia.push('el email');
+  if (r.mapas || c.mapa) cambia.push('el mapa');
+  if (c.puntaje) cambia.push('el puntaje de Google');
+  const textos = ['titulo', 'bajada', 'sobre', 'boton'].filter((k) => c[k]).length + Object.keys(c).filter((k) => k.startsWith('servicio')).length;
+  if (textos) cambia.push(`${textos === 1 ? 'un texto' : `${textos} textos`} del mensaje preparado`);
+  if (r.logo) cambia.push('el logo');
+  if (ejemplo.color && !ejemplo.fijo) cambia.push('el color principal y sus tonos');
+  const avisos = [];
+  if (!nombre) avisos.push('No encontré dónde va el nombre del negocio: escribí {{nombre}} en la página o completá el nombre del negocio de ejemplo.');
+  if (!wa && !tel) avisos.push('No tiene botones de WhatsApp ni para llamar: la demo vende más si el botón principal le escribe al negocio.');
+  if (r.app) avisos.push('Parece una app (React, Vite o parecida) publicada en otro lado: puede quedar en blanco. Mirá la vista previa y, si no se ve, exportala como un solo archivo HTML.');
+  if (r.bytes > 1.5e6) avisos.push(`Pesa ${pesoTexto(r.bytes)}: en el celular va a tardar en abrir. Casi siempre son imágenes pegadas adentro; mejor links a las imágenes.`);
+  if (!ejemplo.color && !ejemplo.fijo) avisos.push('No tiene color principal elegido: todas las demos van a salir con sus colores, no con los de cada negocio.');
+  if (r.formularios) avisos.push(`${r.formularios === 1 ? 'El formulario no manda' : 'Los formularios no mandan'} nada en la demo: muestra un aviso de cómo llegarían las consultas.`);
+  return { cambia, avisos };
+}
+const listaCambios = (r, ejemplo) => {
+  const { cambia, avisos } = cambiosPlantilla(r, ejemplo);
+  return `${cambia.length ? `<p class="cambia"><b>Radar cambia:</b> ${esc(cambia.join(', '))}.</p>` : ''}${avisos.length ? `<ul class="avisos-plantilla">${avisos.map((a) => `<li>${esc(a)}</li>`).join('')}</ul>` : ''}`;
+};
+
+const INSTRUCCIONES_IA = `Armá una landing page completa para [RUBRO], tomando como referencia las mejores webs del rubro: [LINKS DE LA COMPETENCIA]. Que tenga todo lo que necesita una web de este rubro para conseguir clientes.
+
+Entregala en un solo archivo HTML, con el CSS y el JavaScript adentro y las imágenes por link (por ejemplo, de Unsplash). Nada de React ni de archivos aparte.
+
+Es una plantilla: la vamos a usar para muchos negocios del rubro. Por eso:
+- Donde va el nombre del negocio escribí {{nombre}}, también en el título de la pestaña y en el pie. El barrio o la ciudad: {{ciudad}}. La dirección: {{direccion}}. El teléfono: {{telefono}}.
+- Los botones de WhatsApp son links a https://wa.me/5491100000000 y los de llamar, a tel:+5491100000000.
+- El título principal es {{titulo|tu título}}, la bajada {{bajada|tu bajada}}, el texto del botón principal {{boton|tu texto}} y el párrafo de quiénes somos {{sobre|tu texto}}. Lo que va después de la barra es el texto que queda si no hay uno propio para ese negocio.
+- El logo es el nombre en texto: <span data-radar="logo">{{nombre}}</span>.
+- La calificación de Google: <p data-radar-si="puntaje">{{puntaje}} ★ en Google, {{resenas}} reseñas</p>.
+- Un solo color principal de marca, definido como variable CSS (--color-marca) y usado en botones, links y detalles, con sus tonos claros y oscuros.
+- Pie: © {{año}} {{nombre}}.
+- Textos en español neutro, sin vos ni tú (primera persona del plural o infinitivos), para que sirva en Argentina, España y México.
+- Nada de datos inventados que parezcan reales: testimonios, años de trayectoria, cantidad de clientes, premios, precios o matrículas. Si ponés testimonios, que digan "Testimonio de ejemplo".
+- Que se vea perfecta en el celular.`;
+
+function vistaPlantillas() {
+  const lista = PLANTILLAS.lista;
+  // Negocios que todavía se pueden contactar, por rubro e idioma: dónde una plantilla rinde más.
+  const pendientes = {};
+  for (const l of leads()) {
+    if (['ganado', 'perdido', 'baja'].includes(l.pipeline.etapa)) continue;
+    const k = `${l.nicho}|${idiomaDe(l)}`;
+    pendientes[k] = (pendientes[k] || 0) + 1;
+  }
+  const primero = Object.entries(pendientes).filter(([k]) => { const [nicho, idioma] = k.split('|'); return NICHOS[nicho] && !plantillasDelRubro(nicho, idioma).length; })
+    .sort((a, b) => b[1] - a[1]).slice(0, 3);
+  const celda = (nicho, idioma) => {
+    const [p] = plantillasDelRubro(nicho, idioma);
+    if (!p) return '<span class="tenue">Demo básica</span>';
+    const por = p.rubros?.includes(nicho) ? '' : p.categorias?.includes(NICHOS[nicho]?.cat) ? ' <span class="tenue">(la de su categoría)</span>' : ' <span class="tenue">(la general)</span>';
+    return `<button type="button" class="enlace-chico" data-pl-editar="${esc(p.id)}">${esc(p.nombre)}</button>${por}`;
+  };
+  const cubiertos = Object.keys(NICHOS).filter((k) => plantillasDelRubro(k, 'es').length).length;
+  const filas = Object.entries(CATEGORIAS).map(([kc, nc]) => `<tr class="grupo-fila"><th colspan="5">${esc(nc)}</th></tr>
+    ${Object.entries(NICHOS).filter(([, n]) => n.cat === kc).map(([k, n]) => `<tr><td>${esc(n.nombre)}</td><td class="num">${num(pendientes[`${k}|es`] || 0)}${pendientes[`${k}|en`] ? ` / ${num(pendientes[`${k}|en`])} en inglés` : ''}</td><td>${celda(k, 'es')}</td><td>${celda(k, 'en')}</td>
+      <td><button type="button" class="boton chico" data-pl-nueva="${k}">Agregar</button></td></tr>`).join('')}`).join('');
+  const sinBase = CONF && !conBase();
+  return `
+  <div class="cabecera"><div><h1>Plantillas de demo</h1><p>Páginas completas por rubro que Radar usa como base de cada demo: les pone el nombre, el contacto, la ciudad, los textos del mensaje y el color de cada negocio. Los rubros sin plantilla siguen con la demo básica.</p></div>
+    <div class="cabecera-acciones"><button type="button" class="boton primario" id="btn-nueva-plantilla"${sinBase ? ' disabled' : ''}>Agregar plantilla</button>${botonAyuda('plantillas')}</div></div>
+  ${sinBase ? '<p class="nota">Las plantillas se guardan en la base de datos compartida y falta <code>DATABASE_URL</code> en Vercel.</p>' : ''}
+  ${PLANTILLAS.error ? `<p class="nota">No se pudieron traer las plantillas: ${esc(PLANTILLAS.error)}</p>` : ''}
+  <section class="bloque" id="bloque-plantillas"><h2>Plantillas cargadas (${num(lista.length)})</h2>
+    ${lista.length ? `<div class="plantillas">${lista.map(tarjetaPlantilla).join('')}</div>` : '<p class="vacio">Todavía no hay plantillas. Armá la primera para el rubro que más vas a contactar (abajo te decimos cuál) y cargala con "Agregar plantilla".</p>'}
+  </section>
+  <section class="bloque" id="cobertura"><h2>Por rubro</h2>
+    <p>${num(cubiertos)} de ${num(Object.keys(NICHOS).length)} rubros tienen plantilla en español. ${primero.length ? `Conviene armar primero: ${primero.map(([k, n]) => { const [nicho, idioma] = k.split('|'); return `<b>${esc(nombreRubro(nicho))}</b>${idioma === 'en' ? ' en inglés' : ''} (${cuenta(n, 'negocio', 'negocios')})`; }).join(', ')}.` : ''}</p>
+    <p class="tenue">Cada negocio usa la plantilla de su rubro en su idioma; si no hay, la de su categoría y, si tampoco, la general. En el detalle de cada negocio se puede elegir otra. La columna Negocios cuenta los que todavía se pueden contactar.</p>
+    <div class="tabla-scroll cobertura"><table><thead><tr><th>Rubro</th><th class="num">Negocios</th><th>En español</th><th>En inglés</th><th></th></tr></thead><tbody>${filas}</tbody></table></div>
+  </section>
+  <section class="bloque" id="como-plantilla"><h2>Cómo armar una plantilla</h2>
+    <p>Una página completa del rubro, la mejor que podamos hacer, en <b>un solo archivo HTML</b>. Se carga de tres formas: subiendo el archivo, pegando el código o trayéndola de un link (Radar guarda una copia; las imágenes y estilos se siguen cargando de la página original).</p>
+    <p>Para que Radar la adapte a cada negocio hay dos caminos, y se pueden combinar:</p>
+    <ol>
+      <li><b>Con campos</b> (lo mejor): escribir <code>{{nombre}}</code>, <code>{{telefono}}</code> y compañía donde van los datos del negocio. Si la armás con una IA (Claude, ChatGPT, Lovable), pegale estas instrucciones:</li>
+      <li><b>Con datos de ejemplo</b>: si la página ya tiene el nombre, el teléfono o la ciudad de un negocio inventado, al cargarla escribí cuáles son y Radar los cambia por los de cada negocio. Usá datos únicos: si la ciudad de ejemplo es "Centro", cambiaría también "Centro médico".</li>
+    </ol>
+    <div class="instrucciones"><pre id="instrucciones-ia">${esc(INSTRUCCIONES_IA)}</pre><button type="button" class="boton chico" id="btn-copiar-instrucciones">Copiar instrucciones</button></div>
+    <p>Siempre, sin hacer nada: los botones de WhatsApp, de llamar y de email pasan a ser los del negocio, los mapas de Google muestran su dirección, y los formularios no mandan nada (avisan cómo llegarían las consultas). El color principal y sus tonos pasan al de la marca del negocio, si se detectó (o se eligió en su detalle).</p>
+    <details><summary>Todos los campos</summary>
+      <div class="tabla-scroll"><table><thead><tr><th>Campo</th><th>Qué pone</th></tr></thead><tbody>
+        ${CAMPOS.map(([k, t]) => `<tr><td><code>{{${k}}}</code></td><td>${esc(t)}</td></tr>`).join('')}
+        <tr><td><code>{{campo|texto}}</code></td><td>El texto después de la barra queda si el negocio no tiene ese dato.</td></tr>
+        <tr><td><code>data-radar="logo"</code></td><td>Ahí va su logo, si en su detalle se eligió uno; si no, su nombre.</td></tr>
+        <tr><td><code>data-radar-si="puntaje"</code></td><td>Esa parte se saca si el negocio no tiene el dato (sirve con cualquier campo).</td></tr>
+      </tbody></table></div>
+    </details>
+    <details><summary>Consejos</summary><ul>
+      <li>Basala en las mejores webs de la competencia (qué secciones tienen, qué piden, qué muestran), pero con textos e imágenes propios: copiar los suyos es plagio.</li>
+      <li>Nada de testimonios, cifras ni premios que parezcan reales: la demo la ve el dueño del negocio y, si dice "20 años de trayectoria" y tiene 5, perdemos credibilidad. En salud y abogacía, además, la publicidad está regulada.</li>
+      <li>Español neutro (sin vos ni tú): así la misma plantilla sirve para Argentina, España y México. Para un país en particular, cargala solo para ese país.</li>
+      <li>Probala con un negocio real antes de guardarla y mirala en el celular.</li>
+      <li>Si la cambiás, las demos que ya mandaste también cambian. Si la eliminás, esas demos siguen andando.</li>
+    </ul></details>
+  </section>`;
+}
+function tarjetaPlantilla(p) {
+  return `<article class="plantilla" data-id="${esc(p.id)}">
+    <header><h3>${esc(p.nombre)}</h3><span class="chip">${NOMBRE_IDIOMA[p.idioma] || p.idioma}</span>${p.activa ? '' : '<span class="chip contactado">Borrador: no se usa</span>'}</header>
+    <p class="meta">Para ${esc(alcancePlantilla(p))}${p.paises?.length ? `. Solo en ${esc(p.paises.map((k) => PAISES[k]?.corto || k).join(', '))}` : ''}.</p>
+    <p class="meta">${pesoTexto(p.bytes || 0)}${p.ejemplo?.color && !p.ejemplo.fijo ? `. Color principal <span class="muestra-color" style="background:${esc(p.ejemplo.color)}"></span>` : ''}. Actualizada ${esc(cuandoFue(p.actualizado))}${p.quien ? ` por ${esc(p.quien)}` : ''}.</p>
+    ${listaCambios(p.resumen, p.ejemplo)}
+    ${p.referencias?.length ? `<p class="meta">Referencias: ${p.referencias.map((u) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(dominioDe(u))}</a>`).join(', ')}</p>` : ''}
+    ${p.notas ? `<p class="meta notas-plantilla">${esc(p.notas)}</p>` : ''}
+    <div class="botones">
+      <button type="button" class="boton chico" data-pl-probar="${esc(p.id)}">Ver demo de ejemplo</button>
+      <button type="button" class="boton chico" data-pl-editar="${esc(p.id)}">Editar y probar</button>
+      <button type="button" class="boton chico" data-pl-descargar="${esc(p.id)}">Descargar HTML</button>
+      <button type="button" class="boton chico peligro" data-pl-borrar="${esc(p.id)}">Eliminar</button>
+    </div>
+  </article>`;
+}
+async function montarPlantillas() {
+  $('#btn-nueva-plantilla').onclick = () => abrirPlantilla();
+  $('#btn-copiar-instrucciones').onclick = async () => {
+    try { await navigator.clipboard.writeText(INSTRUCCIONES_IA); aviso('Instrucciones copiadas. Completá el rubro y los links de la competencia.'); } catch { aviso('No se pudo copiar: seleccioná el texto y copialo.'); }
+  };
+  $('#vista').onclick = async (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    const { plEditar, plNueva, plProbar, plDescargar, plBorrar } = b.dataset;
+    if (plEditar) abrirPlantilla(plEditar);
+    else if (plNueva) abrirPlantilla(null, { rubro: plNueva });
+    else if (plProbar) {
+      const p = PLANTILLAS.lista.find((x) => x.id === plProbar);
+      const ejemplo = negocioEjemplo(p.idioma, p.rubros?.[0]);
+      window.open(`${location.origin}/d/ejemplo#${await comprimir(datosDemo(ejemplo, p))}`, '_blank', 'noopener');
+    } else if (plDescargar) {
+      b.disabled = true;
+      try {
+        const { plantilla } = await api('plantillas', { accion: 'leer', id: plDescargar });
+        descargarHtml(plantilla.html, plantilla.nombre);
+      } catch (err) { aviso(err.message); } finally { b.disabled = false; }
+    } else if (plBorrar) {
+      const p = PLANTILLAS.lista.find((x) => x.id === plBorrar);
+      if (!confirm(`¿Eliminar la plantilla "${p.nombre}"? Las demos nuevas de sus rubros salen con otra plantilla o con la básica. Las que ya mandaste siguen andando.`)) return;
+      try {
+        await api('plantillas', { accion: 'borrar', id: p.id, quien: E.ajustes.quien });
+        PLANTILLAS.lista = PLANTILLAS.lista.filter((x) => x.id !== p.id);
+        registrar(`Plantilla eliminada: ${p.nombre}`);
+        guardar();
+        mostrar({ conservarScroll: true });
+      } catch (err) { aviso(err.message); }
+    }
+  };
+  // Al abrir la pantalla se traen las del otro, por si cargó alguna.
+  if (Date.now() - (PLANTILLAS.cargadas || 0) > 10000) {
+    const antes = estable(PLANTILLAS.lista);
+    await cargarPlantillas();
+    if (estable(PLANTILLAS.lista) !== antes && vistaActual() === 'plantillas' && !$('#detalle').open) mostrar({ conservarScroll: true });
+  }
+}
+function descargarHtml(html, nombre) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
+  a.download = `${slug(nombre)}.html`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+// Con <base>, las imágenes y estilos con rutas relativas se siguen cargando de la página original.
+function conBaseHref(html, url) {
+  if (/<base\s[^>]*href/i.test(html)) return html;
+  const base = `<base href="${esc(url)}">`;
+  return /<head(?:\s[^>]*)?>/i.test(html) ? html.replace(/<head(?:\s[^>]*)?>/i, (m) => m + base) : base + html;
+}
+
+// Editor de una plantilla (nueva o existente), con vista previa sobre un negocio de ejemplo o uno real.
+async function abrirPlantilla(id, { rubro } = {}) {
+  const d = $('#detalle');
+  let p = null;
+  const est = { html: '', cambiada: false, origen: '' };
+  if (id) {
+    try { p = (await api('plantillas', { accion: 'leer', id })).plantilla; } catch (err) { aviso(err.message); return; }
+    est.html = p.html;
+    est.origen = p.origen || '';
+  }
+  p ||= { nombre: '', idioma: 'es', rubros: rubro ? [rubro] : [], categorias: [], paises: [], activa: true, ejemplo: {}, referencias: [], notas: '' };
+  est.color = p.ejemplo?.color || '';
+  const ej = p.ejemplo || {};
+  const rubros = Object.entries(CATEGORIAS).map(([kc, nc]) => `<fieldset class="categoria" data-categoria="${kc}"><legend>${esc(nc)}</legend>
+    <label class="check toda"><input type="checkbox" name="categoria" value="${kc}"${p.categorias.includes(kc) ? ' checked' : ''}> Toda la categoría</label>
+    ${Object.entries(NICHOS).filter(([, n]) => n.cat === kc).map(([k, n]) => `<label class="check" data-texto="${esc(sinTildes([n.nombre, ...n.es, ...n.en].join(' ')))}"><input type="checkbox" name="rubro" value="${k}"${p.rubros.includes(k) ? ' checked' : ''}> ${esc(n.nombre)}</label>`).join('')}
+  </fieldset>`).join('');
+  d.classList.add('ancho');
+  d.innerHTML = `<div class="interior">
+    <button type="button" class="boton chico cerrar" data-cerrar-plantilla>Cerrar</button>
+    <h2>${id ? 'Editar plantilla' : 'Nueva plantilla'}</h2>
+    <form id="form-plantilla" class="form-plantilla">
+      <div class="fila">
+        <label>Nombre<input name="nombre" required maxlength="120" value="${esc(p.nombre)}" placeholder="Ej.: Clínica de implantes premium"></label>
+        <label>Idioma de los textos<select name="idioma">${Object.entries(NOMBRE_IDIOMA).map(([k, t]) => `<option value="${k}"${p.idioma === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+        <label class="check"><input type="checkbox" name="activa"${p.activa ? ' checked' : ''}> Usarla en las demos (sin tildar queda como borrador)</label>
+      </div>
+
+      <fieldset class="elegir-rubros"><legend>Para qué rubros <span class="tenue" id="cuenta-rubros-pl"></span></legend>
+        <div class="fila">
+          <label>Filtrar la lista<input type="search" id="filtro-rubros-pl" placeholder="Ej.: dentista, abogado, gimnasio" autocomplete="off"></label>
+          <label class="check"><input type="checkbox" name="categoria" value="${TODOS_LOS_RUBROS}"${p.categorias.includes(TODOS_LOS_RUBROS) ? ' checked' : ''}> También para cualquier rubro que no tenga una propia</label>
+        </div>
+        <div class="rubros">${rubros}</div>
+      </fieldset>
+      <fieldset class="caja"><legend>Países <span class="tenue">(sin marcar: todos los de ese idioma)</span></legend><div class="fila" id="paises-pl"></div></fieldset>
+
+      <fieldset class="caja"><legend>La página</legend>
+        <p class="tenue" id="pagina-actual"></p>
+        <div class="fila fuentes" role="radiogroup" aria-label="Cómo cargarla">
+          <label class="check"><input type="radio" name="fuente" value="archivo" checked> Subir el archivo HTML</label>
+          <label class="check"><input type="radio" name="fuente" value="pegar"> Pegar el código</label>
+          <label class="check"><input type="radio" name="fuente" value="link"> Traerla de un link</label>
+        </div>
+        <div data-fuente="archivo"><label>Archivo<input type="file" id="archivo-plantilla" accept=".html,.htm,text/html"></label></div>
+        <div data-fuente="pegar" hidden><label>Código HTML<textarea id="codigo-plantilla" rows="7" spellcheck="false" placeholder="<!doctype html>…"></textarea></label></div>
+        <div data-fuente="link" hidden><div class="fila"><label>Link de la página<input type="url" id="link-plantilla" value="${esc(est.origen)}" placeholder="https://…"></label><button type="button" class="boton" id="btn-traer">Traer la página</button></div>
+          <p class="tenue">Sirve con páginas publicadas en Netlify, Vercel, GitHub Pages, WordPress o parecidas. Las apps de React, Lovable o Framer pueden no verse: en ese caso, exportá el HTML.</p></div>
+        <div id="analisis-pl"></div>
+      </fieldset>
+
+      <details class="caja"${EJEMPLOS.some(([k]) => ej[k]) ? ' open' : ''}><summary>Datos del negocio de ejemplo (si la página no usa {{nombre}} y compañía)</summary>
+        <div class="fila">${EJEMPLOS.map(([k, t]) => `<label>${t} de ejemplo<input name="ej_${k}" value="${esc(ej[k] || '')}" maxlength="200"></label>`).join('')}</div>
+        <p class="tenue">Tal como aparecen en la página. Radar los cambia, en todos lados, por los de cada negocio.</p>
+      </details>
+
+      <fieldset class="caja"><legend>Color principal de la plantilla</legend>
+        <div class="colores" id="colores-pl"></div>
+        <label class="check"><input type="checkbox" name="fijo"${ej.fijo ? ' checked' : ''}> No cambiar los colores: la demo sale siempre con los de la plantilla</label>
+        <p class="tenue">Este color y sus tonos parecidos pasan al color de la marca de cada negocio (el que se ve en su web o el que elijas en su detalle), cuidando que el texto encima se siga leyendo.</p>
+      </fieldset>
+
+      <div class="fila">
+        <label>Páginas de referencia, una por línea<textarea name="referencias" rows="2" placeholder="https://la-mejor-clinica-del-rubro.com">${esc((p.referencias || []).join('\n'))}</textarea></label>
+        <label>Notas<textarea name="notas" rows="2" placeholder="En qué se basa, qué secciones tiene, qué falta">${esc(p.notas || '')}</textarea></label>
+      </div>
+
+      <fieldset class="caja"><legend>Probarla</legend>
+        <div class="fila">
+          <label>Con<select id="probar-con"></select></label>
+          <label class="check"><input type="checkbox" id="probar-color"> Con otro color de marca <input type="color" id="color-prueba" value="#7b3fc4" aria-label="Color de marca de prueba"></label>
+          <label class="check"><input type="checkbox" id="vista-celular" checked> Como en el celular</label>
+          <button type="button" class="boton" id="btn-vista-previa">Ver vista previa</button>
+        </div>
+        <div class="marco-previa celular" id="marco-previa" hidden><iframe title="Vista previa de la plantilla" sandbox="allow-scripts allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox"></iframe></div>
+      </fieldset>
+
+      <div class="fila acciones-plantilla">
+        ${id ? '<button type="button" class="boton" id="btn-descargar-actual">Descargar la página</button>' : ''}
+        <span></span>
+        <button type="button" class="boton" data-cerrar-plantilla>Cancelar</button>
+        <button class="boton primario" type="submit" id="btn-guardar-plantilla">Guardar plantilla</button>
+      </div>
+    </form>
+  </div>`;
+  d.showModal();
+  const form = $('#form-plantilla');
+  const ejemploForm = () => ({ ...Object.fromEntries(EJEMPLOS.map(([k]) => [k, String(form[`ej_${k}`].value || '').trim()])), color: est.color, fijo: form.fijo.checked });
+  const leer = () => ({
+    nombre: form.nombre.value.trim(), idioma: form.idioma.value, activa: form.activa.checked,
+    rubros: $$('input[name="rubro"]:checked', form).map((x) => x.value),
+    categorias: $$('input[name="categoria"]:checked', form).map((x) => x.value),
+    paises: $$('input[name="pais"]:checked', form).map((x) => x.value),
+    ejemplo: ejemploForm(),
+    referencias: form.referencias.value.split(/\s+/).filter((u) => /^https?:\/\//i.test(u)),
+    notas: form.notas.value.trim(),
+  });
+  const pintarPaises = () => {
+    const elegidos = new Set($$('input[name="pais"]:checked', form).map((x) => x.value).concat(form.dataset.listo ? [] : p.paises));
+    $('#paises-pl').innerHTML = paisesDeIdioma(form.idioma.value).map((k) => `<label class="check"><input type="checkbox" name="pais" value="${k}"${elegidos.has(k) ? ' checked' : ''}> ${esc(PAISES[k].nombre)}</label>`).join('');
+    form.dataset.listo = '1';
+  };
+  // Negocios para probar: los de esos rubros en ese idioma, primero los que ya tienen mensaje.
+  const pintarProbar = () => {
+    const f = leer();
+    const sel = $('#probar-con');
+    const previo = sel.value;
+    const sirve = (l) => idiomaDe(l) === f.idioma && (f.rubros.includes(l.nicho) || f.categorias.includes(NICHOS[l.nicho]?.cat) || f.categorias.includes(TODOS_LOS_RUBROS));
+    const lista = leads().filter(sirve).sort((a, b) => Boolean(b.analisis) - Boolean(a.analisis) || prioridad(b) - prioridad(a)).slice(0, 40);
+    sel.innerHTML = `<option value="">Un negocio de ejemplo</option>${lista.map((l) => `<option value="${esc(l.id)}">${esc(l.nombre)} (${esc(localidadCorta(l))})${l.analisis ? '' : ', sin mensaje'}</option>`).join('')}`;
+    if (lista.some((l) => l.id === previo)) sel.value = previo;
+    $('#cuenta-rubros-pl').textContent = f.rubros.length || f.categorias.length ? `(${[f.rubros.length ? cuenta(f.rubros.length, 'rubro', 'rubros') : '', f.categorias.filter((k) => k !== TODOS_LOS_RUBROS).length ? cuenta(f.categorias.filter((k) => k !== TODOS_LOS_RUBROS).length, 'categoría', 'categorías') : '', f.categorias.includes(TODOS_LOS_RUBROS) ? 'y los demás' : ''].filter(Boolean).join(', ')})` : '';
+  };
+  const pintarColores = (r) => {
+    const candidatos = [...new Set([est.color, ...(r?.colores || [])].filter(Boolean))];
+    $('#colores-pl').innerHTML = `${candidatos.map((hex) => `<label class="muestra"><input type="radio" name="color" value="${hex}"${hex === est.color ? ' checked' : ''}><span style="background:${hex}"></span>${hex}</label>`).join('')}
+      <label class="muestra">Otro <input type="color" id="color-otro" value="${esc(est.color || '#2450b8')}"></label>
+      ${candidatos.length ? '' : '<span class="tenue">No encontré colores con tono en la página: elegilo a mano.</span>'}`;
+  };
+  const analizar = () => {
+    $('#pagina-actual').textContent = est.html ? `Página cargada: ${pesoTexto(new Blob([est.html]).size)}${est.origen ? `, copiada de ${dominioDe(est.origen)}` : ''}${est.cambiada && id ? ' (nueva, sin guardar)' : ''}.` : 'Todavía no hay página.';
+    if (!est.html) { $('#analisis-pl').innerHTML = ''; pintarColores(null); return null; }
+    const r = analizarPlantilla(est.html, ejemploForm());
+    if (!est.color && r.colores[0] && !form.dataset.colorVisto) est.color = r.colores[0];
+    form.dataset.colorVisto = '1';
+    $('#analisis-pl').innerHTML = `${r.titulo ? `<p class="tenue">Título de la página: ${esc(r.titulo)}</p>` : ''}${listaCambios(r, ejemploForm())}`;
+    pintarColores(r);
+    return r;
+  };
+  const vistaPrevia = () => {
+    if (!est.html) return aviso('Primero cargá la página.');
+    const f = leer();
+    const lead = E.leads[$('#probar-con').value] || negocioEjemplo(f.idioma, f.rubros[0]);
+    const datos = datosDemo(lead, { id: 'previa' });
+    if ($('#probar-color').checked) datos.cm = $('#color-prueba').value;
+    const marco = $('#marco-previa');
+    marco.hidden = false;
+    marco.classList.toggle('celular', $('#vista-celular').checked);
+    marco.querySelector('iframe').srcdoc = adaptarPlantilla(est.html, datos, f.ejemplo);
+  };
+  const nuevaPagina = (html, origen = '') => {
+    est.html = html;
+    est.origen = origen;
+    est.cambiada = true;
+    analizar();
+    vistaPrevia();
+  };
+  const filtrar = () => {
+    const q = sinTildes($('#filtro-rubros-pl').value.trim());
+    for (const fs of $$('.rubros .categoria', form)) {
+      let visibles = 0;
+      for (const lb of $$('label[data-texto]', fs)) { const ok = !q || lb.dataset.texto.includes(q); lb.hidden = !ok; if (ok) visibles++; }
+      fs.hidden = !visibles;
+    }
+  };
+  let sucio = false;
+  const cerrar = () => { if (!sucio || confirm('¿Cerrar sin guardar los cambios?')) d.close(); };
+  pintarPaises();
+  pintarProbar();
+  analizar();
+  if (est.html) vistaPrevia();
+
+  d.onclick = (e) => { if (e.target.closest('[data-cerrar-plantilla]')) cerrar(); };
+  d.oncancel = (e) => { if (sucio && !confirm('¿Cerrar sin guardar los cambios?')) e.preventDefault(); };
+  form.oninput = (e) => {
+    sucio = true;
+    if (e.target.id === 'filtro-rubros-pl') return filtrar();
+    if (e.target.id === 'color-otro') { est.color = e.target.value; for (const x of $$('input[name="color"]', form)) x.checked = false; analizar(); return; }
+    if (e.target.id === 'codigo-plantilla') { clearTimeout(form.t); form.t = setTimeout(() => nuevaPagina(e.target.value), 500); return; }
+    if (e.target.name?.startsWith('ej_')) { clearTimeout(form.t); form.t = setTimeout(analizar, 300); }
+  };
+  form.onchange = (e) => {
+    const t = e.target;
+    if (t.name === 'fuente') for (const div of $$('[data-fuente]', form)) div.hidden = div.dataset.fuente !== t.value;
+    if (t.name === 'idioma') { pintarPaises(); pintarProbar(); }
+    if (t.name === 'rubro' || t.name === 'categoria') pintarProbar();
+    if (t.name === 'color') { est.color = t.value; analizar(); }
+    if (t.name === 'fijo') analizar();
+    if (['probar-con', 'probar-color', 'color-prueba', 'vista-celular'].includes(t.id) && est.html) vistaPrevia();
+  };
+  $('#archivo-plantilla').onchange = async (e) => {
+    const archivo = e.target.files[0];
+    if (!archivo) return;
+    if (!/\.html?$/i.test(archivo.name) && archivo.type !== 'text/html') { aviso('Subí el archivo .html de la página (si es un .zip, descomprimilo antes).'); return; }
+    nuevaPagina(await archivo.text());
+  };
+  $('#btn-traer').onclick = async (e) => {
+    const url = $('#link-plantilla').value.trim();
+    if (!url) return aviso('Pegá el link de la página.');
+    e.target.disabled = true;
+    try {
+      const r = await api('plantillas', { accion: 'traer', url });
+      nuevaPagina(conBaseHref(r.html, r.url), r.url);
+      aviso('Página traída. Mirá la vista previa.');
+    } catch (err) { aviso(err.message); } finally { e.target.disabled = false; }
+  };
+  $('#btn-vista-previa').onclick = vistaPrevia;
+  if ($('#btn-descargar-actual')) $('#btn-descargar-actual').onclick = () => descargarHtml(est.html, p.nombre || 'plantilla');
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const f = leer();
+    if (!est.html) return aviso('Falta la página: subí el archivo, pegá el código o traela de un link.');
+    if (!f.rubros.length && !f.categorias.length) return aviso('Elegí al menos un rubro o una categoría.');
+    const resumen = analizarPlantilla(est.html, f.ejemplo);
+    const plantilla = { ...f, id: p.id, origen: est.origen, resumen, bytes: resumen.bytes, ...(est.cambiada ? { html: est.html } : {}) };
+    const boton = $('#btn-guardar-plantilla');
+    boton.disabled = true;
+    boton.textContent = 'Guardando…';
+    try {
+      const r = await api('plantillas', { accion: 'guardar', plantilla, quien: E.ajustes.quien });
+      PLANTILLAS.lista = [r.plantilla, ...PLANTILLAS.lista.filter((x) => x.id !== r.plantilla.id)];
+      idb.escribir('plantillas', PLANTILLAS.lista).catch(() => {});
+      registrar(`Plantilla ${id ? 'actualizada' : 'nueva'}: ${r.plantilla.nombre}`);
+      guardar();
+      sucio = false;
+      d.close();
+      aviso(r.plantilla.activa ? 'Plantilla guardada. Las demos de sus rubros ya la usan.' : 'Plantilla guardada como borrador.');
+      if (vistaActual() === 'plantillas') mostrar({ conservarScroll: true });
+    } catch (err) { aviso(err.message); boton.disabled = false; boton.textContent = 'Guardar plantilla'; }
   };
 }
 
@@ -1905,7 +2461,7 @@ function combinar(otro) {
 const VISTAS = {
   guia: [vistaGuia, montarGuia], inicio: [vistaInicio], buscar: [vistaBuscar, montarBuscar], auditar: [vistaAuditar, montarAuditar],
   brecha: [vistaBrecha], analizar: [vistaAnalizar, montarAnalizar], lote: [vistaLote, montarLote], planilla: [vistaPlanilla, montarPlanilla],
-  crm: [vistaCrm, montarCrm], config: [vistaConfig, montarConfig],
+  crm: [vistaCrm, montarCrm], plantillas: [vistaPlantillas, montarPlantillas], config: [vistaConfig, montarConfig],
 };
 const vistaActual = () => (VISTAS[location.hash.slice(1)] ? location.hash.slice(1) : 'inicio');
 // conservarScroll: para repintar la misma vista (un cambio, o lo que llegó de la base) sin saltar arriba de todo.
@@ -1960,9 +2516,10 @@ async function entrar() {
   E = { ...estadoInicial(), ...((await idb.leer('estado')) || {}) };
   PLANILLA = { ...PLANILLA, ...((await idb.leer('planilla')) || {}) };
   SYNC = { ...estadoSync(), ...((await idb.leer('sync')) || {}) };
+  PLANTILLAS.lista = (await idb.leer('plantillas').catch(() => null)) || [];
   if (!E.ajustes.quien) E.ajustes.quien = localStorage.getItem('radar-quien') || '';
   pintarUsuario();
-  cargaInicial = cargarConf().then(() => { pintarSync(); programarPlanilla(1500); return sincronizar(); });
+  cargaInicial = cargarConf().then(() => { pintarSync(); programarPlanilla(1500); return Promise.all([sincronizar(), cargarPlantillas()]); });
   escucharCambios();
   await mostrar();
   // La primera vez en este navegador arranca el tutorial (después se abre con "Ver el tutorial").
@@ -1975,7 +2532,11 @@ function escucharCambios() {
   if (escucharCambios.listo) return;
   escucharCambios.listo = true;
   const activo = () => document.visibilityState === 'visible' && !$('#app').hidden;
-  setInterval(() => { if (activo()) sincronizar(); else pintarSync(); }, 20000);
+  setInterval(() => {
+    if (!activo()) { pintarSync(); return; }
+    sincronizar();
+    if (Date.now() - (PLANTILLAS.cargadas || 0) > 5 * 60000) cargarPlantillas();
+  }, 20000);
   document.addEventListener('visibilitychange', () => { if (activo()) sincronizar(); });
   const pendiente = () => setTimeout(() => { if (repintar.pendiente) repintar(); }, 200);
   $('#vista').addEventListener('focusout', pendiente);

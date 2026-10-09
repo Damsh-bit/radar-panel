@@ -39,6 +39,29 @@ Países, zonas, rubros (con sus búsquedas en cada país e idioma) y el contexto
 El panel lo importa directo, así que para sumar un rubro o una zona alcanza con editar ese archivo. Diseño y textos base de
 las demos por familia de rubros, en español neutro e inglés: [lib/temas.js](lib/temas.js).
 
+## Plantillas de demo por rubro
+
+En **Plantillas por rubro** (menú Demos) se cargan páginas completas, una por rubro, que pasan a ser la base de la demo de
+cada negocio de ese rubro. Los rubros sin plantilla siguen con la demo básica de `lib/temas.js`. No gasta más con Claude:
+los textos que se insertan son los mismos del mensaje.
+
+- **Cargar**: un archivo HTML, el código pegado o un link (`api/plantillas.js` baja la página y el panel le agrega `<base>`
+  para que sus imágenes y estilos sigan cargando del original). Para qué rubros (o una categoría entera, o "cualquier rubro
+  sin plantilla propia"), en qué idioma y, si hace falta, para qué países. Sin tildar "Usarla en las demos" queda como borrador.
+- **Qué cambia** ([lib/demo.js](lib/demo.js)): los campos `{{nombre}}`, `{{telefono}}`, `{{titulo|texto si falta}}` y
+  compañía (lista en `CAMPOS`); los datos del negocio de ejemplo escritos al cargarla; todos los links de WhatsApp, llamar,
+  email y Google Maps; `data-radar="logo"` y `data-radar-si="campo"` (se saca si el negocio no tiene ese dato). El color
+  principal y sus tonos pasan al color de la marca del negocio ([lib/colores.js](lib/colores.js)) manteniendo el contraste.
+- **Cuál usa cada negocio**: la de su rubro en su idioma, si no la de su categoría y si no la general; la de su país antes
+  que la de todos. En el detalle del negocio se elige otra, el color (automático: el que vio Claude en la captura,
+  `color_marca`, o el de su web, `auditoria.color_web`) y el logo (el de su web solo si se elige: a veces es otra imagen).
+- **La demo**: el link lleva `pl` (la plantilla), `cm` (color), `lo` (logo) y `e` (email). `d/index.html` baja la página de
+  `GET /api/plantillas?id=` (pública, con caché de un minuto), la adapta y la muestra en un iframe aislado (sin el origen del
+  panel, así sus scripts no leen la contraseña guardada). Los formularios no mandan nada. Si la plantilla no carga, sale la
+  demo básica. Las eliminadas siguen respondiendo, así no se rompen las demos ya mandadas; editarla cambia todas sus demos.
+- Tabla `radar.plantillas` ([db/esquema.sql](db/esquema.sql)). Ojo con el nombre: `lib/plantillas.js` son los mensajes sin IA,
+  no estas páginas.
+
 ## Stack
 
 HTML + JavaScript sin framework. Funciones serverless de Vercel en `api/` (Node 24, región `gru1`, São Paulo).
@@ -48,7 +71,8 @@ HTML + JavaScript sin framework. Funciones serverless de Vercel en `api/` (Node 
 
 Postgres en Supabase: proyecto `radar-panel` (ref `fwzrewhsnyueismftffo`, región `sa-east-1`) de la organización
 "Papi y Padri". Tablas en el esquema `radar` ([db/esquema.sql](db/esquema.sql)): `leads` (un negocio por fila, en
-JSON), `eventos` (actividad), `batches` y `ajustes` (uno por persona). La API pública de Supabase no expone ese esquema:
+JSON), `eventos` (actividad), `batches`, `ajustes` (uno por persona), `uso` (cupo de Google) y `plantillas` (las
+plantillas de demo). La API pública de Supabase no expone ese esquema:
 solo entra el panel con el usuario `radar_app`.
 
 - `api/datos.js` baja lo que cambió (por páginas, con un cursor por fecha) y sube los cambios de cada navegador.

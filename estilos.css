@@ -280,6 +280,49 @@ table.hoja { border-collapse: separate; border-spacing: 0; font-size: .85rem; wi
 .notas li { border-top: 1px solid #E7EAE4; padding: .45rem 0; }
 .notas small { color: var(--tinta-2); }
 
+.detalle.ancho { width: min(100% - 2rem, 70rem); }
+.logo-web img { display: inline-block; vertical-align: middle; max-height: 2.4rem; max-width: 9rem; margin: 0 .3rem; background: #F7F8F6; border: 1px solid var(--linea); border-radius: 4px; padding: 2px; }
+
+/* Plantillas de demo */
+.plantillas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: 1rem; }
+.plantilla { border: 1px solid var(--linea); border-radius: 10px; padding: 1rem 1.1rem; display: flex; flex-direction: column; gap: .1rem; }
+.plantilla header { display: flex; flex-wrap: wrap; gap: .4rem; align-items: baseline; margin-bottom: .3rem; }
+.plantilla h3 { margin: 0 .3rem 0 0; font-size: 1.05rem; }
+.plantilla .meta { margin: 0 0 .35rem; font-size: .86rem; color: var(--tinta-2); }
+.plantilla .botones { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: auto; padding-top: .6rem; }
+.notas-plantilla { white-space: pre-wrap; }
+.cambia { margin: .3rem 0 .4rem; font-size: .88rem; }
+.avisos-plantilla { margin: 0 0 .5rem; padding-left: 1.1rem; font-size: .86rem; color: #7A5A00; }
+.avisos-plantilla li { margin-bottom: .2rem; }
+.muestra-color { display: inline-block; width: .9rem; height: .9rem; border-radius: 3px; vertical-align: -2px; border: 1px solid rgba(0, 0, 0, .15); }
+.cobertura { max-height: 32rem; overflow-y: auto; }
+.cobertura .grupo-fila th { position: sticky; top: 0; background: #ECEFEA; font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; color: var(--tinta-2); }
+.cobertura td { vertical-align: middle; }
+.instrucciones { position: relative; margin: .5rem 0 1rem; }
+.instrucciones pre { margin: 0; padding: .9rem 1rem; max-height: 17rem; overflow: auto; white-space: pre-wrap; background: #F7F8F6; border: 1px solid var(--linea); border-radius: var(--radio); font-size: .84rem; line-height: 1.5; }
+.instrucciones .boton { position: absolute; top: .5rem; right: .9rem; }
+#como-plantilla details { margin-top: .6rem; }
+#como-plantilla summary { cursor: pointer; font-weight: 600; }
+#como-plantilla ol, #como-plantilla ul { padding-left: 1.2rem; }
+#como-plantilla li { margin-bottom: .35rem; }
+.form-plantilla { display: grid; gap: 1rem; }
+.form-plantilla .caja { border: 1px solid var(--linea); border-radius: 10px; padding: .8rem 1rem 1rem; margin: 0; min-width: 0; }
+.form-plantilla .caja > legend, .form-plantilla .caja > summary { font-weight: 600; font-size: .95rem; padding: 0 .35rem; cursor: pointer; }
+.form-plantilla details.caja[open] > summary { margin-bottom: .7rem; }
+.form-plantilla .rubros { max-height: 18rem; }
+.form-plantilla .rubros label.toda { font-weight: 600; }
+.form-plantilla .fuentes { margin-bottom: .7rem; }
+.form-plantilla textarea#codigo-plantilla { font: .82rem/1.4 ui-monospace, Consolas, monospace; }
+#analisis-pl { margin-top: .7rem; }
+.colores { display: flex; flex-wrap: wrap; gap: .5rem .9rem; align-items: center; margin-bottom: .6rem; }
+.colores .muestra { display: inline-flex; align-items: center; gap: .35rem; font-weight: 400; font-size: .85rem; font-family: ui-monospace, Consolas, monospace; }
+.colores .muestra span { width: 1.4rem; height: 1.4rem; border-radius: 4px; border: 1px solid rgba(0, 0, 0, .15); }
+.colores input[type="color"], .form-plantilla input[type="color"], #form-demo input[type="color"] { padding: .15rem; width: 3rem; min-height: 2.2rem; cursor: pointer; }
+.marco-previa { margin-top: .9rem; background: #E5E8E2; border-radius: 10px; padding: .6rem; }
+.marco-previa iframe { display: block; width: 100%; height: 70vh; border: 0; border-radius: 6px; background: #fff; }
+.marco-previa.celular iframe { width: min(100%, 390px); margin: 0 auto; }
+.acciones-plantilla span { flex: 1; }
+
 .aviso { position: fixed; left: 50%; bottom: 1.2rem; transform: translateX(-50%); background: var(--tinta); color: #fff; padding: .65rem 1rem; border-radius: var(--radio); font-weight: 600; opacity: 0; pointer-events: none; transition: opacity .2s; max-width: calc(100% - 2rem); }
 .aviso.visible { opacity: 1; }
 
