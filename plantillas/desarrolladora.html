@@ -1,0 +1,1196 @@
+<!doctype html>
+<html lang="es" data-pais="{{pais|AR}}" data-moneda="{{moneda|USD}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!--
+  Plantilla de Radar: Constructoras y desarrolladoras, enfoque desarrolladora (vende unidades, lotes o emprendimientos).
+  Sitio de varias páginas en un solo archivo: cada página es <section data-pagina="..."> y los links con data-ir la muestran
+  (no usa location.hash: la demo se ve dentro de un iframe). Campos de Radar entre llaves dobles: nombre, ciudad,
+  direccion, telefono, titulo, bajada, boton, sobre, servicio1 a 6, diferencial1 a 4, pregunta1 a 5, puntaje, resenas,
+  pais, moneda, año y marca. Los precios se calculan por país (data-pais) en su moneda (data-moneda).
+  Todo lo que se elige (unidad, cuotas, visita) arma un mensaje y lo abre en el WhatsApp del botón #whatsapp-principal.
+  Sin WhatsApp, se saca lo marcado con data-solo-whatsapp y se muestra lo marcado con data-sin-whatsapp.
+-->
+<title>{{nombre}} | Emprendimientos para vivir o invertir</title>
+<meta name="description" content="{{nombre}}: emprendimientos en pozo, en construcción y terminados. Unidades disponibles, financiación en cuotas, avance de obra y visitas al showroom.">
+<meta name="theme-color" content="#1f4b7a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://images.unsplash.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>document.documentElement.classList.add('js');</script>
+<style>
+  :root {
+    --color-marca: #1f4b7a;
+    --marca-oscuro: #173a5f;
+    --marca-profundo: #0f2740;
+    --marca-luz: #9dbcdc;
+    --marca-claro: #dde8f4;
+    --marca-tenue: #f0f5fa;
+    --oro: #a8834a;
+    --oro-claro: #f3ead9;
+    --tinta: #1b1f24;
+    --tinta-2: #49515b;
+    --tinta-3: #7a828c;
+    --fondo: #f7f4ee;
+    --papel: #fffdf9;
+    --linea: #e4ded2;
+    --disponible: #2f7a4b;
+    --disponible-claro: #e1f1e6;
+    --reservada: #a86a12;
+    --reservada-claro: #fbefd9;
+    --vendida: #8b9097;
+    --vendida-claro: #eceef0;
+    --radio: 14px;
+    --sombra: 0 1px 2px rgba(27, 31, 36, .05), 0 18px 40px -22px rgba(27, 31, 36, .28);
+    --ancho: 1200px;
+    --alto-cabecera: 72px;
+    --display: 'Fraunces', Georgia, 'Times New Roman', serif;
+    --texto: 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--fondo); color: var(--tinta); font: 400 1rem/1.65 var(--texto); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+  img { max-width: 100%; display: block; }
+  a { color: inherit; }
+  button, input, select { font: inherit; color: inherit; }
+  svg.i { width: 1.2em; height: 1.2em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  :focus-visible { outline: 3px solid var(--oro); outline-offset: 3px; border-radius: 6px; }
+  h1, h2, h3 { margin: 0; font-family: var(--display); font-weight: 500; line-height: 1.08; letter-spacing: -.015em; text-wrap: balance; }
+  h1:focus, h2:focus { outline: none; }
+  p { margin: 0; }
+  [hidden] { display: none !important; }
+  .contenedor { width: min(100% - 2.5rem, var(--ancho)); margin-inline: auto; }
+  .oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .antetitulo { display: inline-flex; align-items: center; gap: .6rem; font: 600 .78rem/1.3 var(--texto); letter-spacing: .14em; text-transform: uppercase; color: var(--oro); }
+  .antetitulo::before { content: ""; width: 1.6rem; height: 1px; background: currentColor; }
+  .titulo-seccion { font-size: clamp(2rem, 4.4vw, 3.1rem); margin: .8rem 0 1rem; max-width: 22ch; }
+  .bajada-seccion { color: var(--tinta-2); max-width: 60ch; font-size: 1.06rem; }
+  .seccion { padding: clamp(4rem, 9vw, 7rem) 0; }
+  .seccion.papel { background: var(--papel); }
+  .seccion.noche { background: var(--marca-profundo); color: #fff; }
+  .seccion.noche .bajada-seccion { color: rgba(255, 255, 255, .78); }
+  .cabeza-seccion { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1.5rem; margin-bottom: 2.6rem; }
+  .nota-ejemplo { display: flex; gap: .6rem; align-items: flex-start; margin-top: 1.6rem; padding: .85rem 1rem; border-radius: 10px; background: var(--oro-claro); color: #5b4521; font-size: .9rem; }
+  .nota-ejemplo .i { margin-top: .15rem; }
+
+  /* Botones */
+  .boton { display: inline-flex; align-items: center; justify-content: center; gap: .55rem; min-height: 3.1rem; padding: .8rem 1.45rem; border: 1.5px solid transparent; border-radius: 999px;
+    font: 600 .98rem/1.1 var(--texto); text-decoration: none; cursor: pointer; white-space: nowrap; transition: background-color .2s, border-color .2s, color .2s, transform .15s; }
+  .boton:active { transform: scale(.98); }
+  .boton-marca { background: var(--color-marca); color: #fff; }
+  .boton-marca:hover { background: var(--marca-oscuro); }
+  .boton-borde { border-color: var(--linea); background: var(--papel); color: var(--tinta); }
+  .boton-borde:hover { border-color: var(--tinta); }
+  .boton-claro { background: #fff; color: var(--marca-profundo); }
+  .boton-claro:hover { background: var(--marca-tenue); }
+  .boton-vidrio { border-color: rgba(255, 255, 255, .5); color: #fff; background: rgba(255, 255, 255, .08); backdrop-filter: blur(6px); }
+  .boton-vidrio:hover { background: rgba(255, 255, 255, .18); }
+  .boton-chico { min-height: 2.6rem; padding: .5rem 1.05rem; font-size: .92rem; }
+  .enlace { display: inline-flex; align-items: center; gap: .35rem; font-weight: 600; color: var(--color-marca); text-decoration: none; border-bottom: 1px solid currentColor; padding-bottom: 1px; }
+
+  /* Cabecera */
+  .cabecera { position: sticky; top: 0; z-index: 50; background: rgba(247, 244, 238, .92); backdrop-filter: saturate(1.3) blur(12px); -webkit-backdrop-filter: saturate(1.3) blur(12px); border-bottom: 1px solid transparent; transition: border-color .2s; }
+  .cabecera.con-borde { border-color: var(--linea); }
+  .cabecera .contenedor { display: flex; align-items: center; gap: 1rem; height: var(--alto-cabecera); }
+  .logo { display: flex; align-items: center; min-width: 0; margin-right: auto; text-decoration: none; }
+  .logo [data-radar="logo"] { font: 600 clamp(1.05rem, 3.6vw, 1.3rem)/1.1 var(--display); letter-spacing: -.01em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .logo img { max-height: 2.7rem; width: auto; }
+  .menu { display: flex; align-items: center; gap: .1rem; }
+  .menu a { padding: .5rem .7rem; border-radius: 999px; font-weight: 500; font-size: .95rem; text-decoration: none; color: var(--tinta-2); }
+  .menu a:hover, .menu a[aria-current="page"] { color: var(--tinta); background: rgba(27, 31, 36, .06); }
+  .menu .boton { color: #fff; margin-left: .5rem; }
+  .menu .boton:hover { color: #fff; background: var(--marca-oscuro); }
+  .boton-menu { display: none; align-items: center; justify-content: center; width: 2.9rem; height: 2.9rem; border: 1px solid var(--linea); border-radius: 50%; background: var(--papel); cursor: pointer; }
+  @media (max-width: 1040px) {
+    .boton-menu { display: inline-flex; }
+    .menu { position: absolute; top: 100%; left: 0; right: 0; flex-direction: column; align-items: stretch; gap: 0; padding: .4rem 1.25rem 1.25rem; background: var(--papel);
+      border-bottom: 1px solid var(--linea); box-shadow: 0 24px 40px -24px rgba(27, 31, 36, .45); visibility: hidden; opacity: 0; transform: translateY(-8px); transition: opacity .2s, transform .2s, visibility .2s; }
+    .menu.abierto { visibility: visible; opacity: 1; transform: none; }
+    .menu a { padding: .95rem .25rem; border-radius: 0; border-bottom: 1px solid var(--linea); font-size: 1.05rem; color: var(--tinta); }
+    .menu a[aria-current="page"] { background: none; color: var(--color-marca); font-weight: 600; }
+    .menu .boton { margin: 1rem 0 0; border-bottom: 0; justify-content: center; }
+  }
+
+  /* Portada */
+  .hero { position: relative; isolation: isolate; min-height: 640px; min-height: min(92svh, 820px); display: flex; align-items: flex-end; padding: 8rem 0 8.5rem; color: #fff; background: var(--marca-profundo); overflow: hidden; }
+  .hero-foto { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: center 40%; }
+  .hero::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(15, 39, 64, .35) 0%, rgba(15, 39, 64, .15) 35%, rgba(12, 22, 34, .88) 100%), linear-gradient(90deg, rgba(12, 22, 34, .55), transparent 70%); }
+  .hero .antetitulo { color: #e9d3ab; }
+  .hero h1 { font-size: clamp(2.6rem, 7.2vw, 5.2rem); max-width: 15ch; margin: 1.1rem 0 1.2rem; font-weight: 500; }
+  .hero .bajada { max-width: 50ch; font-size: clamp(1.05rem, 2vw, 1.22rem); color: rgba(255, 255, 255, .86); }
+  .hero-acciones { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 2rem; }
+  .google { display: inline-flex; align-items: center; gap: .45rem; margin-top: 1.5rem; padding: .45rem .95rem; border-radius: 999px; font-weight: 600; font-size: .92rem; background: rgba(255, 255, 255, .12); backdrop-filter: blur(8px); }
+  .google .i { color: #f4c86a; fill: #f4c86a; stroke: none; }
+
+  /* Buscador */
+  .buscador { position: relative; z-index: 3; margin-top: -4.6rem; }
+  .buscador-caja { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: .8rem; align-items: end; padding: 1.2rem; border-radius: 18px; background: var(--papel); box-shadow: 0 30px 60px -30px rgba(15, 39, 64, .5); border: 1px solid var(--linea); }
+  .campo { display: grid; gap: .35rem; font-size: .82rem; font-weight: 600; color: var(--tinta-2); letter-spacing: .02em; }
+  .campo select, .campo input { width: 100%; min-height: 3rem; padding: .6rem .85rem; border: 1px solid var(--linea); border-radius: 10px; background: #fff; font-size: 1rem; font-weight: 500; color: var(--tinta); }
+  .campo select:focus, .campo input:focus { outline: 2px solid var(--color-marca); outline-offset: 1px; }
+  @media (max-width: 820px) { .buscador-caja { grid-template-columns: 1fr 1fr; } .buscador-caja .boton { grid-column: 1 / -1; } }
+
+  /* Caminos */
+  .caminos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
+  .camino { position: relative; isolation: isolate; display: flex; flex-direction: column; justify-content: flex-end; min-height: 360px; padding: 2rem; border-radius: 22px; overflow: hidden; color: #fff; text-decoration: none; }
+  .camino img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; transition: transform .6s; }
+  .camino::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, transparent 25%, rgba(12, 22, 34, .85)); }
+  .camino:hover img { transform: scale(1.04); }
+  .camino h3 { font-size: clamp(1.7rem, 3vw, 2.3rem); }
+  .camino p { margin: .5rem 0 1.1rem; color: rgba(255, 255, 255, .85); max-width: 40ch; }
+  .camino .flecha { display: inline-flex; align-items: center; gap: .4rem; font-weight: 600; }
+  @media (max-width: 720px) { .caminos { grid-template-columns: 1fr; } .camino { min-height: 290px; } }
+
+  /* Destacado */
+  .destacado { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 0; border-radius: 22px; overflow: hidden; background: var(--papel); box-shadow: var(--sombra); border: 1px solid var(--linea); }
+  .destacado-foto { position: relative; min-height: 440px; }
+  .destacado-foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .destacado-cuerpo { padding: clamp(1.6rem, 3.5vw, 2.8rem); display: flex; flex-direction: column; gap: 1rem; }
+  .destacado-cuerpo h3 { font-size: clamp(1.8rem, 3vw, 2.4rem); }
+  @media (max-width: 860px) { .destacado { grid-template-columns: 1fr; } .destacado-foto { min-height: 280px; } }
+  .estado { display: inline-flex; align-items: center; gap: .4rem; width: fit-content; padding: .3rem .7rem; border-radius: 999px; font-size: .78rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+  .estado::before { content: ""; width: .5rem; height: .5rem; border-radius: 50%; background: currentColor; }
+  .estado.pozo { background: var(--marca-claro); color: var(--marca-oscuro); }
+  .estado.obra { background: var(--reservada-claro); color: var(--reservada); }
+  .estado.inmediata { background: var(--disponible-claro); color: var(--disponible); }
+  .avance { display: grid; gap: .35rem; }
+  .avance-cabeza { display: flex; justify-content: space-between; font-size: .88rem; color: var(--tinta-2); }
+  .avance-cabeza b { color: var(--tinta); }
+  .avance-pista { height: .5rem; border-radius: 999px; background: var(--marca-claro); overflow: hidden; }
+  .avance-pista span { display: block; height: 100%; border-radius: 999px; background: var(--color-marca); }
+  .datos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem 1.2rem; margin: .4rem 0; padding: 0; }
+  .datos div { border-top: 1px solid var(--linea); padding-top: .6rem; }
+  .datos dt { font-size: .78rem; color: var(--tinta-3); text-transform: uppercase; letter-spacing: .06em; }
+  .datos dd { margin: .15rem 0 0; font-weight: 600; }
+  .acciones { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: auto; }
+
+  /* Diferenciales y pasos */
+  .grilla-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 1.25rem; }
+  .tarjeta { padding: 1.6rem; border-radius: var(--radio); background: var(--papel); border: 1px solid var(--linea); }
+  .tarjeta .icono { display: inline-grid; place-items: center; width: 2.8rem; height: 2.8rem; border-radius: 12px; background: var(--marca-tenue); color: var(--color-marca); margin-bottom: 1rem; }
+  .tarjeta h3 { font-size: 1.3rem; margin-bottom: .45rem; }
+  .tarjeta p { color: var(--tinta-2); }
+  .pasos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1rem; counter-reset: paso; }
+  .pasos li { position: relative; padding: 1.4rem 1.1rem 1.2rem; border-top: 2px solid rgba(255, 255, 255, .2); counter-increment: paso; }
+  .pasos li::before { content: counter(paso, decimal-leading-zero); display: block; font: 500 2.1rem/1 var(--display); color: #e9d3ab; margin-bottom: .8rem; }
+  .pasos h3 { font-size: 1.25rem; margin-bottom: .4rem; }
+  .pasos p { color: rgba(255, 255, 255, .78); font-size: .95rem; }
+  @media (max-width: 960px) { .pasos { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 560px) { .pasos { grid-template-columns: 1fr; } }
+
+  /* Emprendimientos */
+  .filtros { display: flex; flex-wrap: wrap; gap: .6rem; align-items: end; margin-bottom: 1.8rem; }
+  .chips { display: flex; flex-wrap: wrap; gap: .45rem; }
+  .chip { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.6rem; padding: .45rem 1rem; border-radius: 999px; border: 1px solid var(--linea); background: var(--papel); font-weight: 600; font-size: .92rem; cursor: pointer; }
+  .chip[aria-pressed="true"] { background: var(--tinta); border-color: var(--tinta); color: #fff; }
+  .chip small { font-weight: 500; opacity: .7; }
+  .filtros .campo { min-width: 11rem; }
+  .proyectos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr)); gap: 1.4rem; }
+  .proyecto { display: flex; flex-direction: column; border-radius: 18px; overflow: hidden; background: var(--papel); border: 1px solid var(--linea); transition: box-shadow .25s, transform .25s; }
+  .proyecto:hover { box-shadow: var(--sombra); transform: translateY(-3px); }
+  .proyecto-foto { position: relative; aspect-ratio: 4 / 3; overflow: hidden; }
+  .proyecto-foto img { width: 100%; height: 100%; object-fit: cover; }
+  .proyecto-foto .estado { position: absolute; top: .9rem; left: .9rem; box-shadow: 0 6px 16px -8px rgba(0, 0, 0, .4); }
+  .proyecto-cuerpo { display: flex; flex-direction: column; gap: .7rem; padding: 1.3rem 1.3rem 1.4rem; flex: 1; }
+  .proyecto h3 { font-size: 1.45rem; }
+  .lugar { display: flex; align-items: center; gap: .35rem; color: var(--tinta-2); font-size: .92rem; }
+  .precio-desde { font-size: .88rem; color: var(--tinta-2); }
+  .precio-desde b { display: block; font: 600 1.35rem/1.2 var(--texto); color: var(--tinta); }
+  .vacio { padding: 2.5rem; text-align: center; border: 1px dashed var(--linea); border-radius: 16px; color: var(--tinta-2); }
+
+  /* Ficha */
+  .ficha-cabeza { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 2rem; align-items: start; }
+  .galeria { display: grid; gap: .6rem; }
+  .galeria-principal { aspect-ratio: 16 / 10; border-radius: 18px; overflow: hidden; background: var(--linea); }
+  .galeria-principal img { width: 100%; height: 100%; object-fit: cover; }
+  .miniaturas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .6rem; }
+  .miniaturas button { padding: 0; border: 2px solid transparent; border-radius: 10px; overflow: hidden; aspect-ratio: 4 / 3; cursor: pointer; background: none; }
+  .miniaturas button[aria-pressed="true"] { border-color: var(--color-marca); }
+  .miniaturas img { width: 100%; height: 100%; object-fit: cover; }
+  .ficha-resumen { position: sticky; top: calc(var(--alto-cabecera) + 1rem); display: grid; gap: 1rem; padding: 1.6rem; border-radius: 18px; background: var(--papel); border: 1px solid var(--linea); box-shadow: var(--sombra); }
+  .ficha-resumen h1 { font-size: clamp(2rem, 4vw, 2.8rem); }
+  .volver { display: inline-flex; align-items: center; gap: .35rem; margin-bottom: 1.2rem; font-weight: 600; color: var(--tinta-2); text-decoration: none; }
+  @media (max-width: 900px) { .ficha-cabeza { grid-template-columns: 1fr; } .ficha-resumen { position: static; } }
+  .pestanas { display: flex; gap: .4rem; flex-wrap: wrap; margin-bottom: 1.2rem; }
+  .pestana { min-height: 2.7rem; padding: .5rem 1.1rem; border-radius: 999px; border: 1px solid var(--linea); background: var(--papel); font-weight: 600; cursor: pointer; }
+  .pestana[aria-selected="true"] { background: var(--color-marca); border-color: var(--color-marca); color: #fff; }
+  .tipologia { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 2rem; align-items: center; padding: 1.6rem; border-radius: 18px; background: var(--papel); border: 1px solid var(--linea); }
+  .plano { width: 100%; height: auto; color: var(--tinta); }
+  @media (max-width: 820px) { .tipologia { grid-template-columns: 1fr; } }
+  .disponibilidad { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 1.6rem; align-items: start; }
+  @media (max-width: 900px) { .disponibilidad { grid-template-columns: 1fr; } }
+  .edificio { padding: 1.2rem; border-radius: 18px; background: var(--papel); border: 1px solid var(--linea); overflow-x: auto; }
+  .pisos { display: grid; gap: .35rem; min-width: 300px; }
+  .piso { display: grid; grid-template-columns: 3rem repeat(4, minmax(0, 1fr)); gap: .35rem; align-items: center; }
+  .piso > span { font-size: .78rem; font-weight: 600; color: var(--tinta-3); text-align: right; padding-right: .3rem; }
+  .unidad { min-height: 2.6rem; border-radius: 8px; border: 1.5px solid transparent; font-weight: 700; font-size: .85rem; cursor: pointer; transition: transform .15s, box-shadow .15s; }
+  .unidad.disponible { background: var(--disponible-claro); color: var(--disponible); border-color: #b9dcc4; }
+  .unidad.reservada { background: var(--reservada-claro); color: var(--reservada); border-color: #efd5a6; }
+  .unidad.vendida { background: var(--vendida-claro); color: var(--vendida); text-decoration: line-through; cursor: not-allowed; }
+  .unidad.disponible:hover { transform: translateY(-1px); box-shadow: 0 6px 14px -8px rgba(47, 122, 75, .7); }
+  .unidad[aria-pressed="true"] { outline: 3px solid var(--color-marca); outline-offset: 1px; }
+  .leyenda { display: flex; flex-wrap: wrap; gap: .8rem 1.2rem; margin-top: 1rem; font-size: .88rem; color: var(--tinta-2); }
+  .leyenda span { display: inline-flex; align-items: center; gap: .4rem; }
+  .leyenda i { width: .9rem; height: .9rem; border-radius: 4px; }
+  .detalle-unidad { padding: 1.5rem; border-radius: 18px; background: var(--marca-profundo); color: #fff; display: grid; gap: .9rem; }
+  .detalle-unidad h3 { font-size: 1.8rem; }
+  .detalle-unidad .datos dt { color: rgba(255, 255, 255, .6); }
+  .detalle-unidad .datos div { border-color: rgba(255, 255, 255, .18); }
+  .amenities { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: .8rem; }
+  .amenity { display: flex; align-items: center; gap: .7rem; padding: .9rem 1rem; border-radius: 12px; background: var(--papel); border: 1px solid var(--linea); font-weight: 600; }
+  .amenity .i { color: var(--color-marca); width: 1.5em; height: 1.5em; }
+  .linea-tiempo { list-style: none; margin: 0; padding: 0 0 0 1.6rem; border-left: 2px solid var(--marca-claro); display: grid; gap: 1.4rem; }
+  .linea-tiempo li { position: relative; }
+  .linea-tiempo li::before { content: ""; position: absolute; left: calc(-1.6rem - 7px); top: .35rem; width: 12px; height: 12px; border-radius: 50%; background: var(--papel); border: 3px solid var(--color-marca); }
+  .linea-tiempo li.actual::before { background: var(--color-marca); box-shadow: 0 0 0 5px var(--marca-claro); }
+  .linea-tiempo time { font-size: .8rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--oro); }
+  .linea-tiempo h4 { margin: .2rem 0 .25rem; font: 600 1.08rem/1.35 var(--texto); }
+  .linea-tiempo p { color: var(--tinta-2); font-size: .95rem; }
+  .mapa { width: 100%; min-height: 340px; border: 0; border-radius: 18px; background: var(--linea); }
+  .bloque-ficha { margin-top: 4rem; }
+  .bloque-ficha > h2 { font-size: clamp(1.7rem, 3.2vw, 2.3rem); margin-bottom: 1.4rem; }
+
+  /* Calculadoras */
+  .calculadora { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0; border-radius: 22px; overflow: hidden; border: 1px solid var(--linea); background: var(--papel); box-shadow: var(--sombra); }
+  .calculadora-entradas { padding: clamp(1.4rem, 3vw, 2.4rem); display: grid; gap: 1.3rem; align-content: start; }
+  .calculadora-salida { padding: clamp(1.4rem, 3vw, 2.4rem); background: var(--marca-profundo); color: #fff; display: grid; gap: 1.1rem; align-content: start; }
+  @media (max-width: 860px) { .calculadora { grid-template-columns: 1fr; } }
+  .rango { display: grid; gap: .5rem; }
+  .rango-cabeza { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; font-weight: 600; }
+  .rango-cabeza output { font: 600 1.15rem/1 var(--texto); color: var(--color-marca); }
+  input[type="range"] { width: 100%; accent-color: var(--color-marca); height: 1.6rem; }
+  .opciones-boton { display: flex; flex-wrap: wrap; gap: .4rem; }
+  .opciones-boton button { min-height: 2.6rem; padding: .45rem .95rem; border-radius: 10px; border: 1px solid var(--linea); background: #fff; font-weight: 600; cursor: pointer; }
+  .opciones-boton button[aria-pressed="true"] { background: var(--color-marca); border-color: var(--color-marca); color: #fff; }
+  .resultado-grande { font: 500 clamp(2.4rem, 5vw, 3.4rem)/1 var(--display); }
+  .resultado-etiqueta { font-size: .85rem; color: rgba(255, 255, 255, .7); text-transform: uppercase; letter-spacing: .08em; }
+  .desglose { display: grid; gap: .55rem; padding: 0; margin: 0; list-style: none; }
+  .desglose li { display: flex; justify-content: space-between; gap: 1rem; padding-bottom: .55rem; border-bottom: 1px solid rgba(255, 255, 255, .14); }
+  .desglose b { font-variant-numeric: tabular-nums; }
+  .barra-pagos { display: flex; height: .9rem; border-radius: 999px; overflow: hidden; gap: 2px; background: rgba(255, 255, 255, .1); }
+  .barra-pagos span { display: block; height: 100%; }
+  .aviso-calculo { font-size: .82rem; color: rgba(255, 255, 255, .65); }
+  .compra-pasos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 1rem; counter-reset: c; }
+  .compra-pasos article { padding: 1.4rem; border-radius: var(--radio); background: var(--papel); border: 1px solid var(--linea); counter-increment: c; }
+  .compra-pasos article::before { content: counter(c); display: inline-grid; place-items: center; width: 2.2rem; height: 2.2rem; border-radius: 50%; background: var(--color-marca); color: #fff; font-weight: 700; margin-bottom: .8rem; }
+  .compra-pasos h3 { font-size: 1.2rem; margin-bottom: .35rem; }
+  .compra-pasos p { color: var(--tinta-2); font-size: .95rem; }
+
+  /* Empresa, servicios, preguntas, contacto */
+  .dos-columnas { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(2rem, 5vw, 4rem); align-items: center; }
+  .dos-columnas img { border-radius: 22px; aspect-ratio: 4 / 5; object-fit: cover; width: 100%; }
+  @media (max-width: 860px) { .dos-columnas { grid-template-columns: 1fr; } .dos-columnas img { aspect-ratio: 16 / 10; } }
+  .sobre-texto { font-size: 1.12rem; color: var(--tinta-2); margin: 1rem 0 1.4rem; }
+  .lista-check { list-style: none; padding: 0; margin: 0; display: grid; gap: .7rem; }
+  .lista-check li { display: flex; gap: .65rem; }
+  .lista-check .i { color: var(--disponible); margin-top: .2rem; }
+  .preguntas { max-width: 52rem; }
+  .preguntas details { border-bottom: 1px solid var(--linea); padding: 1.15rem 0; }
+  .preguntas summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; gap: 1rem; font: 500 1.2rem/1.35 var(--display); }
+  .preguntas summary::-webkit-details-marker { display: none; }
+  .preguntas summary::after { content: "+"; font: 400 1.6rem/1 var(--texto); color: var(--color-marca); transition: transform .2s; }
+  .preguntas details[open] summary::after { transform: rotate(45deg); }
+  .preguntas details p { margin-top: .7rem; color: var(--tinta-2); max-width: 62ch; }
+  .agenda { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 1.4rem; align-items: start; }
+  @media (max-width: 900px) { .agenda { grid-template-columns: 1fr; } }
+  .agenda-caja { padding: clamp(1.4rem, 3vw, 2.2rem); border-radius: 22px; background: var(--papel); border: 1px solid var(--linea); box-shadow: var(--sombra); display: grid; gap: 1.3rem; }
+  .paso-agenda { display: grid; gap: .6rem; }
+  .paso-agenda > span { font-weight: 600; }
+  .dias { display: grid; grid-template-columns: repeat(auto-fill, minmax(4.4rem, 1fr)); gap: .4rem; }
+  .dias button { display: grid; gap: .1rem; padding: .55rem .3rem; border-radius: 12px; border: 1px solid var(--linea); background: #fff; cursor: pointer; text-align: center; line-height: 1.2; }
+  .dias button small { font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; color: var(--tinta-3); }
+  .dias button b { font-size: 1.15rem; }
+  .dias button[aria-pressed="true"] { background: var(--color-marca); border-color: var(--color-marca); color: #fff; }
+  .dias button[aria-pressed="true"] small { color: rgba(255, 255, 255, .8); }
+  .error-form { color: #b42318; font-weight: 600; font-size: .92rem; }
+  .canales { display: grid; gap: .8rem; }
+  .canal { display: flex; align-items: center; gap: .9rem; padding: 1rem 1.1rem; border-radius: 14px; background: var(--papel); border: 1px solid var(--linea); text-decoration: none; }
+  .canal .icono { display: inline-grid; place-items: center; width: 2.7rem; height: 2.7rem; border-radius: 50%; background: var(--marca-tenue); color: var(--color-marca); flex: none; }
+  .canal b { display: block; }
+  .canal small { color: var(--tinta-2); }
+  .cierre { position: relative; isolation: isolate; overflow: hidden; border-radius: 26px; padding: clamp(2.4rem, 6vw, 4.5rem); color: #fff; background: var(--marca-profundo); }
+  .cierre img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; opacity: .35; }
+  .cierre::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(15, 39, 64, .95), rgba(15, 39, 64, .55)); }
+  .cierre h2 { font-size: clamp(2rem, 4.4vw, 3.2rem); max-width: 18ch; margin-bottom: 1rem; }
+  .cierre p { max-width: 52ch; color: rgba(255, 255, 255, .85); margin-bottom: 1.8rem; }
+
+  /* Pie y barra del celular */
+  .pie { background: #10161d; color: rgba(255, 255, 255, .78); padding: 4rem 0 6rem; font-size: .95rem; }
+  .pie-grilla { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 2rem; }
+  @media (max-width: 760px) { .pie-grilla { grid-template-columns: 1fr; } }
+  .pie .logo [data-radar="logo"] { color: #fff; }
+  .pie h3 { font: 600 .82rem/1.3 var(--texto); letter-spacing: .12em; text-transform: uppercase; color: #fff; margin-bottom: .9rem; }
+  .pie ul { list-style: none; padding: 0; margin: 0; display: grid; gap: .5rem; }
+  .pie a { text-decoration: none; }
+  .pie a:hover { color: #fff; }
+  .pie-legal { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .8rem; margin-top: 3rem; padding-top: 1.4rem; border-top: 1px solid rgba(255, 255, 255, .12); font-size: .85rem; color: rgba(255, 255, 255, .55); }
+  .barra-movil { display: none; }
+  @media (max-width: 720px) {
+    .barra-movil { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; padding: .6rem .8rem calc(.6rem + env(safe-area-inset-bottom));
+      background: rgba(255, 253, 249, .96); backdrop-filter: blur(10px); border-top: 1px solid var(--linea); }
+    .barra-movil .boton { min-height: 3rem; }
+    .barra-movil .boton:only-child { grid-column: 1 / -1; }
+  }
+
+  /* Aparecer al llegar */
+  .js .aparecer { opacity: 0; transform: translateY(18px); transition: opacity .7s ease, transform .7s ease; }
+  .js .aparecer.visible { opacity: 1; transform: none; }
+  @media (prefers-reduced-motion: reduce) { .js .aparecer { opacity: 1; transform: none; transition: none; } * { scroll-behavior: auto !important; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12Z"/><path d="M9 10.5h6M9 13.5h4"/></symbol>
+  <symbol id="i-tel" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+  <symbol id="i-flecha" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-volver" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7"/></symbol>
+  <symbol id="i-estrella" viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3Z"/></symbol>
+  <symbol id="i-obra" viewBox="0 0 24 24"><path d="M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6"/></symbol>
+  <symbol id="i-escudo" viewBox="0 0 24 24"><path d="M12 3 5 6v6c0 4.5 3 7.8 7 9 4-1.2 7-4.5 7-9V6l-7-3Z"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-calendario" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-cuotas" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></symbol>
+  <symbol id="i-grafico" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+  <symbol id="i-llave" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M16 7l3 3M14 9l2 2"/></symbol>
+  <symbol id="i-pileta" viewBox="0 0 24 24"><path d="M3 17c1.5 1.3 3 1.3 4.5 0s3-1.3 4.5 0 3 1.3 4.5 0 3-1.3 4.5 0M3 21c1.5 1.3 3 1.3 4.5 0s3-1.3 4.5 0 3 1.3 4.5 0 3-1.3 4.5 0M8 14V5a2 2 0 0 1 4 0M16 14V5a2 2 0 0 0-4 0M8 9h8"/></symbol>
+  <symbol id="i-pesa" viewBox="0 0 24 24"><path d="M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12"/></symbol>
+  <symbol id="i-sol" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-auto" viewBox="0 0 24 24"><path d="M5 16h14M6 16l1.5-5h9L18 16M5 16v3M19 16v3"/><circle cx="8" cy="16" r="1"/><circle cx="16" cy="16" r="1"/></symbol>
+  <symbol id="i-hoja" viewBox="0 0 24 24"><path d="M5 19c0-8 5-13 15-14-1 10-6 15-14 15"/><path d="M5 19 13 11"/></symbol>
+  <symbol id="i-seguridad" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-cowork" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/></symbol>
+  <symbol id="i-parrilla" viewBox="0 0 24 24"><path d="M4 10h16a8 8 0 0 1-16 0ZM8 18l-2 3M16 18l2 3M9 6c0-1 1-1.5 1-2.5M14 6c0-1 1-1.5 1-2.5"/></symbol>
+  <symbol id="i-documento" viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-foto" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-9 8"/></symbol>
+</svg>
+
+<header class="cabecera">
+  <div class="contenedor">
+    <a class="logo" href="#inicio" data-ir="inicio" aria-label="Inicio"><span data-radar="logo">{{nombre}}</span></a>
+    <nav class="menu" id="menu" aria-label="Páginas">
+      <a href="#inicio" data-ir="inicio">Inicio</a>
+      <a href="#emprendimientos" data-ir="emprendimientos">Emprendimientos</a>
+      <a href="#financiacion" data-ir="financiacion">Financiación</a>
+      <a href="#invertir" data-ir="invertir">Invertir</a>
+      <a href="#empresa" data-ir="empresa">La desarrolladora</a>
+      <a href="#contacto" data-ir="contacto">Contacto</a>
+      <a class="boton boton-marca boton-chico" data-solo-whatsapp href="https://wa.me/5491100000000?text=Hola%2C%20quiero%20informaci%C3%B3n%20sobre%20sus%20emprendimientos." target="_blank" rel="noopener"><svg class="i"><use href="#i-chat"/></svg>WhatsApp</a>
+      <a class="boton boton-marca boton-chico" data-sin-whatsapp hidden href="tel:+5491100000000"><svg class="i"><use href="#i-tel"/></svg>Llamar</a>
+    </nav>
+    <button class="boton-menu" id="boton-menu" type="button" aria-expanded="false" aria-controls="menu" aria-label="Abrir el menú"><svg class="i"><use href="#i-menu"/></svg></button>
+  </div>
+</header>
+
+<main id="contenido">
+
+<!-- ============ INICIO ============ -->
+<section data-pagina="inicio" aria-label="Inicio">
+  <div class="hero">
+    <img class="hero-foto" src="https://images.unsplash.com/photo-1567684014761-b65e2e59b9eb?auto=format&fit=crop&w=2000&q=70" alt="" fetchpriority="high">
+    <div class="contenedor">
+      <p class="antetitulo"><span>{{nombre}}<span data-radar-si="ciudad"> · {{ciudad}}</span></span></p>
+      <h1 tabindex="-1">{{titulo|Departamentos para vivir o invertir, con la obra siempre a la vista}}</h1>
+      <p class="bajada">{{bajada|Emprendimientos en pozo, en construcción y terminados. Unidades disponibles piso por piso, el avance de cada obra y tu plan de pagos en minutos.}}</p>
+      <div class="hero-acciones">
+        <a class="boton boton-claro" href="#emprendimientos" data-ir="emprendimientos">Ver emprendimientos<svg class="i"><use href="#i-flecha"/></svg></a>
+        <a class="boton boton-vidrio" id="whatsapp-principal" href="https://wa.me/5491100000000?text=Hola%2C%20quiero%20informaci%C3%B3n%20sobre%20sus%20emprendimientos." target="_blank" rel="noopener"><svg class="i"><use href="#i-chat"/></svg>{{boton|Consultar unidades}}</a>
+      </div>
+      <p class="google" data-radar-si="puntaje"><svg class="i"><use href="#i-estrella"/></svg>{{puntaje}} en Google · {{resenas}} reseñas</p>
+    </div>
+  </div>
+
+  <div class="contenedor buscador">
+    <div class="buscador-caja aparecer" id="buscador" role="search" aria-label="Buscar unidades">
+      <label class="campo">Etapa<select id="bus-estado"><option value="todos">Todas</option><option value="pozo">En pozo</option><option value="obra">En construcción</option><option value="inmediata">Entrega inmediata</option></select></label>
+      <label class="campo"><span data-tipologia="titulo">Ambientes</span><select id="bus-ambientes" data-tipologia="opciones"><option value="todos">Cualquiera</option><option value="1">Monoambiente</option><option value="2">2 ambientes</option><option value="3">3 ambientes o más</option></select></label>
+      <label class="campo">Para<select id="bus-objetivo"><option value="vivir">Vivir</option><option value="invertir">Invertir</option></select></label>
+      <button class="boton boton-marca" type="button" id="bus-buscar">Buscar unidades<svg class="i"><use href="#i-flecha"/></svg></button>
+    </div>
+  </div>
+
+  <div class="seccion">
+    <div class="contenedor">
+      <div class="caminos">
+        <a class="camino aparecer" href="#emprendimientos" data-ir="emprendimientos">
+          <img src="https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=1200&q=70" alt="" loading="lazy">
+          <p class="antetitulo" style="color:#e9d3ab">Para vivir</p>
+          <h3>Un lugar pensado para quedarse</h3>
+          <p>Plantas funcionales, buena luz y amenities para el día a día. Las unidades disponibles y su avance, a la vista.</p>
+          <span class="flecha">Ver unidades<svg class="i"><use href="#i-flecha"/></svg></span>
+        </a>
+        <a class="camino aparecer" href="#invertir" data-ir="invertir">
+          <img src="https://images.unsplash.com/photo-1626178793926-22b28830aa30?auto=format&fit=crop&w=1200&q=70" alt="" loading="lazy">
+          <p class="antetitulo" style="color:#e9d3ab">Para invertir</p>
+          <h3>Ladrillos que trabajan para tu futuro</h3>
+          <p>La renta de una unidad, la diferencia entre comprar en pozo y terminado, y tu plan de pagos, calculados en un minuto.</p>
+          <span class="flecha">Calcular la inversión<svg class="i"><use href="#i-flecha"/></svg></span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <div class="seccion papel" style="padding-top:clamp(3rem,7vw,5rem)">
+    <div class="contenedor">
+      <div class="cabeza-seccion">
+        <div><p class="antetitulo">Emprendimiento destacado</p><h2 class="titulo-seccion">La obra que más se está moviendo</h2></div>
+        <a class="enlace" href="#emprendimientos" data-ir="emprendimientos">Ver todos<svg class="i"><use href="#i-flecha"/></svg></a>
+      </div>
+      <article class="destacado aparecer" id="destacado"></article>
+    </div>
+  </div>
+
+  <div class="seccion">
+    <div class="contenedor">
+      <p class="antetitulo">Por qué {{nombre}}</p>
+      <h2 class="titulo-seccion">Comprar en pozo, sin dudas sobre la obra</h2>
+      <div class="grilla-4" style="margin-top:2.4rem">
+        <article class="tarjeta aparecer"><span class="icono"><svg class="i"><use href="#i-obra"/></svg></span><h3>{{diferencial1|La obra a la vista}}</h3><p>{{diferencial1_texto|Cada mes publicamos el avance con fotos y el porcentaje real de cada emprendimiento.}}</p></article>
+        <article class="tarjeta aparecer"><span class="icono"><svg class="i"><use href="#i-cuotas"/></svg></span><h3>{{diferencial2|Cuotas claras}}</h3><p>{{diferencial2_texto|Anticipo, cuotas y saldo por escrito desde el primer día, sin letra chica.}}</p></article>
+        <article class="tarjeta aparecer"><span class="icono"><svg class="i"><use href="#i-escudo"/></svg></span><h3>{{diferencial3|Tu inversión protegida}}</h3><p>{{diferencial3_texto|Cada emprendimiento con su estructura legal y la documentación disponible para revisar antes de firmar.}}</p></article>
+        <article class="tarjeta aparecer" data-radar-si="diferencial4"><span class="icono"><svg class="i"><use href="#i-llave"/></svg></span><h3>{{diferencial4|Posventa real}}</h3><p>{{diferencial4_texto|Después de la entrega seguimos: un canal directo para cualquier ajuste de la unidad.}}</p></article>
+      </div>
+    </div>
+  </div>
+
+  <div class="seccion noche">
+    <div class="contenedor">
+      <p class="antetitulo" style="color:#e9d3ab">Cómo se compra</p>
+      <h2 class="titulo-seccion">De la reserva a la escritura, en cinco pasos</h2>
+      <p class="bajada-seccion">Te acompañamos en cada uno, con la documentación por escrito y una persona a cargo de tu compra.</p>
+      <ol class="pasos" style="margin-top:2.6rem">
+        <li class="aparecer"><h3>Reserva</h3><p>Se elige la unidad y se reserva con un pago inicial: queda bloqueada a tu nombre.</p></li>
+        <li class="aparecer"><h3>Contrato</h3><p>Se firma el contrato con el precio, el plan de pagos y la fecha estimada de entrega.</p></li>
+        <li class="aparecer"><h3>Cuotas</h3><p>Las cuotas se pagan mientras avanza la obra, con el progreso a la vista cada mes.</p></li>
+        <li class="aparecer"><h3>Posesión</h3><p>Recorremos juntos la unidad terminada, la revisamos y te entregamos las llaves.</p></li>
+        <li class="aparecer"><h3>Escritura</h3><p>La unidad se escritura a tu nombre con toda la documentación de la obra en regla.</p></li>
+      </ol>
+      <div class="hero-acciones"><a class="boton boton-claro" href="#financiacion" data-ir="financiacion">Simular mis cuotas<svg class="i"><use href="#i-flecha"/></svg></a></div>
+    </div>
+  </div>
+
+  <div class="seccion papel">
+    <div class="contenedor dos-columnas">
+      <div>
+        <p class="antetitulo">Preguntas frecuentes</p>
+        <h2 class="titulo-seccion">Lo que todos preguntan antes de comprar</h2>
+        <p class="bajada-seccion">Si tu duda no está acá, te respondemos en el día.</p>
+        <div class="hero-acciones">
+          <a class="boton boton-marca" data-solo-whatsapp href="https://wa.me/5491100000000?text=Hola%2C%20tengo%20una%20consulta%20sobre%20sus%20emprendimientos." target="_blank" rel="noopener"><svg class="i"><use href="#i-chat"/></svg>Hacer una consulta</a>
+          <a class="boton boton-marca" data-sin-whatsapp hidden href="tel:+5491100000000"><svg class="i"><use href="#i-tel"/></svg>Llamar ahora</a>
+        </div>
+      </div>
+      <div class="preguntas">
+        <details><summary>{{pregunta1|¿Cómo sé que la obra se va a terminar?}}</summary><p>{{respuesta1|Publicamos el avance de cada emprendimiento todos los meses con fotos, y antes de firmar se puede revisar la documentación del proyecto y visitar la obra.}}</p></details>
+        <details><summary>{{pregunta2|¿Qué formas de pago tienen?}}</summary><p>{{respuesta2|Contado, anticipo y cuotas durante la obra, y en algunos casos un saldo a la posesión. El plan se simula en Financiación y te lo confirmamos por escrito.}}</p></details>
+        <details><summary>{{pregunta3|¿Cómo se ajustan las cuotas?}}</summary><p>{{respuesta3|Depende del emprendimiento: en algunos son fijas y en otros se ajustan por un índice de costo de la construcción. Te lo explicamos con números antes de reservar.}}</p></details>
+        <details data-radar-si="pregunta4"><summary>{{pregunta4|¿Puedo visitar la obra?}}</summary><p>{{respuesta4|Sí. Coordinamos visitas al showroom y a la obra en días y horarios fijos, con alguien del equipo que te muestra todo.}}</p></details>
+        <details data-radar-si="pregunta5"><summary>{{pregunta5|¿Qué pasa después de la entrega?}}</summary><p>{{respuesta5|Hay un canal directo de posventa para cualquier ajuste de la unidad.}}</p></details>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ EMPRENDIMIENTOS ============ -->
+<section data-pagina="emprendimientos" aria-labelledby="t-emprendimientos" hidden>
+  <div class="seccion">
+    <div class="contenedor">
+      <p class="antetitulo">Emprendimientos</p>
+      <h1 class="titulo-seccion" id="t-emprendimientos" tabindex="-1">Tu próxima unidad</h1>
+      <p class="bajada-seccion" style="margin-bottom:2rem">Por etapa y por tipo de unidad. Cada ficha tiene las unidades disponibles piso por piso, los planos y el avance de obra.</p>
+      <div class="filtros" role="group" aria-label="Filtros">
+        <div class="chips" id="filtro-estado">
+          <button type="button" class="chip" data-estado="todos" aria-pressed="true">Todos <small></small></button>
+          <button type="button" class="chip" data-estado="pozo" aria-pressed="false">En pozo <small></small></button>
+          <button type="button" class="chip" data-estado="obra" aria-pressed="false">En construcción <small></small></button>
+          <button type="button" class="chip" data-estado="inmediata" aria-pressed="false">Entrega inmediata <small></small></button>
+        </div>
+        <label class="campo"><span data-tipologia="titulo">Ambientes</span><select id="filtro-ambientes" data-tipologia="opciones"><option value="todos">Cualquiera</option><option value="1">Monoambiente</option><option value="2">2 ambientes</option><option value="3">3 ambientes o más</option></select></label>
+        <label class="campo">Ordenar<select id="filtro-orden"><option value="entrega">Entrega más próxima</option><option value="precio">Precio más bajo</option></select></label>
+      </div>
+      <div class="proyectos" id="lista-proyectos" aria-live="polite"></div>
+      <p class="vacio" id="sin-proyectos" hidden>No hay emprendimientos con esos filtros. <button type="button" class="enlace" id="limpiar-filtros" style="background:none;border:0;cursor:pointer">Ver todos</button></p>
+      <p class="nota-ejemplo"><svg class="i"><use href="#i-foto"/></svg><span>Emprendimientos, precios e imágenes de ejemplo para esta propuesta: acá van los de {{nombre}}, con sus fotos, su disponibilidad y sus precios reales.</span></p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FICHA ============ -->
+<section data-pagina="ficha" aria-labelledby="ficha-nombre" hidden>
+  <div class="seccion" style="padding-top:2.5rem">
+    <div class="contenedor">
+      <a class="volver" href="#emprendimientos" data-ir="emprendimientos"><svg class="i"><use href="#i-volver"/></svg>Todos los emprendimientos</a>
+      <div class="ficha-cabeza">
+        <div class="galeria">
+          <div class="galeria-principal"><img id="ficha-foto" src="" alt=""></div>
+          <div class="miniaturas" id="ficha-miniaturas"></div>
+        </div>
+        <aside class="ficha-resumen">
+          <span class="estado" id="ficha-estado"></span>
+          <h1 id="ficha-nombre" tabindex="-1"></h1>
+          <p class="lugar"><svg class="i"><use href="#i-pin"/></svg><span id="ficha-lugar"></span></p>
+          <p id="ficha-descripcion" style="color:var(--tinta-2)"></p>
+          <div class="avance" id="ficha-avance"></div>
+          <dl class="datos" id="ficha-datos"></dl>
+          <div class="acciones">
+            <a class="boton boton-marca" data-solo-whatsapp data-consulta="ficha" href="https://wa.me/5491100000000" target="_blank" rel="noopener"><svg class="i"><use href="#i-chat"/></svg>Consultar</a>
+            <a class="boton boton-marca" data-sin-whatsapp hidden href="tel:+5491100000000"><svg class="i"><use href="#i-tel"/></svg>Llamar</a>
+            <a class="boton boton-borde" href="#contacto" data-ir="contacto" data-visita>Agendar visita</a>
+          </div>
+        </aside>
+      </div>
+
+      <div class="bloque-ficha">
+        <h2>Tipologías</h2>
+        <div class="pestanas" role="tablist" aria-label="Tipologías" id="tipologias-pestanas"></div>
+        <div class="tipologia" id="tipologia" role="tabpanel"></div>
+      </div>
+
+      <div class="bloque-ficha">
+        <h2>Unidades disponibles</h2>
+        <div class="disponibilidad">
+          <div class="edificio">
+            <div class="pisos" id="pisos" role="group" aria-label="Unidades por piso"></div>
+            <div class="leyenda" id="leyenda"></div>
+          </div>
+          <div class="detalle-unidad" id="detalle-unidad" aria-live="polite"></div>
+        </div>
+      </div>
+
+      <div class="bloque-ficha">
+        <h2>Amenities</h2>
+        <div class="amenities" id="ficha-amenities"></div>
+      </div>
+
+      <div class="bloque-ficha dos-columnas" style="align-items:start">
+        <div>
+          <h2 style="font-size:clamp(1.7rem,3.2vw,2.3rem);margin-bottom:1.4rem">Avance de obra</h2>
+          <ol class="linea-tiempo" id="linea-tiempo"></ol>
+        </div>
+        <div>
+          <h2 style="font-size:clamp(1.7rem,3.2vw,2.3rem);margin-bottom:1.4rem">Ubicación</h2>
+          <iframe class="mapa" title="Mapa" loading="lazy" src="https://maps.google.com/maps?q=Buenos%20Aires&amp;z=13&amp;output=embed"></iframe>
+          <p class="lugar" style="margin-top:.8rem" data-radar-si="direccion"><svg class="i"><use href="#i-pin"/></svg>Showroom: {{direccion}}</p>
+        </div>
+      </div>
+      <p class="nota-ejemplo"><svg class="i"><use href="#i-foto"/></svg><span>Ficha de ejemplo: unidades, precios, planos y avance ilustrativos. En el sitio de {{nombre}} se cargan los reales y se actualizan sin tocar código.</span></p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FINANCIACIÓN ============ -->
+<section data-pagina="financiacion" aria-labelledby="t-financiacion" hidden>
+  <div class="seccion">
+    <div class="contenedor">
+      <p class="antetitulo">Financiación</p>
+      <h1 class="titulo-seccion" id="t-financiacion" tabindex="-1">Tu plan de pagos en un minuto</h1>
+      <p class="bajada-seccion" style="margin-bottom:2.4rem">Con cada cambio se ve cuánto queda de anticipo, de cuota y a la entrega. Cuando el plan cierre, con un toque nos llega y te lo confirmamos por escrito.</p>
+      <div class="calculadora aparecer">
+        <div class="calculadora-entradas">
+          <label class="campo">Precio de la unidad<input id="fin-precio" type="number" inputmode="numeric" min="10000" step="1000"></label>
+          <div class="rango"><div class="rango-cabeza"><label for="fin-anticipo">Anticipo</label><output id="fin-anticipo-txt"></output></div><input id="fin-anticipo" type="range" min="20" max="60" step="5" value="30"></div>
+          <div class="rango"><div class="rango-cabeza"><label for="fin-posesion">Saldo a la posesión</label><output id="fin-posesion-txt"></output></div><input id="fin-posesion" type="range" min="0" max="40" step="5" value="20"></div>
+          <div class="paso-agenda"><span>Cuotas</span><div class="opciones-boton" id="fin-cuotas"><button type="button" data-n="12">12</button><button type="button" data-n="24">24</button><button type="button" data-n="36" aria-pressed="true">36</button><button type="button" data-n="48">48</button><button type="button" data-n="60">60</button></div></div>
+          <div class="paso-agenda"><span>Ajuste de las cuotas</span><div class="opciones-boton" id="fin-ajuste"><button type="button" data-ajuste="fijas" aria-pressed="true">Fijas</button><button type="button" data-ajuste="indice">Por índice de la construcción</button></div></div>
+        </div>
+        <div class="calculadora-salida" aria-live="polite">
+          <p class="resultado-etiqueta">Cuota mensual</p>
+          <p class="resultado-grande" id="fin-cuota"></p>
+          <p id="fin-ajuste-txt" class="aviso-calculo"></p>
+          <div class="barra-pagos" id="fin-barra" aria-hidden="true"></div>
+          <ul class="desglose" id="fin-desglose"></ul>
+          <a class="boton boton-claro" data-solo-whatsapp id="fin-enviar" href="https://wa.me/5491100000000" target="_blank" rel="noopener"><svg class="i"><use href="#i-chat"/></svg>Quiero este plan</a>
+          <a class="boton boton-claro" data-sin-whatsapp hidden href="tel:+5491100000000"><svg class="i"><use href="#i-tel"/></svg>Llamar para confirmarlo</a>
+          <p class="aviso-calculo">Simulación orientativa con valores de ejemplo. Las condiciones de cada emprendimiento se confirman por escrito antes de reservar.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="seccion papel">
+    <div class="contenedor">
+      <p class="antetitulo">Formas de pago</p>
+      <h2 class="titulo-seccion">Para cada bolsillo, un camino</h2>
+      <div class="compra-pasos" style="margin-top:2rem">
+        <article class="aparecer"><h3>Contado</h3><p>El mejor precio de lista, con la unidad escriturada a tu nombre al terminar la obra.</p></article>
+        <article class="aparecer"><h3>Anticipo y cuotas</h3><p>Una parte al reservar y el resto en cuotas mientras la obra avanza.</p></article>
+        <article class="aparecer"><h3>Saldo a la posesión</h3><p>Una parte se paga al recibir la unidad: ideal si vas a vender otra propiedad o pedir un crédito.</p></article>
+        <article class="aparecer"><h3>Otras propuestas</h3><p>Escuchamos propuestas de pago con otros bienes, según el emprendimiento.</p></article>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ INVERTIR ============ -->
+<section data-pagina="invertir" aria-labelledby="t-invertir" hidden>
+  <div class="seccion">
+    <div class="contenedor">
+      <p class="antetitulo">Invertir</p>
+      <h1 class="titulo-seccion" id="t-invertir" tabindex="-1">¿Cuánto rinde una unidad?</h1>
+      <p class="bajada-seccion" style="margin-bottom:2.4rem">Con el precio, el alquiler esperado y los gastos, la cuenta muestra la renta anual, en cuántos años se recupera y cuánto se gana comprando en pozo.</p>
+      <div class="calculadora aparecer">
+        <div class="calculadora-entradas">
+          <label class="campo">Precio de compra<input id="inv-precio" type="number" inputmode="numeric" min="10000" step="1000"></label>
+          <label class="campo">Alquiler mensual estimado<input id="inv-alquiler" type="number" inputmode="numeric" min="0" step="10"></label>
+          <div class="rango"><div class="rango-cabeza"><label for="inv-gastos">Gastos sobre el alquiler (impuestos, mantenimiento)</label><output id="inv-gastos-txt"></output></div><input id="inv-gastos" type="range" min="0" max="40" step="1" value="15"></div>
+          <div class="rango"><div class="rango-cabeza"><label for="inv-vacancia">Meses sin inquilino por año</label><output id="inv-vacancia-txt"></output></div><input id="inv-vacancia" type="range" min="0" max="4" step="1" value="1"></div>
+          <div class="rango"><div class="rango-cabeza"><label for="inv-pozo">Diferencia entre pozo y terminado</label><output id="inv-pozo-txt"></output></div><input id="inv-pozo" type="range" min="0" max="40" step="1" value="20"></div>
+        </div>
+        <div class="calculadora-salida" aria-live="polite">
+          <p class="resultado-etiqueta">Renta neta anual</p>
+          <p class="resultado-grande" id="inv-renta"></p>
+          <ul class="desglose" id="inv-desglose"></ul>
+          <a class="boton boton-claro" data-solo-whatsapp id="inv-enviar" href="https://wa.me/5491100000000" target="_blank" rel="noopener"><svg class="i"><use href="#i-chat"/></svg>Quiero asesoramiento</a>
+          <a class="boton boton-claro" data-sin-whatsapp hidden href="tel:+5491100000000"><svg class="i"><use href="#i-tel"/></svg>Llamar a un asesor</a>
+          <p class="aviso-calculo">Cálculo orientativo. No es una recomendación de inversión: los valores reales dependen de cada unidad y del mercado.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="seccion papel">
+    <div class="contenedor">
+      <p class="antetitulo">Por qué en pozo</p>
+      <h2 class="titulo-seccion">Lo que hace distinta una compra en pozo</h2>
+      <div class="grilla-4" style="margin-top:2rem">
+        <article class="tarjeta aparecer"><span class="icono"><svg class="i"><use href="#i-grafico"/></svg></span><h3>Mejor precio de entrada</h3><p>Comprar al comienzo de la obra suele costar menos que comprar terminado.</p></article>
+        <article class="tarjeta aparecer"><span class="icono"><svg class="i"><use href="#i-cuotas"/></svg></span><h3>Pagos en el tiempo</h3><p>La inversión se reparte en cuotas mientras la obra avanza.</p></article>
+        <article class="tarjeta aparecer"><span class="icono"><svg class="i"><use href="#i-llave"/></svg></span><h3>Primero en elegir</h3><p>Las mejores orientaciones y pisos se reservan al principio.</p></article>
+        <article class="tarjeta aparecer"><span class="icono"><svg class="i"><use href="#i-escudo"/></svg></span><h3>Con información</h3><p>Avance mensual, documentación del proyecto y visitas a la obra.</p></article>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ LA DESARROLLADORA ============ -->
+<section data-pagina="empresa" aria-labelledby="t-empresa" hidden>
+  <div class="seccion">
+    <div class="contenedor dos-columnas">
+      <div>
+        <p class="antetitulo">La desarrolladora</p>
+        <h1 class="titulo-seccion" id="t-empresa" tabindex="-1">{{nombre}}</h1>
+        <p class="sobre-texto">{{sobre|Desarrollamos emprendimientos residenciales pensados para vivir bien y para conservar su valor. Nos ocupamos de todo el proceso: el terreno, el proyecto, la obra y la entrega, con la información siempre disponible para quien compra.}}</p>
+        <p class="google" data-radar-si="puntaje" style="background:var(--marca-tenue);color:var(--marca-profundo)"><svg class="i"><use href="#i-estrella"/></svg>{{puntaje}} en Google · {{resenas}} reseñas</p>
+      </div>
+      <img src="https://images.unsplash.com/photo-1515263487990-61b07816b324?auto=format&fit=crop&w=1200&q=70" alt="Edificio residencial moderno" loading="lazy">
+    </div>
+  </div>
+  <div class="seccion papel">
+    <div class="contenedor">
+      <p class="antetitulo">Qué hacemos</p>
+      <h2 class="titulo-seccion">Del terreno a la escritura</h2>
+      <div class="grilla-4" style="margin-top:2rem">
+        <article class="tarjeta aparecer"><h3>{{servicio1|Desarrollo de emprendimientos}}</h3><p>{{servicio1_texto|Buscamos el terreno, armamos el proyecto y lo llevamos adelante hasta la entrega.}}</p></article>
+        <article class="tarjeta aparecer"><h3>{{servicio2|Venta de unidades}}</h3><p>{{servicio2_texto|Departamentos, casas y locales en pozo, en construcción y terminados.}}</p></article>
+        <article class="tarjeta aparecer"><h3>{{servicio3|Inversión en pozo}}</h3><p>{{servicio3_texto|Asesoramiento para invertir con planes de pago acordes a cada caso.}}</p></article>
+        <article class="tarjeta aparecer" data-radar-si="servicio4"><h3>{{servicio4|Construcción}}</h3><p>{{servicio4_texto|Equipo de obra propio con dirección técnica en cada emprendimiento.}}</p></article>
+        <article class="tarjeta aparecer" data-radar-si="servicio5"><h3>{{servicio5|Posventa}}</h3><p>{{servicio5_texto|Un canal directo para resolver cualquier ajuste después de la entrega.}}</p></article>
+        <article class="tarjeta aparecer" data-radar-si="servicio6"><h3>{{servicio6|Terrenos}}</h3><p>{{servicio6_texto|Evaluamos terrenos para nuevos emprendimientos.}}</p></article>
+      </div>
+    </div>
+  </div>
+  <div class="seccion">
+    <div class="contenedor dos-columnas">
+      <img src="https://images.unsplash.com/photo-1599707254554-027aeb4deacd?auto=format&fit=crop&w=1200&q=70" alt="Edificio en construcción con grúas" loading="lazy">
+      <div>
+        <p class="antetitulo">Cómo trabajamos</p>
+        <h2 class="titulo-seccion">Transparencia en cada etapa</h2>
+        <ul class="lista-check" style="margin-top:1.4rem">
+          <li><svg class="i"><use href="#i-check"/></svg><span><b>Proyecto aprobado</b> antes de salir a la venta, con planos y memoria descriptiva para revisar.</span></li>
+          <li><svg class="i"><use href="#i-check"/></svg><span><b>Estructura legal clara</b> para cada emprendimiento y contratos por escrito.</span></li>
+          <li><svg class="i"><use href="#i-check"/></svg><span><b>Reporte mensual de avance</b> con fotos y porcentaje de obra.</span></li>
+          <li><svg class="i"><use href="#i-check"/></svg><span><b>Visitas a la obra</b> con alguien del equipo, en días fijos.</span></li>
+          <li><svg class="i"><use href="#i-check"/></svg><span><b>Entrega con revisión</b> de la unidad y posventa directa.</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ CONTACTO ============ -->
+<section data-pagina="contacto" aria-labelledby="t-contacto" hidden>
+  <div class="seccion">
+    <div class="contenedor">
+      <p class="antetitulo">Contacto</p>
+      <h1 class="titulo-seccion" id="t-contacto" tabindex="-1">Agendar una visita</h1>
+      <p class="bajada-seccion" style="margin-bottom:2.4rem">Qué ver, qué día y en qué horario: te lo confirmamos por WhatsApp.</p>
+      <div class="agenda">
+        <div class="agenda-caja aparecer" id="agenda" role="group" aria-labelledby="t-contacto">
+          <div class="paso-agenda"><span>Qué visitar</span><div class="opciones-boton" id="ag-tipo"><button type="button" data-v="el showroom" aria-pressed="true">Showroom</button><button type="button" data-v="la obra">La obra</button><button type="button" data-v="una videollamada">Videollamada</button></div></div>
+          <label class="campo">Emprendimiento<select id="ag-proyecto"></select></label>
+          <div class="paso-agenda"><span>Día</span><div class="dias" id="ag-dias"></div></div>
+          <div class="paso-agenda"><span>Horario</span><div class="opciones-boton" id="ag-horario"><button type="button" data-v="a la mañana">Mañana</button><button type="button" data-v="al mediodía">Mediodía</button><button type="button" data-v="a la tarde">Tarde</button></div></div>
+          <label class="campo">Tu nombre<input id="ag-nombre" autocomplete="name" placeholder="Para saber a quién esperamos"></label>
+          <p class="error-form" id="ag-error" hidden role="alert">Falta elegir el día y el horario.</p>
+          <button class="boton boton-marca" type="button" id="ag-enviar" data-solo-whatsapp><svg class="i"><use href="#i-calendario"/></svg>Pedir la visita por WhatsApp</button>
+          <a class="boton boton-marca" data-sin-whatsapp hidden href="tel:+5491100000000"><svg class="i"><use href="#i-tel"/></svg>Llamar para coordinar</a>
+        </div>
+        <div class="canales">
+          <a class="canal aparecer" data-solo-whatsapp href="https://wa.me/5491100000000?text=Hola%2C%20quiero%20hacer%20una%20consulta." target="_blank" rel="noopener"><span class="icono"><svg class="i"><use href="#i-chat"/></svg></span><span><b>WhatsApp</b><small>Respondemos en el día</small></span></a>
+          <a class="canal aparecer" href="tel:+5491100000000"><span class="icono"><svg class="i"><use href="#i-tel"/></svg></span><span><b>{{telefono|Llamar}}</b><small>Atención por teléfono</small></span></a>
+          <a class="canal aparecer" data-radar-si="direccion" href="https://www.google.com/maps" target="_blank" rel="noopener"><span class="icono"><svg class="i"><use href="#i-pin"/></svg></span><span><b>{{direccion}}</b><small>Cómo llegar al showroom</small></span></a>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="seccion papel">
+    <div class="contenedor">
+      <div class="cierre aparecer">
+        <img src="https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?auto=format&fit=crop&w=1600&q=60" alt="" loading="lazy">
+        <h2>La mejor unidad es la que se elige primero</h2>
+        <p>Con un mensaje te mandamos las unidades que mejor se ajustan a tu búsqueda, con su plan de pagos.</p>
+        <div class="hero-acciones">
+          <a class="boton boton-claro" data-solo-whatsapp href="https://wa.me/5491100000000?text=Hola%2C%20quiero%20que%20me%20manden%20las%20unidades%20disponibles." target="_blank" rel="noopener"><svg class="i"><use href="#i-chat"/></svg>Quiero las unidades disponibles</a>
+          <a class="boton boton-claro" data-sin-whatsapp hidden href="tel:+5491100000000"><svg class="i"><use href="#i-tel"/></svg>Llamar</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="pie">
+  <div class="contenedor">
+    <div class="pie-grilla">
+      <div>
+        <a class="logo" href="#inicio" data-ir="inicio"><span data-radar="logo">{{nombre}}</span></a>
+        <p style="margin-top:1rem;max-width:36ch">Emprendimientos para vivir o invertir<span data-radar-si="ciudad"> en {{ciudad}}</span>, con la obra a la vista y planes de pago claros.</p>
+      </div>
+      <div>
+        <h3>El sitio</h3>
+        <ul>
+          <li><a href="#emprendimientos" data-ir="emprendimientos">Emprendimientos</a></li>
+          <li><a href="#financiacion" data-ir="financiacion">Financiación</a></li>
+          <li><a href="#invertir" data-ir="invertir">Invertir</a></li>
+          <li><a href="#empresa" data-ir="empresa">La desarrolladora</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Contacto</h3>
+        <ul>
+          <li data-solo-whatsapp><a href="https://wa.me/5491100000000" target="_blank" rel="noopener">WhatsApp</a></li>
+          <li><a href="tel:+5491100000000">{{telefono|Llamar}}</a></li>
+          <li data-radar-si="direccion">{{direccion}}</li>
+          <li><a href="#contacto" data-ir="contacto">Agendar una visita</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="pie-legal">
+      <span>© {{año}} {{nombre}}. Imágenes, emprendimientos, precios y plazos de ejemplo para esta propuesta.</span>
+      <span data-radar-si="marca">Sitio diseñado por {{marca}}</span>
+    </div>
+  </div>
+</footer>
+
+<nav class="barra-movil" aria-label="Contacto rápido">
+  <a class="boton boton-marca" data-solo-whatsapp href="https://wa.me/5491100000000?text=Hola%2C%20quiero%20informaci%C3%B3n%20sobre%20sus%20emprendimientos." target="_blank" rel="noopener"><svg class="i"><use href="#i-chat"/></svg>WhatsApp</a>
+  <a class="boton boton-borde" href="tel:+5491100000000"><svg class="i"><use href="#i-tel"/></svg>Llamar</a>
+</nav>
+
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const raiz = document.documentElement;
+
+  // País y moneda del negocio: precios de referencia y formato de cada país.
+  const PAIS = /^[A-Z]{2}$/.test(raiz.dataset.pais || '') ? raiz.dataset.pais : 'AR';
+  const MONEDA = /^[A-Z]{3}$/.test(raiz.dataset.moneda || '') ? raiz.dataset.moneda : 'USD';
+  const LOCALE = { AR: 'es-AR', ES: 'es-ES', MX: 'es-MX', US: 'es-US', CA: 'es-US' }[PAIS] || 'es-AR';
+  // Precio de referencia por m² en pozo, en la moneda del país (valores de ejemplo).
+  const M2 = { AR: 2300, ES: 3300, MX: 46000, US: 4800, CA: 6200 }[PAIS] || 2300;
+  const ALQUILER_M2 = { AR: 13, ES: 15, MX: 260, US: 28, CA: 32 }[PAIS] || 13;
+  const indiceObra = { AR: 'el índice CAC (costo de la construcción)', ES: 'el índice de costes de la construcción', MX: 'el índice de costos de edificación' }[PAIS] || 'un índice de costo de la construcción';
+  const dinero = (n) => new Intl.NumberFormat(LOCALE, { style: 'currency', currency: MONEDA, maximumFractionDigits: 0 }).format(Math.round(n));
+  const numero = (n, d = 0) => new Intl.NumberFormat(LOCALE, { maximumFractionDigits: d, minimumFractionDigits: d }).format(n);
+  const redondo = (n) => Math.round(n / (M2 > 10000 ? 10000 : 1000)) * (M2 > 10000 ? 10000 : 1000);
+
+  // Sin WhatsApp (el botón principal llama): se saca lo que solo sirve con WhatsApp y se muestra la opción de llamar.
+  const principal = $('#whatsapp-principal');
+  const conWhatsapp = /wa\.me|whatsapp\.com|^whatsapp:/i.test(principal.getAttribute('href') || '');
+  if (!conWhatsapp) {
+    $$('[data-solo-whatsapp]').forEach((el) => el.remove());
+    $$('[data-sin-whatsapp]').forEach((el) => { el.hidden = false; });
+    $$('a[href^="tel:"] use[href="#i-chat"]').forEach((u) => u.setAttribute('href', '#i-tel'));
+  }
+  // Abre el WhatsApp del negocio con el mensaje armado (o llama, si no tiene WhatsApp).
+  const abrir = (texto) => {
+    let destino = principal.getAttribute('href') || '';
+    if (!destino || destino === '#') return;
+    const web = /^https?:/i.test(destino);
+    if (web) destino = `${destino.split('?')[0]}?text=${encodeURIComponent(texto)}`;
+    const a = document.createElement('a');
+    a.href = destino;
+    a.target = web ? '_blank' : '_self';
+    a.rel = 'noopener';
+    document.body.append(a);
+    a.click();
+    a.remove();
+  };
+  const linkWhatsapp = (texto) => `${(principal.getAttribute('href') || '').split('?')[0]}?text=${encodeURIComponent(texto)}`;
+
+  // Emprendimientos de ejemplo. m2: superficie de cada tipología; la disponibilidad sale de "semilla".
+  const FOTOS = (...ids) => ids.map((id) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=1400&q=70`);
+  const PROYECTOS = [
+    { id: 'altos-del-parque', nombre: 'Altos del Parque', estado: 'obra', avance: 64, entrega: 14, zona: 'Frente al parque', pisos: 9, semilla: 3,
+      descripcion: 'Departamentos con balcón aterrazado y vista abierta, a pasos del parque y del transporte.',
+      tipos: { 1: 38, 2: 56, 3: 78 }, amenities: ['pileta', 'gimnasio', 'parrilla', 'cowork', 'seguridad'],
+      fotos: FOTOS('1567684014761-b65e2e59b9eb', '1522708323590-d24dbb6b0267', '1484154218962-a197022b5858', '1584622650111-993a426fbf0a') },
+    { id: 'edificio-mirador', nombre: 'Edificio Mirador', estado: 'pozo', avance: 12, entrega: 30, zona: 'Zona residencial', pisos: 12, semilla: 7,
+      descripcion: 'Torre de perímetro libre con unidades de todos los tamaños y amenities en el último piso.',
+      tipos: { 1: 36, 2: 54, 3: 82 }, amenities: ['pileta', 'gimnasio', 'parrilla', 'solarium', 'cocheras'],
+      fotos: FOTOS('1515263487990-61b07816b324', '1493809842364-78817add7ffb', '1600585152220-90363fe7e115', '1571896349842-33c89424de2d') },
+    { id: 'residencias-del-lago', nombre: 'Residencias del Lago', estado: 'inmediata', avance: 100, entrega: 0, zona: 'Cerca del centro', pisos: 6, semilla: 11,
+      descripcion: 'Edificio terminado, listo para mudarse: pocas unidades y entrega inmediata con escritura.',
+      tipos: { 2: 58, 3: 84 }, amenities: ['parrilla', 'seguridad', 'cocheras', 'verde'],
+      fotos: FOTOS('1545324418-cc1a3fa10c00', '1502672260266-1c1ef2d93688', '1595526114035-0d45ed16cfbf', '1600566752355-35792bedcfea') },
+    { id: 'torre-aurora', nombre: 'Torre Aurora', estado: 'obra', avance: 38, entrega: 22, zona: 'Sobre la avenida principal', pisos: 14, semilla: 5,
+      descripcion: 'Departamentos chicos pensados para alquilar, con lavadero y espacio de trabajo compartido.',
+      tipos: { 1: 34, 2: 52 }, amenities: ['cowork', 'gimnasio', 'solarium', 'seguridad'],
+      fotos: FOTOS('1494145904049-0dca59b4bbad', '1505691938895-1758d7feb511', '1556909114-f6e7ad7d3136', '1534438327276-14e5300c3a48') },
+    { id: 'casas-del-bosque', nombre: 'Casas del Bosque', estado: 'pozo', avance: 8, entrega: 26, zona: 'Barrio con seguridad', pisos: 4, semilla: 13,
+      descripcion: 'Casas en dúplex con jardín propio, en un barrio arbolado.',
+      tipos: { 3: 110 }, amenities: ['verde', 'pileta', 'seguridad', 'cocheras'],
+      fotos: FOTOS('1600047509358-9dc75507daeb', '1600607687939-ce8a6c25118c', '1600121848594-d8644e57abab', '1576013551627-0cc20b96c2a7') },
+    { id: 'edificio-plaza', nombre: 'Edificio Plaza', estado: 'inmediata', avance: 100, entrega: 0, zona: 'Frente a la plaza', pisos: 7, semilla: 17,
+      descripcion: 'Últimas unidades con cochera, listas para escriturar.',
+      tipos: { 2: 60, 3: 80 }, amenities: ['cocheras', 'parrilla', 'seguridad'],
+      fotos: FOTOS('1460317442991-0ec209397118', '1600210492486-724fe5c67fb0', '1507089947368-19c1da9775ae', '1600573472550-8090b5e0745e') },
+  ];
+  const ESTADO = { pozo: 'En pozo', obra: 'En construcción', inmediata: 'Entrega inmediata' };
+  const FACTOR = { pozo: 1, obra: 1.1, inmediata: 1.24 };
+  const AMENITY = { pileta: ['Pileta', 'i-pileta'], gimnasio: ['Gimnasio', 'i-pesa'], parrilla: ['Parrillas', 'i-parrilla'], cowork: ['Cowork', 'i-cowork'], seguridad: ['Seguridad 24 h', 'i-seguridad'], solarium: ['Solárium', 'i-sol'], cocheras: ['Cocheras', 'i-auto'], verde: ['Espacios verdes', 'i-hoja'] };
+  // Cómo se nombran las unidades en cada país (1: la más chica).
+  const TIPOLOGIAS = {
+    AR: { titulo: 'Ambientes', nombres: ['Monoambiente', '2 ambientes', '3 ambientes'], corto: ['Mono', '2', '3'] },
+    ES: { titulo: 'Dormitorios', nombres: ['Estudio', '1 dormitorio', '2 dormitorios'], corto: ['Estudio', '1 dorm.', '2 dorm.'] },
+    MX: { titulo: 'Recámaras', nombres: ['Estudio', '1 recámara', '2 recámaras'], corto: ['Estudio', '1 rec.', '2 rec.'] },
+  }[PAIS] || { titulo: 'Recámaras', nombres: ['Estudio', '1 recámara', '2 recámaras'], corto: ['Estudio', '1 rec.', '2 rec.'] };
+  const NOMBRE_AMB = { 1: TIPOLOGIAS.nombres[0], 2: TIPOLOGIAS.nombres[1], 3: TIPOLOGIAS.nombres[2] };
+  $$('[data-tipologia="titulo"]').forEach((el) => { el.textContent = TIPOLOGIAS.titulo; });
+  $$('[data-tipologia="opciones"]').forEach((sel) => [...sel.options].forEach((o) => { if (NOMBRE_AMB[o.value]) o.textContent = o.value === '3' ? `${NOMBRE_AMB[3]} o más` : NOMBRE_AMB[o.value]; }));
+  const precio = (p, amb, piso = 1) => redondo(p.tipos[amb] * M2 * FACTOR[p.estado] * (1 + piso * 0.008));
+  const desde = (p) => Math.min(...Object.keys(p.tipos).map((a) => precio(p, a)));
+  const entregaTexto = (meses) => {
+    if (!meses) return 'Inmediata';
+    const d = new Date();
+    d.setMonth(d.getMonth() + meses);
+    const t = d.toLocaleDateString(LOCALE, { month: 'long', year: 'numeric' });
+    return t.charAt(0).toUpperCase() + t.slice(1);
+  };
+  const estadoHtml = (p) => `<span class="estado ${p.estado}">${ESTADO[p.estado]}${p.estado === 'obra' ? ` · ${p.avance}%` : ''}</span>`;
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  // Navegación entre páginas (sin recargar ni tocar la dirección: la demo se ve dentro de un iframe).
+  const paginas = $$('[data-pagina]');
+  const menu = $('#menu');
+  const botonMenu = $('#boton-menu');
+  const cerrarMenu = () => { menu.classList.remove('abierto'); botonMenu.setAttribute('aria-expanded', 'false'); };
+  const observar = (raizPagina) => $$('.aparecer:not(.visible)', raizPagina).forEach((el) => (io ? io.observe(el) : el.classList.add('visible')));
+  function ir(nombre, { ancla, foco = true } = {}) {
+    const destino = paginas.find((p) => p.dataset.pagina === nombre) || paginas[0];
+    paginas.forEach((p) => { p.hidden = p !== destino; });
+    $$('.menu [data-ir]').forEach((a) => { if (a.dataset.ir === destino.dataset.pagina) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    cerrarMenu();
+    const el = ancla && document.getElementById(ancla);
+    if (el) el.scrollIntoView({ block: 'start' }); else window.scrollTo(0, 0);
+    if (foco) destino.querySelector('h1')?.focus({ preventScroll: true });
+    observar(destino);
+  }
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('[data-ir]');
+    if (!a) return;
+    e.preventDefault();
+    if (a.dataset.proyecto) abrirFicha(a.dataset.proyecto);
+    else ir(a.dataset.ir, { ancla: a.dataset.ancla });
+  });
+  botonMenu.addEventListener('click', () => botonMenu.setAttribute('aria-expanded', String(menu.classList.toggle('abierto'))));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') cerrarMenu(); });
+  const cabecera = $('.cabecera');
+  window.addEventListener('scroll', () => cabecera.classList.toggle('con-borde', window.scrollY > 8), { passive: true });
+
+  // Aparecen al llegar a la pantalla.
+  const io = 'IntersectionObserver' in window ? new IntersectionObserver((entradas) => entradas.forEach((e) => {
+    if (e.isIntersecting) { e.target.classList.add('visible'); io.unobserve(e.target); }
+  }), { rootMargin: '0px 0px -6% 0px' }) : null;
+
+  // Destacado de la portada.
+  const destacado = PROYECTOS[0];
+  $('#destacado').innerHTML = `
+    <div class="destacado-foto"><img src="${destacado.fotos[0]}" alt="${esc(destacado.nombre)}" loading="lazy"></div>
+    <div class="destacado-cuerpo">
+      ${estadoHtml(destacado)}
+      <h3>${esc(destacado.nombre)}</h3>
+      <p style="color:var(--tinta-2)">${esc(destacado.descripcion)}</p>
+      <div class="avance"><div class="avance-cabeza"><span>Avance de obra</span><b>${destacado.avance}%</b></div><div class="avance-pista"><span style="width:${destacado.avance}%"></span></div></div>
+      <dl class="datos">
+        <div><dt>Entrega estimada</dt><dd>${entregaTexto(destacado.entrega)}</dd></div>
+        <div><dt>Unidades desde</dt><dd>${dinero(desde(destacado))}</dd></div>
+        <div><dt>Tipologías</dt><dd>${Object.keys(destacado.tipos).map((a) => NOMBRE_AMB[a]).join(', ')}</dd></div>
+        <div><dt>Ubicación</dt><dd>${esc(destacado.zona)}</dd></div>
+      </dl>
+      <div class="acciones"><a class="boton boton-marca" href="#ficha" data-ir="ficha" data-proyecto="${destacado.id}">Ver unidades y planos<svg class="i"><use href="#i-flecha"/></svg></a></div>
+    </div>`;
+
+  // Emprendimientos: filtros por etapa y ambientes, con cuántos hay de cada uno.
+  const filtro = { estado: 'todos', ambientes: 'todos', orden: 'entrega' };
+  const cumple = (p, f = filtro) => (f.estado === 'todos' || p.estado === f.estado)
+    && (f.ambientes === 'todos' || Object.keys(p.tipos).some((a) => (f.ambientes === '3' ? Number(a) >= 3 : a === f.ambientes)));
+  function pintarProyectos() {
+    const lista = PROYECTOS.filter((p) => cumple(p)).sort((a, b) => (filtro.orden === 'precio' ? desde(a) - desde(b) : a.entrega - b.entrega));
+    $('#lista-proyectos').innerHTML = lista.map((p) => `
+      <article class="proyecto">
+        <div class="proyecto-foto"><img src="${p.fotos[0].replace('w=1400', 'w=800')}" alt="${esc(p.nombre)}" loading="lazy">${estadoHtml(p)}</div>
+        <div class="proyecto-cuerpo">
+          <h3>${esc(p.nombre)}</h3>
+          <p class="lugar"><svg class="i"><use href="#i-pin"/></svg>${esc(p.zona)}</p>
+          ${p.estado === 'obra' ? `<div class="avance"><div class="avance-cabeza"><span>Avance</span><b>${p.avance}%</b></div><div class="avance-pista"><span style="width:${p.avance}%"></span></div></div>` : ''}
+          <dl class="datos"><div><dt>Entrega</dt><dd>${entregaTexto(p.entrega)}</dd></div><div><dt>${TIPOLOGIAS.titulo}</dt><dd>${Object.keys(p.tipos).map((a) => TIPOLOGIAS.corto[a - 1]).join(', ')}</dd></div></dl>
+          <p class="precio-desde">Unidades desde<b>${dinero(desde(p))}</b></p>
+          <div class="acciones">
+            <a class="boton boton-marca boton-chico" href="#ficha" data-ir="ficha" data-proyecto="${p.id}">Ver ficha</a>
+            ${conWhatsapp ? `<a class="boton boton-borde boton-chico" href="${esc(linkWhatsapp(`Hola, quiero información sobre ${p.nombre}.`))}" target="_blank" rel="noopener">Consultar</a>` : ''}
+          </div>
+        </div>
+      </article>`).join('');
+    $('#sin-proyectos').hidden = lista.length > 0;
+    $$('#filtro-estado .chip').forEach((b) => {
+      b.setAttribute('aria-pressed', String(b.dataset.estado === filtro.estado));
+      b.querySelector('small').textContent = PROYECTOS.filter((p) => cumple(p, { ...filtro, estado: b.dataset.estado })).length;
+    });
+  }
+  $$('#filtro-estado .chip').forEach((b) => b.addEventListener('click', () => { filtro.estado = b.dataset.estado; pintarProyectos(); }));
+  $('#filtro-ambientes').addEventListener('change', (e) => { filtro.ambientes = e.target.value; pintarProyectos(); });
+  $('#filtro-orden').addEventListener('change', (e) => { filtro.orden = e.target.value; pintarProyectos(); });
+  $('#limpiar-filtros').addEventListener('click', () => { Object.assign(filtro, { estado: 'todos', ambientes: 'todos' }); $('#filtro-ambientes').value = 'todos'; pintarProyectos(); });
+  // Buscador de la portada (no es un formulario: la demo no deja enviarlos).
+  $('#bus-buscar').addEventListener('click', () => {
+    const estado = $('#bus-estado').value;
+    filtro.estado = $('#bus-objetivo').value === 'invertir' && estado === 'todos' ? 'pozo' : estado;
+    filtro.ambientes = $('#bus-ambientes').value;
+    $('#filtro-ambientes').value = filtro.ambientes;
+    pintarProyectos();
+    ir('emprendimientos');
+  });
+  pintarProyectos();
+
+  // Ficha de un emprendimiento: galería, tipologías con plano, disponibilidad por piso, amenities y avance.
+  let actual = PROYECTOS[0];
+  let unidadElegida = null;
+  // Plano simple de cada tipología (dibujado, de ejemplo).
+  function plano(amb) {
+    const ambientes = {
+      1: [['Estar y dormitorio', 10, 10, 190, 130], ['Cocina', 200, 10, 110, 70], ['Baño', 200, 80, 110, 60], ['Balcón', 10, 140, 300, 50]],
+      2: [['Estar comedor', 10, 10, 170, 120], ['Cocina', 180, 10, 130, 60], ['Dormitorio', 180, 70, 130, 90], ['Baño', 10, 130, 90, 60], ['Lavadero', 100, 130, 80, 30], ['Balcón', 100, 160, 210, 30]],
+      3: [['Estar comedor', 10, 10, 160, 110], ['Cocina', 170, 10, 140, 55], ['Dormitorio principal', 170, 65, 140, 75], ['Dormitorio', 10, 120, 110, 70], ['Baño', 120, 120, 70, 70], ['Toilette', 190, 140, 50, 50], ['Balcón', 240, 140, 70, 50]],
+    }[amb] || [];
+    return `<svg class="plano" viewBox="0 0 320 200" role="img" aria-label="Plano de ejemplo de ${NOMBRE_AMB[amb]}">
+      <rect x="4" y="4" width="312" height="192" rx="3" fill="none" stroke="currentColor" stroke-width="4"/>
+      ${ambientes.map(([n, x, y, w, h]) => `<g><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${n === 'Balcón' ? 'var(--marca-tenue)' : 'none'}" stroke="currentColor" stroke-width="1.6"/>
+        <text x="${x + w / 2}" y="${y + h / 2}" text-anchor="middle" dominant-baseline="middle" font-size="${w < 80 ? 9 : 11}" font-family="Instrument Sans, sans-serif" fill="currentColor">${n}</text></g>`).join('')}
+    </svg>`;
+  }
+  // Estado de cada unidad, siempre igual para cada emprendimiento.
+  function disponibilidad(p) {
+    let s = p.semilla;
+    const azar = () => { s = (s * 9301 + 49297) % 233280; return s / 233280; };
+    const letras = 'ABCD';
+    const tipos = Object.keys(p.tipos).map(Number);
+    const tipoDe = (i) => tipos[[tipos.length - 1, 0, tipos.length > 2 ? 1 : 0, tipos.length - 1][i] ?? 0] || tipos[0];
+    const pisos = [];
+    for (let piso = p.pisos; piso >= 1; piso--) {
+      pisos.push({ piso, unidades: [0, 1, 2, 3].map((i) => {
+        const r = azar();
+        const vendida = p.estado === 'inmediata' ? r < 0.78 : r < (p.estado === 'obra' ? 0.5 : 0.28);
+        const reservada = !vendida && r < (p.estado === 'inmediata' ? 0.86 : p.estado === 'obra' ? 0.62 : 0.4);
+        const amb = tipoDe(i);
+        return { codigo: `${piso}${letras[i]}`, piso, amb, m2: p.tipos[amb], estado: vendida ? 'vendida' : reservada ? 'reservada' : 'disponible' };
+      }) });
+    }
+    return pisos;
+  }
+  function pintarUnidad() {
+    const u = unidadElegida;
+    const caja = $('#detalle-unidad');
+    if (!u) {
+      const libres = disponibilidad(actual).flatMap((p) => p.unidades).filter((x) => x.estado === 'disponible').length;
+      caja.innerHTML = `<p class="resultado-etiqueta">Unidades</p><h3>${libres} unidades disponibles</h3><p style="color:rgba(255,255,255,.8)">Cada unidad en verde muestra su superficie y su precio, y permite simular las cuotas.</p>`;
+      return;
+    }
+    const valor = precio(actual, u.amb, u.piso);
+    caja.innerHTML = `
+      <p class="resultado-etiqueta">${esc(actual.nombre)}</p>
+      <h3>Unidad ${u.codigo}</h3>
+      <dl class="datos">
+        <div><dt>Tipología</dt><dd>${NOMBRE_AMB[u.amb]}</dd></div>
+        <div><dt>Superficie</dt><dd>${u.m2} m²</dd></div>
+        <div><dt>Piso</dt><dd>${u.piso}°</dd></div>
+        <div><dt>Precio</dt><dd>${dinero(valor)}</dd></div>
+      </dl>
+      <div class="acciones">
+        ${conWhatsapp ? `<a class="boton boton-claro" href="${esc(linkWhatsapp(`Hola, quiero consultar por la unidad ${u.codigo} (${NOMBRE_AMB[u.amb]}, ${u.m2} m²) de ${actual.nombre}.`))}" target="_blank" rel="noopener"><svg class="i"><use href="#i-chat"/></svg>Consultar esta unidad</a>` : '<a class="boton boton-claro" href="tel:+5491100000000"><svg class="i"><use href="#i-tel"/></svg>Llamar por esta unidad</a>'}
+        <button type="button" class="boton boton-vidrio" id="simular-unidad">Simular cuotas</button>
+      </div>`;
+    $('#simular-unidad').addEventListener('click', () => { $('#fin-precio').value = valor; calcularFinanciacion(); ir('financiacion'); });
+  }
+  function pintarDisponibilidad() {
+    const pisos = disponibilidad(actual);
+    $('#pisos').innerHTML = pisos.map((p) => `<div class="piso"><span>Piso ${p.piso}</span>${p.unidades.map((u) => `<button type="button" class="unidad ${u.estado}" data-codigo="${u.codigo}" aria-pressed="false" ${u.estado === 'vendida' ? 'aria-disabled="true"' : ''} aria-label="Unidad ${u.codigo}, ${NOMBRE_AMB[u.amb]}, ${u.estado}">${u.codigo}</button>`).join('')}</div>`).join('');
+    const todas = pisos.flatMap((p) => p.unidades);
+    const cuantas = (e) => todas.filter((u) => u.estado === e).length;
+    $('#leyenda').innerHTML = `<span><i style="background:var(--disponible-claro);border:1.5px solid #b9dcc4"></i>Disponible (${cuantas('disponible')})</span><span><i style="background:var(--reservada-claro);border:1.5px solid #efd5a6"></i>Reservada (${cuantas('reservada')})</span><span><i style="background:var(--vendida-claro)"></i>Vendida (${cuantas('vendida')})</span>`;
+    $$('#pisos .unidad').forEach((b) => b.addEventListener('click', () => {
+      const u = todas.find((x) => x.codigo === b.dataset.codigo);
+      if (u.estado === 'vendida') return;
+      unidadElegida = u;
+      $$('#pisos .unidad').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      pintarUnidad();
+    }));
+    pintarUnidad();
+  }
+  function pintarTipologia(amb) {
+    $$('#tipologias-pestanas [role="tab"]').forEach((t) => { const sel = t.dataset.amb === String(amb); t.setAttribute('aria-selected', String(sel)); t.tabIndex = sel ? 0 : -1; });
+    const m2 = actual.tipos[amb];
+    $('#tipologia').innerHTML = `${plano(amb)}
+      <div style="display:grid;gap:1rem">
+        <h3 style="font-size:1.8rem">${NOMBRE_AMB[amb]}</h3>
+        <dl class="datos">
+          <div><dt>Superficie total</dt><dd>${m2} m²</dd></div>
+          <div><dt>Cubierta</dt><dd>${Math.round(m2 * 0.86)} m²</dd></div>
+          <div><dt>Balcón</dt><dd>${Math.round(m2 * 0.14)} m²</dd></div>
+          <div><dt>Desde</dt><dd>${dinero(precio(actual, amb))}</dd></div>
+        </dl>
+        ${conWhatsapp ? `<a class="boton boton-marca" style="width:fit-content" href="${esc(linkWhatsapp(`Hola, quiero el plano y los precios de los ${NOMBRE_AMB[amb].toLowerCase()} de ${actual.nombre}.`))}" target="_blank" rel="noopener"><svg class="i"><use href="#i-chat"/></svg>Pedir plano y precios</a>` : ''}
+      </div>`;
+  }
+  function abrirFicha(id) {
+    actual = PROYECTOS.find((p) => p.id === id) || PROYECTOS[0];
+    unidadElegida = null;
+    const p = actual;
+    $('#ficha-foto').src = p.fotos[0];
+    $('#ficha-foto').alt = p.nombre;
+    $('#ficha-miniaturas').innerHTML = p.fotos.map((f, i) => `<button type="button" aria-pressed="${i === 0}" aria-label="Foto ${i + 1}"><img src="${f.replace('w=1400', 'w=400')}" alt="" loading="lazy"></button>`).join('');
+    $$('#ficha-miniaturas button').forEach((b, i) => b.addEventListener('click', () => {
+      $('#ficha-foto').src = p.fotos[i];
+      $$('#ficha-miniaturas button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    }));
+    $('#ficha-estado').className = `estado ${p.estado}`;
+    $('#ficha-estado').textContent = ESTADO[p.estado];
+    $('#ficha-nombre').textContent = p.nombre;
+    $('#ficha-lugar').textContent = p.zona;
+    $('#ficha-descripcion').textContent = p.descripcion;
+    $('#ficha-avance').innerHTML = `<div class="avance-cabeza"><span>Avance de obra</span><b>${p.avance}%</b></div><div class="avance-pista"><span style="width:${p.avance}%"></span></div>`;
+    const unidades = p.pisos * 4;
+    $('#ficha-datos').innerHTML = `<div><dt>Entrega</dt><dd>${entregaTexto(p.entrega)}</dd></div><div><dt>Desde</dt><dd>${dinero(desde(p))}</dd></div><div><dt>Unidades</dt><dd>${unidades} en ${p.pisos} pisos</dd></div><div><dt>Tipologías</dt><dd>${Object.keys(p.tipos).map((a) => NOMBRE_AMB[a]).join(', ')}</dd></div>`;
+    const consulta = $('[data-consulta="ficha"]');
+    if (consulta) consulta.href = linkWhatsapp(`Hola, quiero información sobre ${p.nombre}.`);
+    $('#tipologias-pestanas').innerHTML = Object.keys(p.tipos).map((a) => `<button type="button" class="pestana" role="tab" data-amb="${a}" aria-selected="false">${NOMBRE_AMB[a]}</button>`).join('');
+    const pestanas = $$('#tipologias-pestanas [role="tab"]');
+    pestanas.forEach((t, i) => {
+      t.addEventListener('click', () => pintarTipologia(t.dataset.amb));
+      t.addEventListener('keydown', (e) => {
+        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+        const otra = pestanas[(i + (e.key === 'ArrowRight' ? 1 : -1) + pestanas.length) % pestanas.length];
+        pintarTipologia(otra.dataset.amb);
+        otra.focus();
+      });
+    });
+    pintarTipologia(Object.keys(p.tipos)[0]);
+    pintarDisponibilidad();
+    $('#ficha-amenities').innerHTML = p.amenities.map((a) => `<div class="amenity"><svg class="i"><use href="#${AMENITY[a][1]}"/></svg>${AMENITY[a][0]}</div>`).join('');
+    // Avance: los últimos meses hasta hoy, con lo que se hizo en cada uno.
+    const hitos = p.estado === 'inmediata'
+      ? [['Final de obra', 'Unidades terminadas y revisadas, listas para entregar.'], ['Terminaciones', 'Pisos, carpinterías, artefactos y pintura.'], ['Instalaciones', 'Agua, gas, electricidad y ascensores probados.'], ['Estructura', 'Estructura completa y cerramientos.']]
+      : p.avance < 20
+        ? [['Movimiento de suelos', 'Excavación y preparación del terreno.'], ['Fundaciones', 'Comienzo de las bases y la platea.'], ['Permisos y proyecto', 'Planos aprobados y obrador instalado.']]
+        : [[`Estructura del piso ${Math.max(1, Math.round(p.pisos * p.avance / 100))}`, 'Hormigonado de losa y columnas.'], ['Mampostería', 'Paredes de los primeros pisos y núcleo de escaleras.'], ['Instalaciones', 'Primeras cañerías en los pisos inferiores.'], ['Fundaciones terminadas', 'Bases y subsuelo completos.']];
+    $('#linea-tiempo').innerHTML = hitos.map(([t, x], i) => {
+      const d = new Date();
+      d.setMonth(d.getMonth() - i * 2);
+      return `<li class="${i === 0 ? 'actual' : ''}"><time>${d.toLocaleDateString(LOCALE, { month: 'long', year: 'numeric' })}</time><h4>${t}</h4><p>${x}</p></li>`;
+    }).join('');
+    ir('ficha');
+  }
+
+  // Financiación: anticipo, cuotas y saldo a la posesión.
+  const fin = { cuotas: 36, ajuste: 'fijas' };
+  $('#fin-precio').value = precio(PROYECTOS[0], 2, 5);
+  function calcularFinanciacion() {
+    const total = Math.max(0, Number($('#fin-precio').value) || 0);
+    const anticipoPct = Number($('#fin-anticipo').value);
+    const posesionPct = Math.min(Number($('#fin-posesion').value), 100 - anticipoPct);
+    const anticipo = total * anticipoPct / 100;
+    const posesion = total * posesionPct / 100;
+    const enCuotas = Math.max(0, total - anticipo - posesion);
+    const cuota = enCuotas / fin.cuotas;
+    $('#fin-anticipo-txt').textContent = `${anticipoPct}% · ${dinero(anticipo)}`;
+    $('#fin-posesion-txt').textContent = `${posesionPct}% · ${dinero(posesion)}`;
+    $('#fin-cuota').textContent = dinero(cuota);
+    $('#fin-ajuste-txt').textContent = fin.ajuste === 'fijas' ? `${fin.cuotas} cuotas fijas en ${MONEDA}.` : `${fin.cuotas} cuotas que se ajustan cada mes por ${indiceObra}: la primera es la de arriba.`;
+    $('#fin-barra').innerHTML = [[anticipo, '#e9d3ab'], [enCuotas, 'var(--marca-luz)'], [posesion, '#ffffff']].filter(([v]) => v > 0).map(([v, c]) => `<span style="flex:${v};background:${c}"></span>`).join('');
+    $('#fin-desglose').innerHTML = `<li><span>Anticipo</span><b>${dinero(anticipo)}</b></li><li><span>${fin.cuotas} cuotas</span><b>${dinero(enCuotas)}</b></li><li><span>Saldo a la posesión</span><b>${dinero(posesion)}</b></li><li><span>Total</span><b>${dinero(total)}</b></li>`;
+    const enviar = $('#fin-enviar');
+    if (enviar) enviar.href = linkWhatsapp(`Hola, quiero este plan de pagos: precio ${dinero(total)}, anticipo ${anticipoPct}% (${dinero(anticipo)}), ${fin.cuotas} cuotas ${fin.ajuste === 'fijas' ? 'fijas' : 'ajustables'} de ${dinero(cuota)} y ${posesionPct}% a la posesión.`);
+  }
+  ['#fin-precio', '#fin-anticipo', '#fin-posesion'].forEach((s) => $(s).addEventListener('input', calcularFinanciacion));
+  const elegirBoton = (grupo, alElegir) => $$(`${grupo} button`).forEach((b) => b.addEventListener('click', () => {
+    $$(`${grupo} button`).forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    alElegir(b);
+  }));
+  elegirBoton('#fin-cuotas', (b) => { fin.cuotas = Number(b.dataset.n); calcularFinanciacion(); });
+  elegirBoton('#fin-ajuste', (b) => { fin.ajuste = b.dataset.ajuste; calcularFinanciacion(); });
+  calcularFinanciacion();
+
+  // Invertir: renta y diferencia de comprar en pozo.
+  $('#inv-precio').value = precio(PROYECTOS[3], 1, 6);
+  $('#inv-alquiler').value = Math.round(PROYECTOS[3].tipos[1] * ALQUILER_M2 / 10) * 10;
+  function calcularInversion() {
+    const valor = Math.max(1, Number($('#inv-precio').value) || 0);
+    const alquiler = Math.max(0, Number($('#inv-alquiler').value) || 0);
+    const gastos = Number($('#inv-gastos').value);
+    const vacancia = Number($('#inv-vacancia').value);
+    const pozo = Number($('#inv-pozo').value);
+    const anual = alquiler * (12 - vacancia) * (1 - gastos / 100);
+    const renta = (anual / valor) * 100;
+    const bruta = (alquiler * 12 / valor) * 100;
+    const recupero = anual > 0 ? valor / anual : Infinity;
+    const terminado = valor * (1 + pozo / 100);
+    $('#inv-gastos-txt').textContent = `${gastos}%`;
+    $('#inv-vacancia-txt').textContent = vacancia === 1 ? '1 mes' : `${vacancia} meses`;
+    $('#inv-pozo-txt').textContent = `${pozo}%`;
+    $('#inv-renta').textContent = `${numero(renta, 1)}%`;
+    $('#inv-desglose').innerHTML = `<li><span>Renta bruta</span><b>${numero(bruta, 1)}% anual</b></li><li><span>Ingreso neto por año</span><b>${dinero(anual)}</b></li><li><span>Se recupera en</span><b>${Number.isFinite(recupero) ? `${numero(recupero, 1)} años` : '—'}</b></li><li><span>Valor estimado terminado</span><b>${dinero(terminado)}</b></li><li><span>Diferencia por comprar en pozo</span><b>${dinero(terminado - valor)}</b></li>`;
+    const enviar = $('#inv-enviar');
+    if (enviar) enviar.href = linkWhatsapp(`Hola, quiero asesoramiento para invertir: unidad de ${dinero(valor)}, alquiler estimado de ${dinero(alquiler)} por mes (renta neta del ${numero(renta, 1)}%).`);
+  }
+  ['#inv-precio', '#inv-alquiler', '#inv-gastos', '#inv-vacancia', '#inv-pozo'].forEach((s) => $(s).addEventListener('input', calcularInversion));
+  calcularInversion();
+
+  // Agenda de visitas: los próximos días hábiles, el horario y el emprendimiento.
+  const visita = { tipo: 'el showroom', dia: '', horario: '' };
+  $('#ag-proyecto').innerHTML = `<option value="">Cualquiera, quiero conocer opciones</option>${PROYECTOS.map((p) => `<option>${esc(p.nombre)}</option>`).join('')}`;
+  const dias = [];
+  for (let d = new Date(), n = 0; dias.length < 8 && n < 20; n++) {
+    d.setDate(d.getDate() + 1);
+    if (d.getDay() !== 0) dias.push(new Date(d));
+  }
+  $('#ag-dias').innerHTML = dias.map((d) => `<button type="button" aria-pressed="false" data-v="${d.toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' })}"><small>${d.toLocaleDateString(LOCALE, { weekday: 'short' }).replace('.', '')}</small><b>${d.getDate()}</b></button>`).join('');
+  elegirBoton('#ag-tipo', (b) => { visita.tipo = b.dataset.v; });
+  elegirBoton('#ag-dias', (b) => { visita.dia = b.dataset.v; $('#ag-error').hidden = true; });
+  elegirBoton('#ag-horario', (b) => { visita.horario = b.dataset.v; $('#ag-error').hidden = true; });
+  $('[data-visita]').addEventListener('click', () => { $('#ag-proyecto').value = actual.nombre; });
+  $('#ag-enviar')?.addEventListener('click', () => {
+    if (!visita.dia || !visita.horario) { $('#ag-error').hidden = false; return; }
+    const proyecto = $('#ag-proyecto').value;
+    const nombre = $('#ag-nombre').value.trim();
+    abrir([`Hola, quiero agendar una visita a ${visita.tipo}${proyecto ? ` de ${proyecto}` : ''}.`, `Día: ${visita.dia}, ${visita.horario}.`, nombre ? `Mi nombre es ${nombre}.` : ''].filter(Boolean).join('\n'));
+  });
+
+  // Abierta sola (no como demo), un link a una página puede traer su nombre después del #.
+  const inicial = decodeURIComponent(location.hash.slice(1));
+  ir(inicial !== 'ficha' && paginas.some((p) => p.dataset.pagina === inicial) ? inicial : 'inicio', { foco: false });
+})();
+</script>
+</body>
+</html>

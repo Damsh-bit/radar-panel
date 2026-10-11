@@ -8,8 +8,11 @@ Producción: https://radar-panel-sandy.vercel.app (proyecto `radar-panel` en el 
 ## Cómo funciona
 
 El panel es un camino de 5 pasos, en el menú y en ese orden. La pantalla **Hoy** (`vistaInicio` y `siguientePaso` en
-[app.js](app.js)) mira cómo está todo y dice qué conviene hacer ahora: primero los seguimientos, después los mensajes
-listos, preparar más, revisar webs y recién al final buscar. Cada paso explica qué hace, cuándo usarlo, cuándo no y sus
+[app.js](app.js)) mira cómo está todo y dice qué conviene hacer ahora: primero rehacer los mensajes viejos (si hay),
+después los seguimientos, los mensajes listos, preparar más, revisar webs y recién al final buscar. Debajo, el tablero:
+listos para contactar y para cuántos días de trabajo alcanzan, contactados hoy, seguimientos, quiénes abrieron su demo,
+la lista de tareas tildada, de dónde salen los próximos contactos, los cupos que quedan (Google Places del día y del mes,
+espacio de la base, gasto en Claude), el embudo de punta a punta, contactados por día y qué plantilla usa cada demo. Cada paso explica qué hace, cuándo usarlo, cuándo no y sus
 límites (`PROCESO` en app.js), y al terminar ofrece el siguiente. El tutorial guiado ([tour.js](tour.js), recorridos en
 `TOURS`) arranca solo la primera vez en cada navegador y se vuelve a abrir con "Ver el tutorial" o "Cómo se usa esta
 pantalla".
@@ -25,8 +28,11 @@ pide confirmar si pasa de medio dólar; Contactar recuerda marcar como contactad
    plataforma, textos de relleno, WhatsApp o formulario.
 3. **Puntaje** (`lib/puntaje.js`): prioridad = 65 % qué tan mala es la web + 35 % cuántas reseñas tiene.
 4. **Analizar** (`api/analizar.js`, `lib/claude.js`, `lib/plantillas.js`): Claude escribe el primer mensaje y los
-   textos de la web de muestra (`/d/<slug>`). Sin `ANTHROPIC_API_KEY` usa plantillas. El idioma y el tono salen del país
-   de cada negocio: voseo (Argentina), tuteo (España), usted (México e hispanos de EE. UU.) o inglés.
+   textos que personalizan la demo: título, bajada, hasta 6 servicios, 3 o 4 diferenciales, 4 o 5 preguntas frecuentes,
+   el párrafo de quiénes son y el botón. Sabe qué tipo de negocio es (los enfoques del rubro) y qué plantilla usa su demo,
+   así escribe para ese sitio. Sin `ANTHROPIC_API_KEY` usa textos base y la demo deja los de la plantilla. El idioma y el
+   tono salen del país de cada negocio: voseo (Argentina), tuteo (España), usted (México e hispanos de EE. UU.) o inglés.
+   Al preparar, cada negocio queda con su plantilla fija (`analisis.plantilla`) y la versión del pedido (`VERSION_DEMO`).
 5. **Contactar y seguir** (`app.js`): lote del día con links de WhatsApp, seguimientos a los 3 y 7 días y pipeline
    nuevo → contactado → respondió → llamada → propuesta → ganado / perdido / baja.
 6. **Planilla** (`app.js`): el CRM. Los negocios analizados pasan a una tabla con pestañas (Para contactar, Contactados,
@@ -53,9 +59,18 @@ los textos que se insertan son los mismos del mensaje.
   email y Google Maps; `data-radar="logo"` y `data-radar-si="campo"` (se saca si el negocio no tiene ese dato). El color
   principal y sus tonos pasan al color de la marca del negocio ([lib/colores.js](lib/colores.js)) manteniendo el contraste.
 - **Cuál usa cada negocio**: la de su rubro en su idioma, si no la de su categoría y si no la general; la de su país antes
-  que la de todos. En el detalle del negocio se elige otra, el color (automático: el que vio Claude en la captura,
+  que la de todos. Si el rubro distingue tipos de negocio (`enfoques` en lib/config.js, por ahora en constructoras:
+  desarrolladoras, viviendas y obras para empresas), `enfoqueDe` lo saca de su nombre y su web y van primero las plantillas
+  marcadas para ese tipo ("general": los que no muestran ninguno). Entre las que empatan se turnan: al preparar el mensaje le
+  toca la que menos negocios tiene (`asignarPlantillas`) y queda fija. En el detalle del negocio se elige otra, el color (automático: el que vio Claude en la captura,
   `color_marca`, o el de su web, `auditoria.color_web`) y el logo (el de su web solo si se elige: a veces es otra imagen).
-- **La demo**: el link lleva `pl` (la plantilla), `cm` (color), `lo` (logo) y `e` (email). `d/index.html` baja la página de
+- **Limpiar y rehacer** (`abrirLimpieza`): los mensajes sin mandar hechos con una versión anterior, con una plantilla
+  que ya no se usa o sin plantilla cuando ahora su rubro tiene (`esViejo`) se rehacen con su plantilla. Aparece como próximo
+  paso en Hoy. Sin Claude es gratis; con Claude muestra el costo y ofrece batch. Lo ya contactado no se toca.
+- **Instrucciones para la IA** ([lib/instrucciones.js](lib/instrucciones.js)): en "Cómo armar una plantilla" se elige el
+  rubro y el tipo de negocio y sale el pedido completo: páginas, funciones del rubro, qué hace que el cliente escriba,
+  diseño, reglas técnicas para Radar (páginas con `data-pagina` y `data-ir`, campos, país y moneda, WhatsApp) y honestidad.
+- **La demo**: lleva `pl` (la plantilla), `pa` (país: moneda y textos), `cm` (color), `lo` (logo) y `e` (email). `d/index.html` baja la página de
   `GET /api/plantillas?id=` (pública, con caché de un minuto), la adapta y la muestra en un iframe aislado (sin el origen del
   panel, así sus scripts no leen la contraseña guardada). Los formularios no mandan nada. Si la plantilla no carga, sale la
   demo básica. Las eliminadas siguen respondiendo, así no se rompen las demos ya mandadas; editarla cambia todas sus demos.
@@ -64,8 +79,18 @@ los textos que se insertan son los mismos del mensaje.
 - [plantillas/](plantillas/): copia de las plantillas armadas acá, para editarlas y volver a subirlas desde el panel
   ("Editar y probar", subir el archivo). La que usan las demos es la de la base. Se publican en `/plantillas/` (sin indexar),
   así se pueden traer con "Traer de un link".
-  - [constructoras.html](plantillas/constructoras.html): Constructoras y desarrolladoras. Si el negocio no tiene WhatsApp,
-    la página saca lo marcado con `data-solo-whatsapp` y muestra lo marcado con `data-sin-whatsapp` (llamar).
+  - Constructoras y desarrolladoras: tres sitios completos de 7 páginas que se turnan según el tipo de negocio. Navegan sin
+    recargar (`data-pagina` y `data-ir`, sin tocar la dirección porque la demo va en un iframe), calculan precios con
+    valores de ejemplo de cada país en su moneda (`data-pais`, `data-moneda`) y todo lo que se elige termina en un WhatsApp
+    armado. Si el negocio no tiene WhatsApp, sacan lo marcado con `data-solo-whatsapp` y muestran lo de `data-sin-whatsapp`.
+    - [desarrolladora.html](plantillas/desarrolladora.html) (desarrolladoras): emprendimientos con filtros, ficha con
+      unidades disponibles piso por piso, planos por tipología, avance de obra, simulador de cuotas, calculadora de renta y
+      agenda de visitas.
+    - [viviendas.html](plantillas/viviendas.html) (viviendas y sin tipo claro): modelos con plano, cotizador por m² con plazo
+      y pagos por etapa, muestra del portal de seguimiento de obra, galería, tradicional vs. steel frame y contacto guiado.
+    - [corporativa.html](plantillas/corporativa.html) (obras para empresas y sin tipo claro): proyectos por sector con ficha,
+      servicios con alcance, cronograma interactivo, reporte semanal, seguridad y cotización en 4 pasos por WhatsApp o email.
+    - [constructoras.html](plantillas/constructoras.html): la primera, de una sola página. Quedó como borrador.
   - [salud.html](plantillas/salud.html): Salud privada de alto ticket (implantes, cirugía plástica, medicina estética).
     Las opciones de la reserva salen de los tratamientos de cada negocio. Mismo manejo de WhatsApp que la anterior.
 
@@ -78,8 +103,8 @@ HTML + JavaScript sin framework. Funciones serverless de Vercel en `api/` (Node 
 
 Postgres en Supabase: proyecto `radar-panel` (ref `fwzrewhsnyueismftffo`, región `sa-east-1`) de la organización
 "Papi y Padri". Tablas en el esquema `radar` ([db/esquema.sql](db/esquema.sql)): `leads` (un negocio por fila, en
-JSON), `eventos` (actividad), `batches`, `ajustes` (uno por persona), `uso` (cupo de Google) y `plantillas` (las
-plantillas de demo). La API pública de Supabase no expone ese esquema:
+JSON), `eventos` (actividad), `batches`, `ajustes` (uno por persona), `uso` (cupo de Google), `plantillas` (las
+plantillas de demo) y `demos` (los links cortos y sus visitas). La API pública de Supabase no expone ese esquema:
 solo entra el panel con el usuario `radar_app`.
 
 - `api/datos.js` baja lo que cambió (por páginas, con un cursor por fecha) y sube los cambios de cada navegador.
@@ -89,6 +114,10 @@ solo entra el panel con el usuario `radar_app`.
   la pestaña a la vista) trae lo que cambió el otro. La primera vez sube lo que tenía de antes de la base.
 - `DATABASE_URL` usa el pooler en **modo sesión** (puerto 5432). En modo transacción (6543) las consultas en paralelo
   se quedan colgadas.
+- Links cortos de las demos (`api/demos.js`, tabla `radar.demos`): `/d/<nombre>-<id>` en vez de los datos comprimidos
+  en el link (que pasaban los 900 caracteres). El id sale del contenido (`idDemo` en lib/fusion.js), así un link mandado no
+  cambia nunca. La demo avisa cada vez que la abre el negocio (`vistas`, sin contar las vistas previas del panel, que van
+  con `?panel`) y Hoy, Contactar y el detalle lo muestran. Sin base, los links siguen siendo los largos.
 - `api/latido.js` corre una vez por día (cron de Vercel) para que Supabase no pause la base por inactividad.
 
 ## Variables de entorno

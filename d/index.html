@@ -208,8 +208,23 @@ async function conPlantilla(d) {
   }
 }
 
+// Links cortos (/d/<nombre>-<id>): los datos están en la base (api/demos.js). Los de antes los traen en el link, tras el #.
+// Cada vez que la abre el negocio se avisa, salvo en las vistas previas del panel (?panel).
+async function datosDelLink() {
+  if (location.hash.length > 1) return descomprimir(location.hash.slice(1));
+  const id = (/-([0-9a-z]{11})$/.exec(decodeURIComponent(location.pathname.split('/').pop() || '')) || [])[1];
+  if (!id) throw new Error('Link incompleto');
+  const r = await fetch(`/api/demos?id=${id}`);
+  if (!r.ok) throw new Error('No existe esa demo');
+  const { datos } = await r.json();
+  if (!new URLSearchParams(location.search).has('panel')) {
+    fetch('/api/demos', { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ accion: 'vista', id }) }).catch(() => {});
+  }
+  return datos;
+}
+
 async function iniciar() {
-  const d = await descomprimir(location.hash.slice(1));
+  const d = await datosDelLink();
   if (d.pl && await conPlantilla(d)) return;
   const tema = TEMAS[d.tm] || TEMAS[d.ni] || TEMAS.general;
   const lg = d.lg === 'en' ? 'en' : 'es';
@@ -248,8 +263,11 @@ async function iniciar() {
   // Servicios: los del análisis o, en links sin contenido, los del tema.
   const servicios = c.s?.length ? c.s : base.s;
   document.getElementById('lista-servicios').append(...servicios.map(([t, x]) => el('article', { className: 'servicio' }, [el('h3', { textContent: t }), el('p', { textContent: x })])));
-  document.getElementById('lista-diferenciales').append(...base.d.map(([t, x]) => el('div', { className: 'diferencial' }, [el('h3', { textContent: t }), el('p', { textContent: x })])));
-  document.getElementById('lista-preguntas').append(...base.p.map(([q, r]) => el('details', {}, [el('summary', { textContent: q }), el('p', { textContent: r })])));
+  // Diferenciales y preguntas: los que escribió Claude para el negocio o, si no hay, los del tema.
+  const diferenciales = c.d?.length ? c.d : base.d;
+  const preguntas = c.p?.length ? c.p : base.p;
+  document.getElementById('lista-diferenciales').append(...diferenciales.map(([t, x]) => el('div', { className: 'diferencial' }, [el('h3', { textContent: t }), el('p', { textContent: x })])));
+  document.getElementById('lista-preguntas').append(...preguntas.map(([q, r]) => el('details', {}, [el('summary', { textContent: q }), el('p', { textContent: r })])));
   if (c.so) {
     document.getElementById('titulo-sobre').textContent = ui.sobre(d.n);
     const datos = document.getElementById('datos-sobre');

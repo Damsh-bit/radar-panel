@@ -15,6 +15,8 @@ class ErrorUsuario extends Error {}
 const texto = (x, largo) => String(x ?? '').trim().slice(0, largo);
 const lista = (x, max) => (Array.isArray(x) ? [...new Set(x.map((v) => texto(v, 500)).filter(Boolean))].slice(0, max) : []);
 const plana = (f) => ({ ...f.datos, id: f.id, actualizado: f.actualizado, quien: f.quien });
+// Tipos de negocio dentro de cada rubro (enfoques en lib/config.js), más "general": los que no muestran ninguno.
+const ENFOQUES = new Set(['general', ...Object.values(NICHOS).flatMap((n) => Object.keys(n.enfoques || {}))]);
 
 export default async function handler(req, res) {
   const sql = db();
@@ -71,6 +73,7 @@ function limpiar(p, html) {
     rubros: lista(p.rubros, 100).filter((k) => NICHOS[k]),
     categorias: lista(p.categorias, 20).filter((k) => CATEGORIAS[k] || k === TODOS),
     paises: lista(p.paises, 10).filter((k) => PAISES[k]),
+    enfoques: lista(p.enfoques, 10).filter((k) => ENFOQUES.has(k)),
     activa: p.activa !== false,
     ejemplo: { nombre: texto(ej.nombre, 200), ciudad: texto(ej.ciudad, 200), direccion: texto(ej.direccion, 200), telefono: texto(ej.telefono, 60), color, fijo: Boolean(ej.fijo) },
     referencias: lista(p.referencias, 20).filter((u) => /^https?:\/\//i.test(u)),

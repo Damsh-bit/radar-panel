@@ -1,10 +1,11 @@
 // Radar: panel de prospección. Los datos viven en la base compartida (api/datos.js) y cada navegador guarda una copia
 // en IndexedDB para abrir rápido. Sin base configurada, todo queda en el navegador y se comparte exportando/importando.
-import { estable, fusionarLead } from '/lib/fusion.js';
-import { CATEGORIAS, NICHOS, OTRO, PAISES, ZONAS, busquedasDe, idiomaDe, nombreRubro, paisDe, temaDe, textoBusqueda, zonasDelRubro } from '/lib/config.js';
+import { estable, fusionarLead, idDemo } from '/lib/fusion.js';
+import { CATEGORIAS, NICHOS, OTRO, PAISES, ZONAS, busquedasDe, enfoqueDe, idiomaDe, nombreEnfoque, nombreRubro, paisDe, temaDe, textoBusqueda, zonasDelRubro } from '/lib/config.js';
 import { asuntoEmail, contenidoDemo, seguimiento } from '/lib/plantillas.js';
 import { hexNormal } from '/lib/colores.js';
 import { CAMPOS, EJEMPLOS, adaptarPlantilla, analizarPlantilla } from '/lib/demo.js';
+import { instruccionesPlantilla } from '/lib/instrucciones.js';
 import { iniciarTour, tourActivo } from '/tour.js';
 
 /* ---------- utilidades ---------- */
@@ -377,18 +378,27 @@ async function comprimir(obj) {
   return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-// Lo que viaja en el link de la demo. pl: la plantilla de su rubro (o ninguna: demo básica).
+// Lo que necesita la demo (va a la base, o comprimido en el link). pl: la plantilla de su rubro (o ninguna: demo básica).
+// pa: su país (moneda y textos de cada país en la plantilla). c.e: qué tipo de negocio es dentro del rubro.
 function datosDemo(lead, pl) {
   const c = lead.analisis?.contenido_demo || contenidoDemo(lead);
   const [wa, conf] = numeroWhatsapp(lead);
   // El botón de la demo abre WhatsApp si es un celular seguro o si en ese país los negocios lo usan; si no, llama.
   const conWhatsapp = conf === 'web' || conf === 'celular' || (conf === 'verificar' && PAISES[paisDe(lead)].whatsapp);
+  // Con plantilla, los textos genéricos del rubro (sin Claude) no viajan: quedan los de la plantilla, escritos para ella.
+  const generico = c.generico || lead.analisis?.modelo === 'plantilla';
+  const pares = (lista, a, b) => (lista || []).map((x) => [x[a], x[b]]);
   const datos = {
-    v: 2, n: lead.nombre, tm: temaDe(lead.nicho), lg: idiomaDe(lead), l: localidadCorta(lead), d: lead.direccion || '',
+    v: 2, n: lead.nombre, tm: temaDe(lead.nicho), lg: idiomaDe(lead), pa: paisDe(lead), l: localidadCorta(lead), d: lead.direccion || '',
     t: lead.telefono || '', tt: telefonoIntl(lead), w: conWhatsapp ? wa : '',
     m: lead.maps_url || '', r: lead.rating || 0, rc: lead.resenas || 0, mk: E.ajustes.marca || '',
-    c: { th: c.titulo_hero, bh: c.bajada_hero, s: (c.servicios || []).map((s) => [s.titulo, s.texto]), so: c.sobre || '', cta: c.cta || '' },
+    c: pl && generico ? {} : {
+      th: c.titulo_hero, bh: c.bajada_hero, s: pares(c.servicios, 'titulo', 'texto'), so: c.sobre || '', cta: c.cta || '',
+      d: pares(c.diferenciales, 'titulo', 'texto'), p: pares(c.preguntas, 'pregunta', 'respuesta'),
+    },
   };
+  const enfoque = enfoqueDe(lead);
+  if (enfoque) datos.c.e = enfoque;
   const color = colorDemo(lead);
   if (color) datos.cm = color;
   const logo = logoDemo(lead);
@@ -402,17 +412,59 @@ function datosDemo(lead, pl) {
 }
 
 // El link se arma en cada navegador (lleva la marca de quien lo manda) y se recuerda mientras la página está abierta.
-// plantilla: para probar una en particular (si no, la que le toca al negocio).
+// Con base de datos es corto, /d/<nombre>-<id>: los datos quedan guardados en api/demos.js. Sin base, o si no se pudieron
+// guardar, viajan comprimidos en el link (después del #), como antes. plantilla: para probar una en particular (si no,
+// la que le toca al negocio).
 const DEMOS = new Map();
+const nombreCorto = (t) => { const s = slug(t); return s.length <= 32 ? s : s.slice(0, 32).replace(/-[^-]*$/, '') || s.slice(0, 32); };
 async function linkDemo(lead, plantilla) {
   if (!lead.analisis && plantilla === undefined) return null;
   const datos = datosDemo(lead, plantilla === undefined ? plantillaDe(lead) : plantilla);
   const clave = huella(estable(datos));
   if (DEMOS.get(lead.id)?.clave === clave) return DEMOS.get(lead.id).url;
-  const url = `${location.origin}/d/${slug(lead.nombre)}#${await comprimir(datos)}`;
+  let url = '';
+  if (conBase()) {
+    try {
+      const id = await idDemo(datos);
+      await guardarDemo({ id, lead: lead.id, datos });
+      url = `${location.origin}/d/${nombreCorto(lead.nombre)}-${id}`;
+    } catch { /* sin conexión con la base: link largo */ }
+  }
+  url ||= `${location.origin}/d/${slug(lead.nombre)}#${await comprimir(datos)}`;
   DEMOS.set(lead.id, { url, clave });
   return url;
 }
+// Para abrirla desde el panel: con ?panel la demo no cuenta la visita (solo cuentan las del negocio).
+const verDemo = (url) => (url ? url.replace(/(#|$)/, '?panel$1') : '');
+
+// Las demos a guardar se juntan unos milisegundos y viajan juntas (Contactar arma decenas de links de una vez).
+const DEMOS_GUARDADAS = new Set();
+let tandaDemos = null;
+function guardarDemo(demo) {
+  if (DEMOS_GUARDADAS.has(demo.id)) return Promise.resolve();
+  if (!tandaDemos) {
+    const tanda = { lista: [] };
+    tanda.promesa = pausa(60).then(async () => {
+      tandaDemos = null;
+      for (let i = 0; i < tanda.lista.length; i += 50) {
+        const r = await api('demos', { accion: 'guardar', demos: tanda.lista.slice(i, i + 50), quien: E.ajustes.quien });
+        for (const id of r.guardadas) DEMOS_GUARDADAS.add(id);
+      }
+    });
+    tandaDemos = tanda;
+  }
+  tandaDemos.lista.push(demo);
+  return tandaDemos.promesa.then(() => { if (!DEMOS_GUARDADAS.has(demo.id)) throw new Error('No se guardó la demo.'); });
+}
+
+// Cuántas veces abrió cada negocio su demo (api/demos.js). Se trae al entrar y cada 5 minutos, con las plantillas.
+let VISTAS_DEMO = { porLead: {}, cargadas: null };
+async function cargarVistas() {
+  if (!conBase()) return;
+  try { VISTAS_DEMO = { porLead: (await api('demos', { accion: 'vistas' })).vistas, cargadas: Date.now() }; } catch { /* se reintenta en 5 minutos */ }
+}
+const vistasDe = (l) => VISTAS_DEMO.porLead[l.id] || null;
+const textoVistas = (v) => `Abrió su demo ${v.vistas === 1 ? 'una vez' : `${num(v.vistas)} veces`}, la última ${cuandoFue(v.ultima)}.`;
 
 /* ---------- plantillas de demo por rubro ---------- */
 // Las páginas completas que armamos por rubro (api/plantillas.js). Acá solo están sus datos, sin la página: la demo la
@@ -429,25 +481,79 @@ async function cargarPlantillas() {
     PLANTILLAS.error = e.message;
   }
 }
-// Las activas que le sirven a un negocio, de la más específica a la más general: la de su rubro antes que la de su
-// categoría, y la de su país antes que la de todos.
+// Las activas que le sirven a un negocio, con su puntaje, de la más específica a la más general: la de su rubro antes
+// que la de su categoría y la general. Si el rubro distingue tipos de negocio (enfoques en lib/config.js), van primero
+// las hechas para el suyo; "general" es el de los que no muestran ninguno. La de su país, antes que la de todos.
 function plantillasPara(lead) {
   const idioma = idiomaDe(lead);
   const pais = paisDe(lead);
   const cat = NICHOS[lead.nicho]?.cat;
+  const enfoque = enfoqueDe(lead) || 'general';
   const puntos = (p) => {
     if (!p.activa || p.idioma !== idioma || (p.paises?.length && !p.paises.includes(pais))) return 0;
     const rubro = p.rubros?.includes(lead.nicho) ? 6 : cat && p.categorias?.includes(cat) ? 4 : p.categorias?.includes(TODOS_LOS_RUBROS) ? 2 : 0;
-    return rubro && rubro + (p.paises?.length ? 1 : 0);
+    const tipo = p.enfoques?.includes(enfoque) ? 4 : p.enfoques?.length ? 0 : 1;
+    return rubro && rubro * 10 + tipo + (p.paises?.length ? 2 : 0);
   };
-  return PLANTILLAS.lista.map((p) => [puntos(p), p]).filter(([n]) => n)
-    .sort((a, b) => b[0] - a[0] || b[1].actualizado.localeCompare(a[1].actualizado)).map(([, p]) => p);
+  return PLANTILLAS.lista.map((p) => ({ p, n: puntos(p) })).filter((x) => x.n)
+    .sort((a, b) => b.n - a.n || a.p.id.localeCompare(b.p.id));
 }
-// La que usa su demo: la elegida en su detalle o la automática. null: demo básica.
+// Las que empatan arriba de todo: entre ellas se turnan.
+function mejoresPara(lead) {
+  const lista = plantillasPara(lead);
+  return lista.filter((x) => x.n === lista[0].n).map((x) => x.p);
+}
+const giro = (texto, n) => parseInt(huella(texto), 36) % n;
+// La que le toca a un negocio que todavía no tiene una asignada: siempre la misma para cada uno (sale de su id).
+function plantillaAutomatica(lead) {
+  const opciones = mejoresPara(lead);
+  return opciones.length ? opciones[giro(lead.id, opciones.length)] : null;
+}
+// La que usa su demo: la elegida en su detalle, la que se le asignó al preparar su mensaje (si sigue activa) o la
+// automática. null: demo básica.
 function plantillaDe(lead) {
   const elegida = lead.demo?.plantilla;
   if (elegida === 'basica') return null;
-  return (elegida && PLANTILLAS.lista.find((p) => p.id === elegida)) || plantillasPara(lead)[0] || null;
+  const buscar = (id) => (id ? PLANTILLAS.lista.find((p) => p.id === id) : null);
+  const asignada = buscar(lead.analisis?.plantilla);
+  return buscar(elegida) || (asignada?.activa ? asignada : null) || plantillaAutomatica(lead);
+}
+// Al preparar los mensajes cada negocio queda con una plantilla fija (analisis.plantilla). Entre las que empatan se
+// turnan: le toca la que menos negocios tiene, así las del mismo rubro se reparten parejo.
+function asignarPlantillas(lista) {
+  const usos = {};
+  const preparando = new Set(lista.map((l) => l.id));
+  for (const l of leads()) {
+    const id = l.analisis?.plantilla;
+    if (id && !preparando.has(l.id) && !['perdido', 'baja'].includes(l.pipeline.etapa)) usos[id] = (usos[id] || 0) + 1;
+  }
+  const asignadas = new Map();
+  for (const l of lista) {
+    const elegida = l.demo?.plantilla;
+    let p = elegida === 'basica' ? null : PLANTILLAS.lista.find((x) => x.id === elegida) || null;
+    if (!p && elegida !== 'basica') {
+      const opciones = mejoresPara(l);
+      const inicio = opciones.length ? giro(l.id, opciones.length) : 0;
+      p = [...opciones.slice(inicio), ...opciones.slice(0, inicio)].sort((a, b) => (usos[a.id] || 0) - (usos[b.id] || 0))[0] || null;
+    }
+    if (p) usos[p.id] = (usos[p.id] || 0) + 1;
+    asignadas.set(l.id, p);
+  }
+  return asignadas;
+}
+
+// Versión de cómo se preparan el mensaje y la demo. Los preparados antes, con una plantilla que ya no se usa o sin
+// plantilla cuando ahora su rubro tiene, se rehacen con "Limpiar y rehacer" (abrirLimpieza). Solo los no contactados.
+const VERSION_DEMO = 2;
+function esViejo(l) {
+  const an = l.analisis;
+  if (!an || l.pipeline.etapa !== 'nuevo') return false;
+  // De una versión anterior: cambia si su rubro tiene plantilla o si lo escribió Claude (el pedido nuevo trae más textos).
+  if ((an.version || 1) < VERSION_DEMO) return an.modelo !== 'plantilla' || mejoresPara(l).length > 0;
+  if (l.demo?.plantilla && l.demo.plantilla !== 'basica' && !PLANTILLAS.lista.some((p) => p.id === l.demo.plantilla)) return true;
+  if (l.demo?.plantilla) return false;
+  const asignada = an.plantilla && PLANTILLAS.lista.find((p) => p.id === an.plantilla);
+  return asignada ? !asignada.activa && mejoresPara(l).length > 0 : mejoresPara(l).length > 0;
 }
 // Color de su marca: el elegido a mano, el que vio Claude en la captura o el de su web.
 function colorDetectado(lead) {
@@ -534,8 +640,8 @@ function sincronizarPlanilla(forzar = false) {
 // forzar: llama a la planilla aunque no haya cambios, para probar la conexión.
 async function enviarPlanilla(forzar) {
   const cambios = [];
+  await Promise.all(leads().filter((l) => l.analisis).map((l) => linkDemo(l)));
   for (const l of leads()) {
-    if (l.analisis) await linkDemo(l);
     const fila = filaPlanilla(l);
     const h = huella(JSON.stringify(fila));
     if (PLANILLA.huellas[l.id] !== h) cambios.push([fila, h]);
@@ -653,6 +759,8 @@ function estadoProceso() {
     sinAuditar: L.filter((l) => !l.auditoria).length,
     batch: E.batches.filter((b) => !b.procesado).length,
     porPreparar: candidatosAnalisis(false).length,
+    // Listos para contactar con el mensaje y la demo de antes de las plantillas nuevas.
+    viejos: listosParaContactar(mios).filter(esViejo).length,
     conversacion: enConversacion(L).length,
     lote: tamanoLote(),
     u: usoGoogle(),
@@ -663,6 +771,7 @@ function estadoProceso() {
 function siguientePaso(s = estadoProceso()) {
   const faltanHoy = s.lote - s.hechosHoy;
   if (!s.L.length && CONF && !CONF.claves.google) return { id: 'config', titulo: 'Falta la clave de Google', texto: 'Sin ella no se puede buscar. Se carga en Vercel; mientras tanto se puede importar un CSV en Buscar.', boton: 'Ver qué falta' };
+  if (s.viejos && !TAREA) return { id: 'inicio', accion: 'limpieza', titulo: `Rehacé ${cuenta(s.viejos, 'mensaje y demo viejos', 'mensajes y demos viejos')}`, texto: 'Están listos para contactar pero se prepararon antes de las plantillas nuevas. Antes de mandarlos, rehacelos: cada negocio queda con la plantilla de su tipo. Lo ya contactado no se toca.', boton: 'Limpiar y rehacer' };
   if (s.seg) return { id: 'lote', titulo: `Hacé ${cuenta(s.seg, 'seguimiento', 'seguimientos')}`, texto: 'Son negocios que contactaste hace unos días y no respondieron. Van primero: el segundo mensaje suele traer respuestas que el primero no trajo.', boton: 'Ir a Contactar' };
   if (s.listos && faltanHoy > 0) return { id: 'lote', titulo: `Contactá ${cuenta(Math.min(s.listos, faltanHoy), 'negocio', 'negocios')}`, texto: `Ya tienen el mensaje y la demo listos. Hoy llevás ${num(s.hechosHoy)} de ${num(s.lote)}.`, boton: 'Ir a Contactar' };
   if (s.batch) return { id: 'analizar', titulo: 'Traé los mensajes del batch', texto: 'Hay un pedido a Claude en proceso. Tocá "Traer resultados": si todavía no terminó, el panel te avisa.', boton: 'Ir a Preparar mensajes' };
@@ -713,7 +822,7 @@ function cabeceraPaso(id, extra = '') {
   const sig = siguientePaso();
   return `
   <div class="cabecera"><div><p class="paso-num">Paso ${numeroPaso(id)} de ${PROCESO.length}</p><h1>${p.t}</h1><p>${p.que}</p></div><div class="cabecera-acciones">${extra}${botonAyuda(id)}</div></div>
-  ${sig.id !== id ? `<p class="banner-proximo">Ahora conviene: <b>${esc(sig.titulo)}</b>. <a href="#${sig.id}">${esc(sig.boton)} →</a></p>` : ''}
+  ${sig.id !== id ? `<p class="banner-proximo">Ahora conviene: <b>${esc(sig.titulo)}</b>. ${sig.accion === 'limpieza' ? `<button type="button" class="enlace-chico" data-limpieza>${esc(sig.boton)} →</button>` : `<a href="#${sig.id}">${esc(sig.boton)} →</a>`}</p>` : ''}
   <details class="ayuda-paso" data-ayuda="${id}"${ayudaCerrada(id) ? '' : ' open'}>
     <summary>Cuándo usar este paso, cuándo no y sus límites</summary>
     <div class="ayuda-grilla">
@@ -740,6 +849,7 @@ const TOURS = {
     { el: '#nav-proceso', titulo: 'Los 5 pasos, en orden', texto: '<p><b>1</b> Buscar negocios, <b>2</b> revisar sus webs, <b>3</b> preparar los mensajes, <b>4</b> contactarlos y <b>5</b> seguir cada conversación.</p><p>El número a la derecha es lo pendiente de cada paso. El que conviene hacer ahora aparece marcado.</p>' },
     { vista: 'inicio', el: '#proximo-paso', titulo: 'Hoy: tu próximo paso', texto: '<p>Empezá siempre acá. El panel mira cómo está todo y te dice qué hacer ahora, en orden de importancia: primero los seguimientos, después los mensajes listos, después preparar más y recién al final buscar negocios nuevos.</p><p>Si dudás, tocá este botón y te lleva.</p>' },
     { vista: 'inicio', el: '#carril', titulo: 'Cómo viene cada paso', texto: '<p>Lo pendiente en cada uno y las búsquedas de Google que quedan hoy.</p>' },
+    { vista: 'inicio', el: '#tareas', titulo: 'Qué hay que hacer', texto: '<p>Todo lo pendiente, en orden, con lo que queda de cada cupo más abajo.</p>' },
     { vista: 'buscar', el: '#donde-buscar', titulo: 'Paso 1: dónde buscar', texto: '<p>Elegí país y zona. Si la ciudad no está, elegí "Otra ciudad o barrio" y escribila.</p>' },
     { vista: 'buscar', el: '#rubros', titulo: 'Qué rubros', texto: '<p>Tildá de 1 a 3 rubros. Arriba de la lista podés filtrarla (por ejemplo, "dentista") o escribir uno que no esté.</p>' },
     { vista: 'buscar', el: '#resumen-busqueda', titulo: 'Antes de buscar, mirá esto', texto: '<p>Dice cuántas búsquedas de Google va a usar y cuántas quedan hoy. Son <b>30 por día y 1.000 por mes, contando las de los dos</b>: es lo que Google da gratis.</p><p>Si la búsqueda no entra, el botón no se activa: achicala con menos rubros, una sola zona o el modo muestra.</p>' },
@@ -754,8 +864,12 @@ const TOURS = {
   inicio: [
     { vista: 'inicio', el: '#proximo-paso', titulo: 'Tu próximo paso', texto: '<p>Lo que conviene hacer ahora. Tocá el botón y te lleva a la pantalla justa.</p>' },
     { vista: 'inicio', el: '#carril', titulo: 'Los 5 pasos', texto: '<p>Cómo viene cada uno. Tocá cualquiera para ir.</p>' },
+    { vista: 'inicio', el: '#tablero', titulo: 'Los números de hoy', texto: '<p>Cuántos negocios hay listos para contactar, para cuántos días de trabajo alcanzan, cómo va el lote de hoy y quiénes abrieron su demo.</p>' },
+    { vista: 'inicio', el: '#tareas', titulo: 'Qué hay que hacer', texto: '<p>La lista completa, en orden. Lo hecho queda tildado; lo pendiente te lleva a la pantalla justa.</p>' },
     { vista: 'inicio', el: '#avisos', titulo: 'Para tener en cuenta', texto: '<p>Lo que falta configurar o salió mal (por ejemplo, la base o la planilla de Google).</p>', opcional: true },
-    { vista: 'inicio', el: '.kpis', titulo: 'Los números', texto: '<p>Cuántos negocios hay en cada etapa, de punta a punta.</p>' },
+    { vista: 'inicio', el: '#tablero-contactos', titulo: 'Contactos que quedan', texto: '<p>De dónde salen los próximos: los listos para mandar, los prioritarios sin mensaje y las webs sin revisar. Con menos de 3 días de trabajo, toca buscar.</p>' },
+    { vista: 'inicio', el: '#tablero-cupos', titulo: 'Cupos y servicios', texto: '<p>Lo que queda de las búsquedas de Google (del día y del mes), el espacio de la base y lo gastado en Claude.</p>' },
+    { vista: 'inicio', el: '#tablero-demos', titulo: 'Demos', texto: '<p>Qué plantilla usa cada demo y, si hay mensajes hechos antes de las plantillas nuevas, el botón para limpiarlos y rehacerlos.</p>' },
   ],
   buscar: [
     { vista: 'buscar', el: '#donde-buscar', titulo: 'País y zona', texto: '<p>El país define el idioma y el tono de los mensajes. "Todas las zonas" busca en todas las ciudades de la lista (gasta más); mejor una zona por vez.</p>' },
@@ -875,61 +989,280 @@ function montarGuia() {
   pintarCosto();
 }
 
-/* ---------- Hoy ---------- */
+/* ---------- Hoy: el próximo paso y el tablero ---------- */
+// Medidor de un cupo: lo usado sobre el total. Cerca del tope cambia de color y lo dice en palabras.
+function medidor(titulo, usado, total, detalle, nota = '') {
+  const pct = total ? Math.min(100, (usado / total) * 100) : 0;
+  const nivel = pct >= 90 ? 'critico' : pct >= 70 ? 'alerta' : '';
+  const estado = nivel === 'critico' ? 'Casi sin cupo. ' : nivel === 'alerta' ? 'Queda poco. ' : '';
+  return `<div class="medidor ${nivel}">
+    <div class="medidor-cabeza"><span>${titulo}</span><b>${detalle}</b></div>
+    <div class="medidor-pista" role="meter" aria-label="${esc(titulo)}" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${usado}"><div style="width:${pct}%"></div></div>
+    ${estado || nota ? `<p class="medidor-nota">${estado ? `<b>${estado}</b>` : ''}${nota}</p>` : ''}
+  </div>`;
+}
+// Barras horizontales de una sola serie (un solo color): cuánto hay en cada fila, con el valor al final.
+function barras(filas, tope = Math.max(1, ...filas.map((f) => f.n))) {
+  return `<div class="barras">${filas.map((f) => `<div class="barra-fila">
+    <span class="barra-titulo">${f.href ? `<a href="${f.href}">${esc(f.t)}</a>` : esc(f.t)}</span>
+    <span class="barra-pista" title="${esc(f.t)}: ${num(f.n)}"><span class="barra-relleno" style="width:${f.n ? Math.max(1.2, (f.n / tope) * 100) : 0}%"></span></span>
+    <span class="barra-valor">${num(f.n)}${f.nota ? ` <small>${f.nota}</small>` : ''}</span>
+  </div>`).join('')}</div>`;
+}
+// Contactados por día en las últimas 2 semanas: una columna por día, el detalle al pasar el mouse (o con el teclado).
+function columnasDias(L) {
+  const dias = [];
+  for (let i = 13; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); dias.push(fechaLocal(d)); }
+  const porDia = Object.fromEntries(dias.map((d) => [d, 0]));
+  for (const l of L) if (porDia[l.pipeline.contactado_el] !== undefined) porDia[l.pipeline.contactado_el]++;
+  const max = Math.max(1, ...Object.values(porDia));
+  const nombreDia = (f) => new Date(`${f}T12:00`).toLocaleDateString('es-AR', { weekday: 'short', day: 'numeric', month: 'numeric' });
+  const total = Object.values(porDia).reduce((a, b) => a + b, 0);
+  return `<div class="columnas" role="list">${dias.map((f, i) => {
+    const n = porDia[f];
+    const etiqueta = n && (n === max || i === dias.length - 1);
+    return `<div class="columna${f === hoy() ? ' hoy' : ''}" role="listitem" tabindex="0" data-tip="${esc(nombreDia(f))}: ${cuenta(n, 'contactado', 'contactados')}" aria-label="${esc(nombreDia(f))}: ${cuenta(n, 'contactado', 'contactados')}">
+      ${etiqueta ? `<span class="columna-valor">${num(n)}</span>` : ''}<span class="columna-barra" style="height:${n ? Math.max(4, (n / max) * 100) : 0}%"></span></div>`;
+  }).join('')}</div>
+  <div class="columnas-eje"><span>${esc(nombreDia(dias[0]))}</span><span>Hoy</span></div>
+  <p class="tenue">${total ? `${cuenta(total, 'negocio contactado', 'negocios contactados')} en 14 días, ${num(total / 14, 1)} por día.` : 'Todavía no se contactó a nadie en estas dos semanas.'}</p>`;
+}
+
+// Lo que hay que hacer, en orden: lo hecho queda tildado para ver de un vistazo qué falta.
+function tareasDeHoy(s, t) {
+  const faltanHoy = Math.max(0, s.lote - s.hechosHoy);
+  const tareas = [
+    { hecho: !s.seg, t: s.seg ? `Mandar ${cuenta(s.seg, 'seguimiento', 'seguimientos')}` : 'Seguimientos de hoy al día', x: 'Los que no respondieron al primer mensaje.', href: '#lote' },
+    { hecho: !t.abrieron.length, t: t.abrieron.length ? `Escribirles o llamar a ${cuenta(t.abrieron.length, 'negocio que abrió', 'negocios que abrieron')} su demo` : 'Nadie abrió su demo sin respuesta', x: 'Abrieron la demo y todavía no respondieron: es el mejor momento.', href: '#tablero-vistas' },
+    { hecho: !s.conversacion, t: s.conversacion ? `Responder a ${cuenta(s.conversacion, 'negocio en conversación', 'negocios en conversación')}` : 'Sin conversaciones pendientes', x: 'Respondieron, hay una llamada o una propuesta en curso.', href: '#planilla' },
+    { hecho: !t.viejos.length, t: t.viejos.length ? `Rehacer ${cuenta(t.viejos.length, 'mensaje y demo viejos', 'mensajes y demos viejos')}` : 'Mensajes y demos al día', x: 'Preparados antes de las plantillas nuevas: el botón los limpia y los rehace.', boton: t.viejos.length ? '<button type="button" class="boton chico" data-limpieza>Limpiar y rehacer</button>' : '' },
+    { hecho: !faltanHoy || !t.listos, t: !faltanHoy ? 'Lote de hoy completo' : t.listos ? `Contactar ${cuenta(Math.min(faltanHoy, t.listos), 'negocio', 'negocios')} más hoy` : 'No hay mensajes listos para contactar', x: `Hoy llevás ${num(s.hechosHoy)} de ${num(s.lote)}.`, href: '#lote' },
+    { hecho: t.listos >= s.lote || !s.porPreparar, t: t.listos >= s.lote ? 'Mensajes listos para el lote' : s.porPreparar ? `Preparar ${cuenta(Math.min(s.porPreparar, s.lote - t.listos), 'mensaje', 'mensajes')}` : 'No hay prioritarios sin mensaje', x: 'Que siempre haya al menos un lote listo.', href: '#analizar' },
+    { hecho: !s.sinAuditar, t: s.sinAuditar ? `Revisar ${cuenta(s.sinAuditar, 'web', 'webs')}` : 'Webs revisadas', x: 'Gratis: les pone la prioridad.', href: '#auditar' },
+    { hecho: t.dias >= 3 || !s.u.restan, t: t.dias >= 3 ? `Hay negocios para ${cuenta(Math.floor(t.dias), 'día', 'días')}: no hace falta buscar` : s.u.restan ? 'Buscar negocios nuevos' : 'Hoy no quedan búsquedas de Google', x: `Conviene buscar cuando quedan menos de 3 días de trabajo. Hoy quedan ${cuenta(s.u.restan, 'búsqueda', 'búsquedas')}.`, href: '#buscar' },
+  ];
+  const pendientes = tareas.filter((x) => !x.hecho).length;
+  return `<section class="bloque tareas" id="tareas" aria-labelledby="t-tareas">
+    <h2 id="t-tareas">Qué hay que hacer${pendientes ? ` <span class="chip">${num(pendientes)} pendientes</span>` : ' <span class="chip ganado">todo al día</span>'}</h2>
+    <ol>${tareas.map((x) => `<li class="${x.hecho ? 'hecho' : ''}"><span class="tilde" aria-hidden="true">${x.hecho ? '✓' : ''}</span>
+      <div><b>${x.href && !x.hecho ? `<a href="${x.href}">${esc(x.t)}</a>` : esc(x.t)}</b><span class="tenue">${esc(x.x)}</span></div>${x.hecho ? '' : x.boton || ''}</li>`).join('')}</ol>
+  </section>`;
+}
+
+// Los números del tablero, para todo el equipo (no solo los tuyos).
+function datosTablero() {
+  const L = leads();
+  const listos = listosParaContactar(L).length;
+  const porPreparar = candidatosAnalisis(false).length;
+  const auditados = L.filter((l) => l.auditoria);
+  const nuevos = L.filter((l) => l.pipeline.etapa === 'nuevo');
+  const mes = hoy().slice(0, 7);
+  const conCosto = L.filter((l) => l.analisis?.costo_usd != null);
+  const abrieron = L.filter((l) => vistasDe(l) && ['contactado', 'nuevo'].includes(l.pipeline.etapa))
+    .sort((a, b) => vistasDe(b).ultima.localeCompare(vistasDe(a).ultima));
+  return {
+    L, listos, porPreparar, auditados, abrieron,
+    dias: (listos + porPreparar) / tamanoLote(),
+    bajo: nuevos.filter((l) => l.auditoria && prioridad(l) < umbral()).length,
+    viejos: L.filter(esViejo),
+    gastoMes: conCosto.filter((l) => (l.analisis.creado || '').startsWith(mes)).reduce((a, l) => a + l.analisis.costo_usd, 0),
+    gastoTotal: conCosto.reduce((a, l) => a + l.analisis.costo_usd, 0),
+    conCosto: conCosto.length,
+  };
+}
+
 function vistaInicio() {
   const s = estadoProceso();
   const sig = siguientePaso(s);
-  const L = s.L;
-  const auditados = L.filter((l) => l.auditoria);
-  const calientes = auditados.filter((l) => prioridad(l) >= umbral());
-  const analizados = L.filter((l) => l.analisis);
-  const etapa = (e) => L.filter((l) => l.pipeline.etapa === e).length;
+  const t = datosTablero();
+  const L = t.L;
+  const etapa = (...e) => L.filter((l) => e.includes(l.pipeline.etapa)).length;
   const contactados = L.filter((l) => l.pipeline.etapa !== 'nuevo').length;
-  const respondieron = ['respondio', 'llamada', 'propuesta', 'ganado'].reduce((a, e) => a + etapa(e), 0);
-  const conCosto = analizados.filter((l) => l.analisis.costo_usd != null);
-  const gasto = conCosto.reduce((a, l) => a + l.analisis.costo_usd, 0);
+  const u = s.u;
 
   // Lo que no es el próximo paso pero conviene saber: claves que faltan, errores y clientes en curso.
   const avisos = [];
   if (CONF && !CONF.claves.google) avisos.push('Falta cargar la clave de Google en Vercel para poder buscar. Mirá <a href="#config">Configuración</a>.');
-  if (CONF && !CONF.claves.anthropic) avisos.push('Sin clave de Anthropic los mensajes salen de plantillas (gratis, menos personalizados). Mirá <a href="#config">Configuración</a>.');
   if (CONF && !CONF.claves.base) avisos.push('Falta conectar la base de datos: por ahora los datos quedan solo en este navegador. Mirá <a href="#config">Configuración</a>.');
   if (!E.ajustes.marca) avisos.push('Los mensajes firman "de un estudio de diseño web": completá la <b>Marca</b> en <a href="#config">Configuración</a>.');
   if (conBase() && SYNC.error) avisos.push(`No se pudo sincronizar con la base: ${esc(SYNC.error)}`);
-  if (s.conversacion && sig.id !== 'planilla') avisos.push(`${cuenta(s.conversacion, 'negocio está', 'negocios están')} en conversación: respondé en el día. Mirá <a href="#planilla">Seguimiento</a>.`);
   const enCurso = L.filter((l) => l.pipeline.etapa === 'ganado' && l.pipeline.web !== 'publicada').length;
   if (enCurso) avisos.push(`${cuenta(enCurso, 'cliente tiene', 'clientes tienen')} la web sin publicar. Mirá la pestaña Clientes de <a href="#planilla">Seguimiento</a>.`);
-  if (CONF && !CONF.claves.planilla) avisos.push('Falta conectar la planilla de Google para el reporte. Mirá <a href="#config">Configuración</a>.');
   if (CONF?.claves.planilla && PLANILLA.error) avisos.push(`La planilla no se pudo actualizar: ${esc(PLANILLA.error)}`);
+  if (PLANTILLAS.error) avisos.push(`No se pudieron traer las plantillas de demo: ${esc(PLANTILLAS.error)}`);
 
-  const claves = CONF ? [['Base de datos (datos compartidos)', CONF.claves.base], ['Google Places (buscar)', CONF.claves.google], ['PageSpeed (velocidad y captura)', CONF.claves.pagespeed], ['Anthropic (mensajes con Claude)', CONF.claves.anthropic], ['Google Sheets (reporte)', CONF.claves.planilla]]
-    .map(([t, ok]) => `<div class="estado-clave"><span class="punto ${ok ? 'ok' : ''}"></span>${t}: ${ok ? 'cargada' : 'falta'}</div>`).join('') : '<p class="tenue">Cargando…</p>';
+  // Cupos y servicios: lo que queda de cada uno.
+  const base = CONF?.base;
+  const claude = !CONF ? '<p class="tenue">Cargando…</p>' : CONF.claves.anthropic
+    ? `<div class="medidor"><div class="medidor-cabeza"><span>Claude (mensajes con IA)</span><b>USD ${num(t.gastoMes, 2)} este mes</b></div>
+        <p class="medidor-nota">${s.porPreparar ? `Preparar los ${num(s.porPreparar)} prioritarios pendientes cuesta unos USD ${num(costoEstimado(s.porPreparar), 2)} (la mitad en batch).` : 'No hay mensajes pendientes de preparar.'} El saldo se ve en console.anthropic.com.</p></div>`
+    : '<div class="medidor"><div class="medidor-cabeza"><span>Claude (mensajes con IA)</span><b>Sin clave</b></div><p class="medidor-nota">Los mensajes salen con textos base: gratis, pero iguales para todo el rubro. Con la clave en Vercel cada demo sale con los textos del negocio.</p></div>';
+  const cupos = `
+    ${medidor('Google Places hoy', u.hoy, u.diario, `${num(u.hoy)} de ${num(u.diario)}`, `Quedan ${cuenta(Math.max(0, u.diario - u.hoy), 'búsqueda', 'búsquedas')}. Se renueva a las 4 o 5 de la mañana.`)}
+    ${medidor('Google Places este mes', u.mes, u.cupoMes, `${num(u.mes)} de ${num(u.cupoMes)}`, `Lo gratis del mes. ${u.compartido ? 'Cuenta las de los dos.' : 'Solo las de este navegador.'}`)}
+    ${base ? medidor('Base de datos (Supabase gratis)', base.bytes, base.limite, `${num(base.bytes / 1048576)} de ${num(base.limite / 1048576)} MB`) : ''}
+    ${claude}
+    <div class="medidor"><div class="medidor-cabeza"><span>PageSpeed (velocidad y captura)</span><b>Gratis</b></div><p class="medidor-nota">Hasta 25.000 por día: no hace falta contarlas.</p></div>`;
+
+  // De dónde salen los próximos contactos.
+  const reserva = barras([
+    { t: 'Listos para mandar', n: t.listos, nota: `${num(t.listos / tamanoLote(), 1)} días`, href: '#lote' },
+    { t: 'Prioritarios sin mensaje', n: t.porPreparar, nota: 'paso 3', href: '#analizar' },
+    { t: 'Webs sin revisar', n: s.sinAuditar, nota: 'paso 2', href: '#auditar' },
+    { t: 'Debajo de la prioridad mínima', n: t.bajo, nota: 'no conviene' },
+  ]);
+  const embudo = [['Encontrados', L.length], ['Webs revisadas', t.auditados.length], [`Prioritarios (${umbral()}+)`, t.auditados.filter((l) => prioridad(l) >= umbral()).length],
+    ['Con mensaje y demo', L.filter((l) => l.analisis).length], ['Contactados', contactados], ['Abrieron la demo', L.filter((l) => vistasDe(l)).length],
+    ['Respondieron', etapa('respondio', 'llamada', 'propuesta', 'ganado')], ['Llamada o propuesta', etapa('llamada', 'propuesta', 'ganado')], ['Ventas', etapa('ganado')]];
+  const filasEmbudo = embudo.map(([nombre, n], i) => ({ t: nombre, n, nota: i && embudo[i - 1][1] ? `${num((n / embudo[i - 1][1]) * 100)}%` : '' }));
+
+  // Demos: cuántos negocios tiene cada plantilla y cuántos mensajes conviene rehacer.
+  const porPlantilla = {};
+  for (const l of L) {
+    if (!l.analisis || ['perdido', 'baja'].includes(l.pipeline.etapa)) continue;
+    const p = plantillaDe(l);
+    porPlantilla[p ? p.nombre : 'Demo básica'] = (porPlantilla[p ? p.nombre : 'Demo básica'] || 0) + 1;
+  }
+  const filasPlantillas = Object.entries(porPlantilla).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([nombre, n]) => ({ t: nombre, n }));
 
   return `
-  <div class="cabecera"><div><h1>Hola${E.ajustes.quien ? `, ${esc(E.ajustes.quien)}` : ''}</h1><p>Lo que conviene hacer ahora, en orden. Si dudás, tocá el botón del próximo paso.</p></div><div class="cabecera-acciones">${botonAyuda('inicio')}</div></div>
+  <div class="cabecera"><div><h1>Hola${E.ajustes.quien ? `, ${esc(E.ajustes.quien)}` : ''}</h1><p>Lo que conviene hacer ahora y cómo viene todo. Si dudás, tocá el botón del próximo paso.</p></div><div class="cabecera-acciones">${botonAyuda('inicio')}</div></div>
   <section class="proximo" id="proximo-paso" aria-labelledby="t-proximo">
     <p class="paso-num">Tu próximo paso${numeroPaso(sig.id) ? ` · paso ${numeroPaso(sig.id)} de ${PROCESO.length}` : ''}</p>
     <h2 id="t-proximo">${esc(sig.titulo)}</h2>
     <p>${esc(sig.texto)}</p>
-    <a class="boton primario grande" href="#${sig.id}">${esc(sig.boton)} →</a>
+    ${sig.accion === 'limpieza' ? `<button type="button" class="boton primario grande" data-limpieza>${esc(sig.boton)} →</button>` : `<a class="boton primario grande" href="#${sig.id}">${esc(sig.boton)} →</a>`}
   </section>
   <ol class="carril" id="carril" aria-label="Los 5 pasos">${PROCESO.map((p, i) => `<li${p.id === sig.id ? ' class="ahora"' : ''}><a href="#${p.id}"><span class="num">${i + 1}</span><b>${p.t}</b><span>${esc(estadoDePaso(p.id, s))}</span></a></li>`).join('')}</ol>
+
+  <div class="kpis" id="tablero">
+    <div class="kpi caliente"><span>Listos para contactar</span><b>${num(t.listos)}</b><small>con mensaje y demo</small></div>
+    <div class="kpi"><span>Días de trabajo en reserva</span><b>${num(t.dias, t.dias < 10 ? 1 : 0)}</b><small>a ${num(tamanoLote())} por día, con los por preparar</small></div>
+    <div class="kpi"><span>Contactados hoy</span><b>${num(s.hechosHoy)}<small> de ${num(s.lote)}</small></b><small>tu lote del día</small></div>
+    <div class="kpi"><span>Seguimientos de hoy</span><b>${num(s.seg)}</b><small>tuyos y sin asignar</small></div>
+    <div class="kpi"><span>Abrieron su demo</span><b>${num(t.abrieron.length)}</b><small>sin responder todavía</small></div>
+    <div class="kpi"><span>En conversación</span><b>${num(s.conversacion)}</b><small>respondieron o hay llamada</small></div>
+    <div class="kpi ganado"><span>Ventas</span><b>${num(etapa('ganado'))}</b><small>${contactados ? `${num((etapa('ganado') / contactados) * 100, 1)}% de los contactados` : 'todavía sin contactos'}</small></div>
+  </div>
+
+  ${tareasDeHoy(s, t)}
   ${avisos.length ? `<section class="bloque" id="avisos"><h2>Para tener en cuenta</h2><ul class="acciones-sugeridas">${avisos.map((a) => `<li>${a}</li>`).join('')}</ul></section>` : ''}
-  <div class="kpis">
-    <div class="kpi"><b>${num(L.length)}</b><span>negocios encontrados</span></div>
-    <div class="kpi"><b>${num(auditados.length)}</b><span>webs revisadas</span></div>
-    <div class="kpi caliente"><b>${num(calientes.length)}</b><span>prioritarios (${umbral()}+)</span></div>
-    <div class="kpi"><b>${num(analizados.length)}</b><span>con mensaje</span></div>
-    <div class="kpi"><b>${num(contactados)}</b><span>contactados</span></div>
-    <div class="kpi"><b>${num(respondieron)}</b><span>respondieron</span></div>
-    <div class="kpi ganado"><b>${num(etapa('ganado'))}</b><span>ventas</span></div>
+
+  <div class="grilla-tablero">
+    <section class="bloque" id="tablero-contactos" aria-labelledby="t-reserva"><h2 id="t-reserva">Contactos que quedan</h2>
+      <p class="tenue">Negocios todavía sin contactar, de los dos. Con ${num(tamanoLote())} por día alcanzan para <b>${cuenta(Math.floor(t.dias), 'día', 'días')}</b>${t.dias < 3 ? ': conviene buscar más' : ''}.</p>
+      ${reserva}
+    </section>
+    <section class="bloque" id="tablero-cupos" aria-labelledby="t-cupos"><h2 id="t-cupos">Cupos y servicios</h2>${cupos}</section>
   </div>
-  <div class="fila" style="align-items:stretch">
-    <section class="bloque" style="flex:1 1 18rem"><h2>Claves en Vercel</h2>${claves}</section>
-    <section class="bloque" style="flex:1 1 18rem"><h2>Gasto en Claude</h2>
-      <p><b style="font-size:1.5rem">USD ${num(gasto, 4)}</b><br><span class="tenue">${num(conCosto.length)} mensajes con IA${conCosto.length ? `, USD ${num(gasto / conCosto.length, 4)} por negocio` : ''}</span></p></section>
+
+  <div class="grilla-tablero">
+    <section class="bloque" id="embudo-hoy" aria-labelledby="t-embudo"><h2 id="t-embudo">De punta a punta</h2>
+      <p class="tenue">Cuántos llegan a cada etapa y qué parte de la etapa anterior.</p>
+      ${barras(filasEmbudo, Math.max(1, L.length))}
+    </section>
+    <section class="bloque" aria-labelledby="t-dias"><h2 id="t-dias">Contactados por día</h2>${columnasDias(L)}</section>
   </div>
-  <section class="bloque"><h2>Actividad reciente</h2>${E.eventos.length ? `<ul class="notas">${E.eventos.slice(0, 15).map((e) => `<li>${esc(e.texto)}<br><small>${new Date(e.fecha).toLocaleString('es-AR')}${e.quien ? `, ${esc(e.quien)}` : ''}</small></li>`).join('')}</ul>` : '<p class="tenue">Todavía no hay movimiento.</p>'}</section>`;
+
+  <div class="grilla-tablero">
+    <section class="bloque" id="tablero-demos" aria-labelledby="t-demos"><h2 id="t-demos">Demos</h2>
+      ${t.viejos.length ? `<div class="limpieza"><p><b>${cuenta(t.viejos.length, 'mensaje y demo hechos', 'mensajes y demos hechos')} antes de las plantillas nuevas.</b> Ninguno se mandó todavía: conviene rehacerlos para que salgan con su plantilla.</p><button type="button" class="boton primario" data-limpieza>Limpiar y rehacer</button></div>` : '<p class="tenue">Todos los mensajes sin mandar están hechos con las plantillas actuales.</p>'}
+      ${filasPlantillas.length ? `<h3>Qué plantilla usa cada demo</h3>${barras(filasPlantillas)}<p class="tenue">Las del mismo rubro se turnan: a cada negocio le toca la de su tipo (desarrolladora, viviendas, obras para empresas) y entre las que empatan, la que menos tiene. <a href="#plantillas">Ver plantillas</a></p>` : ''}
+    </section>
+    <section class="bloque" id="tablero-vistas" aria-labelledby="t-vistas"><h2 id="t-vistas">Abrieron su demo</h2>
+      ${t.abrieron.length ? `<ul class="lista-vistas">${t.abrieron.slice(0, 12).map((l) => `<li><button type="button" class="enlace-chico" data-detalle="${esc(l.id)}">${esc(l.nombre)}</button><span class="tenue">${esc(textoVistas(vistasDe(l)))} ${l.pipeline.etapa === 'nuevo' ? 'Todavía no está marcado como contactado.' : ''}</span></li>`).join('')}</ul>`
+        : `<p class="tenue">${conBase() ? 'Cuando un negocio abre el link de su demo aparece acá: es el mejor momento para escribirle o llamarlo. Las vistas previas desde el panel no cuentan.' : 'Necesita la base de datos: sin ella los links de las demos no cuentan las visitas.'}</p>`}
+    </section>
+  </div>
+
+  <div class="grilla-tablero">
+    <section class="bloque"><h2>Claves en Vercel</h2>${CONF ? [['Base de datos (datos compartidos)', CONF.claves.base], ['Google Places (buscar)', CONF.claves.google], ['PageSpeed (velocidad y captura)', CONF.claves.pagespeed], ['Anthropic (mensajes con Claude)', CONF.claves.anthropic], ['Google Sheets (reporte)', CONF.claves.planilla]]
+      .map(([x, ok]) => `<div class="estado-clave"><span class="punto ${ok ? 'ok' : ''}"></span>${x}: ${ok ? 'cargada' : 'falta'}</div>`).join('') : '<p class="tenue">Cargando…</p>'}
+      ${t.conCosto ? `<p class="tenue" style="margin-top:.6rem">Gasto total en Claude: USD ${num(t.gastoTotal, 2)} en ${cuenta(t.conCosto, 'mensaje', 'mensajes')}.</p>` : ''}</section>
+    <section class="bloque"><h2>Actividad reciente</h2>${E.eventos.length ? `<ul class="notas">${E.eventos.slice(0, 10).map((e) => `<li>${esc(e.texto)}<br><small>${new Date(e.fecha).toLocaleString('es-AR')}${e.quien ? `, ${esc(e.quien)}` : ''}</small></li>`).join('')}</ul>` : '<p class="tenue">Todavía no hay movimiento.</p>'}</section>
+  </div>`;
+}
+function montarInicio() {
+  $('#vista').onclick = (e) => {
+    const d = e.target.closest('[data-detalle]');
+    if (d) abrirDetalle(d.dataset.detalle);
+  };
+}
+
+// Limpiar y rehacer: los mensajes y demos sin mandar hechos antes de las plantillas nuevas (esViejo) se rehacen con su
+// plantilla, primero los prioritarios. Los que quedaron debajo de la prioridad mínima, si se tilda (sin Claude es gratis,
+// así que vienen tildados). Lo ya contactado no se toca.
+function abrirLimpieza() {
+  if (TAREA) return aviso('Hay una tarea corriendo: esperá a que termine.');
+  const enBatch = enBatchPendiente();
+  const viejos = leads().filter((l) => esViejo(l) && !enBatch.has(l.id)).sort((a, b) => prioridad(b) - prioridad(a));
+  const prioritarios = viejos.filter((l) => prioridad(l) >= umbral());
+  const bajos = viejos.filter((l) => prioridad(l) < umbral());
+  const conIA = Boolean(CONF?.claves.anthropic);
+  const plantillas = asignarPlantillas(viejos);
+  const reparto = {};
+  for (const l of viejos) { const p = plantillas.get(l.id); const k = p ? p.nombre : 'Demo básica (su rubro no tiene plantilla)'; reparto[k] = (reparto[k] || 0) + 1; }
+  const d = $('#detalle');
+  d.classList.remove('ancho');
+  d.oncancel = (e) => { if (TAREA) e.preventDefault(); };
+  d.innerHTML = `<div class="interior">
+    <button class="boton chico cerrar" data-cerrar-limpieza>Cerrar</button>
+    <h2>Limpiar y rehacer mensajes y demos</h2>
+    <p>Hay ${cuenta(viejos.length, 'negocio', 'negocios')} sin contactar con el mensaje y la demo hechos antes de las plantillas nuevas. Lo que ya se mandó no se toca.</p>
+    <form id="form-limpieza">
+      <ul class="acciones-sugeridas">
+        <li><b>Rehacer ${cuenta(prioritarios.length, 'prioritario', 'prioritarios')}</b>: mensaje nuevo y demo con la plantilla que le toca a cada uno.</li>
+        ${bajos.length ? `<li><label class="check"><input type="checkbox" name="bajos"${conIA ? '' : ' checked'}> <span>También los <b>${num(bajos.length)}</b> que quedaron debajo de la prioridad mínima (${umbral()})${conIA ? ': con Claude cuestan y hoy no se contactarían' : ''}.</span></label></li>` : ''}
+      </ul>
+      ${Object.keys(reparto).length ? `<h3>Cómo quedan repartidas las demos</h3>${barras(Object.entries(reparto).sort((a, b) => b[1] - a[1]).map(([t, n]) => ({ t, n })))}` : ''}
+      <div class="fila" style="margin-top:1rem">
+        ${conIA ? '<label>Modo<select name="modo"><option value="directo">Directo (listo en minutos)</option><option value="batch">Batch (mitad de precio, tarda)</option></select></label>' : ''}
+        <p class="resumen" id="costo-limpieza" aria-live="polite"></p>
+      </div>
+      <div class="fila" style="margin-top:.6rem">
+        <button class="boton primario" type="submit" id="btn-limpieza">Limpiar y rehacer</button>
+        <button type="button" class="boton" data-cerrar-limpieza>Ahora no</button>
+      </div>
+      ${bloqueProgreso('limp')}
+      <div id="limp-fin" class="fin-tarea" hidden></div>
+    </form>
+  </div>`;
+  d.showModal();
+  const form = $('#form-limpieza');
+  const elegidos = () => (form.bajos?.checked ? viejos : prioritarios);
+  const pintar = () => {
+    const n = elegidos().length;
+    const batch = form.modo?.value === 'batch';
+    $('#costo-limpieza').textContent = !n ? 'No hay mensajes para rehacer.' : conIA
+      ? `${cuenta(n, 'mensaje', 'mensajes')} con Claude: unos USD ${num(costoEstimado(n, undefined, batch), 2)}${batch ? ', a mitad de precio por ser batch' : ''}.`
+      : `${cuenta(n, 'mensaje', 'mensajes')} con textos base: gratis, en ${n > 150 ? 'unos minutos' : 'menos de un minuto'}.`;
+    $('#btn-limpieza').disabled = Boolean(TAREA) || !n;
+  };
+  form.onchange = pintar;
+  pintar();
+  d.onclick = (e) => {
+    if (e.target.closest('[data-cerrar-limpieza]') && !TAREA) { d.close(); mostrar({ conservarScroll: true }); }
+  };
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const lista = elegidos();
+    const batch = form.modo?.value === 'batch';
+    const usd = costoEstimado(lista.length, undefined, batch);
+    if (!lista.length) return;
+    if (usd >= 0.5 && !confirm(`Rehacer ${num(lista.length)} mensajes con Claude cuesta alrededor de USD ${num(usd, 2)}. ¿Seguir?`)) return;
+    $('#btn-limpieza').disabled = true;
+    // Las plantillas elegidas a mano que ya no existen vuelven a la automática.
+    for (const l of lista) if (l.demo?.plantilla && l.demo.plantilla !== 'basica' && !PLANTILLAS.lista.some((p) => p.id === l.demo.plantilla)) l.demo = { ...l.demo, plantilla: '', actualizado: ahora() };
+    try {
+      $('#limp-prog').hidden = false;
+      const r = await prepararMensajes(lista, { batch, id: 'limp' });
+      registrar(`Limpieza de mensajes viejos: ${lista.length} rehechos${batch ? ' (batch enviado)' : ''}`);
+      guardar();
+      $('#limp-fin').innerHTML = `<p><b>${batch ? `Batch enviado con ${cuenta(lista.length, 'negocio', 'negocios')}: traé los resultados en Preparar mensajes en un rato.` : `Listo: ${cuenta(lista.length, 'mensaje rehecho', 'mensajes rehechos')}${r.conIA ? ` (${num(r.conIA)} con Claude)` : ''}.`}</b>${r.cancelada ? ' Se detuvo antes de terminar: lo que falta sigue en la lista.' : ''}</p><a class="boton primario" href="#lote" data-cerrar-limpieza>Ir a Contactar →</a>`;
+      $('#limp-fin').hidden = false;
+      aviso('Mensajes y demos al día.');
+    } catch (err) { aviso(err.message); pintar(); }
+  };
 }
 
 /* ---------- Buscar ---------- */
@@ -1339,10 +1672,12 @@ const candidatosAnalisis = (rehacer) => {
   return leads().filter((l) => l.auditoria && prioridad(l) >= umbral() && (rehacer || !l.analisis)
     && !['baja', 'perdido'].includes(l.pipeline.etapa) && !pendientes.has(l.id)).sort((a, b) => prioridad(b) - prioridad(a));
 };
-const leadParaApi = (l) => ({ id: l.id, nombre: l.nombre, pais: l.pais, idioma: l.idioma, nicho: l.nicho, localidad: l.localidad, rating: l.rating, resenas: l.resenas, email: l.email, auditoria: l.auditoria });
+// plantilla: la de su demo, para que Claude escriba los textos para ese sitio.
+const leadParaApi = (l, plantilla) => ({ id: l.id, nombre: l.nombre, pais: l.pais, idioma: l.idioma, nicho: l.nicho, localidad: l.localidad, rating: l.rating, resenas: l.resenas, email: l.email, auditoria: l.auditoria, plantilla: plantilla?.nombre || '' });
+const ajustesMensaje = () => ({ firma: E.ajustes.firma || E.ajustes.quien, marca: E.ajustes.marca, firma_web: E.ajustes.firma_web });
 
 // Tokens aproximados por negocio (captura del celular + texto de su web, y la respuesta) para estimar el costo.
-const TOKENS_POR_NEGOCIO = { entrada: 2600, salida: 600 };
+const TOKENS_POR_NEGOCIO = { entrada: 2900, salida: 1000 };
 function costoEstimado(n, modelo, batch) {
   if (!CONF?.claves.anthropic) return 0;
   const [entrada, salida] = CONF.modelos.precios[modelo || CONF.modelos.principal] || [2, 10];
@@ -1398,9 +1733,33 @@ function vistaAnalizar() {
   </section>
   ${pieDePaso('analizar')}`;
 }
-function guardarAnalisis(id, datos) {
+// plantilla: la que se le asignó (asignarPlantillas) y queda fija para su demo; '' si salió con la demo básica.
+function guardarAnalisis(id, datos, plantilla = '') {
   if (!E.leads[id]) return;
-  E.leads[id].analisis = { ...datos, creado: ahora() };
+  E.leads[id].analisis = { ...datos, plantilla, version: VERSION_DEMO, creado: ahora() };
+}
+// Prepara el mensaje y la demo de una lista de negocios (Preparar mensajes y la limpieza). Cada uno queda con su plantilla.
+// Directo: en tandas de 3, con el progreso en el bloque "id". Batch: manda el pedido y queda pendiente en E.batches.
+async function prepararMensajes(lista, { batch = false, modelo, id = 'ana' } = {}) {
+  const asignadas = asignarPlantillas(lista);
+  const plantillaId = (lid) => asignadas.get(lid)?.id || '';
+  const paraApi = (l) => leadParaApi(l, asignadas.get(l.id));
+  if (batch) {
+    const r = await api('analizar', { accion: 'batch-enviar', leads: lista.map(paraApi), ajustes: ajustesMensaje(), modelo });
+    E.batches.push({ id: r.id, creado: ahora(), estado: r.estado, mapa: r.mapa, procesado: false, plantillas: Object.fromEntries(lista.map((l) => [l.id, plantillaId(l.id)])) });
+    registrar(`Batch enviado con ${lista.length} negocios`);
+    guardar();
+    return { conIA: 0, batch: true };
+  }
+  let conIA = 0;
+  const cancelada = await enTandas(lista, 3, 2, async (tanda) => {
+    try {
+      const r = await api('analizar', { accion: 'directo', leads: tanda.map(paraApi), ajustes: ajustesMensaje(), modelo });
+      for (const [lid, datos] of Object.entries(r.resultados)) { guardarAnalisis(lid, datos, plantillaId(lid)); if (datos.modelo !== 'plantilla') conIA++; }
+      r.errores?.forEach((x) => log(id, x));
+    } catch (err) { log(id, err.message); }
+  }, (h, total) => progreso(id, h, total, `Preparando: ${h} de ${total}.`));
+  return { conIA, cancelada };
 }
 function montarAnalizar() {
   const form = $('#form-analizar');
@@ -1427,29 +1786,18 @@ function montarAnalizar() {
     const lista = elegidos();
     if (!lista.length) return aviso('No hay negocios para preparar. ¿Revisaste las webs? ¿La prioridad mínima es muy alta?');
     if (usd >= 0.5 && !confirm(`Preparar ${num(lista.length)} mensajes con Claude cuesta alrededor de USD ${num(usd, 2)}. ¿Seguir?`)) return;
-    const ajustes = { firma: E.ajustes.firma || E.ajustes.quien, marca: E.ajustes.marca, firma_web: E.ajustes.firma_web };
     const modelo = form.modelo.value || undefined;
     $('#btn-analizar').disabled = true;
     try {
       if (batch) {
-        const r = await api('analizar', { accion: 'batch-enviar', leads: lista.map(leadParaApi), ajustes, modelo });
-        E.batches.push({ id: r.id, creado: ahora(), estado: r.estado, mapa: r.mapa, procesado: false });
-        registrar(`Batch enviado con ${lista.length} negocios`);
-        guardar();
+        await prepararMensajes(lista, { batch: true, modelo });
         aviso('Batch enviado. Volvé en un rato y tocá "Traer resultados".');
         mostrar();
         return;
       }
       $('#ana-prog').hidden = false;
       $('#ana-fin').hidden = true;
-      let conIA = 0;
-      await enTandas(lista, 3, 2, async (tanda) => {
-        try {
-          const r = await api('analizar', { accion: 'directo', leads: tanda.map(leadParaApi), ajustes, modelo });
-          for (const [id, datos] of Object.entries(r.resultados)) { guardarAnalisis(id, datos); if (datos.modelo !== 'plantilla') conIA++; }
-          r.errores?.forEach((x) => log('ana', x));
-        } catch (err) { log('ana', err.message); }
-      }, (h, t) => progreso('ana', h, t, `Preparando: ${h} de ${t}.`));
+      const { conIA } = await prepararMensajes(lista, { modelo });
       registrar(`Mensajes preparados: ${lista.length} negocios (${conIA} con IA)`);
       guardar();
       if (form.isConnected) {
@@ -1467,11 +1815,10 @@ function montarAnalizar() {
     b.disabled = true;
     try {
       const leadsPorCustomId = Object.fromEntries(Object.entries(lote.mapa).filter(([, id]) => E.leads[id]).map(([cid, id]) => [cid, leadParaApi(E.leads[id])]));
-      const ajustes = { firma: E.ajustes.firma || E.ajustes.quien, marca: E.ajustes.marca, firma_web: E.ajustes.firma_web };
-      const r = await api('analizar', { accion: 'batch-resultados', id: lote.id, leadsPorCustomId, ajustes });
+      const r = await api('analizar', { accion: 'batch-resultados', id: lote.id, leadsPorCustomId, ajustes: ajustesMensaje() });
       lote.estado = r.estado;
       if (r.estado !== 'ended') { aviso('Todavía está en proceso. Probá en un rato.'); guardar(); mostrar(); return; }
-      for (const [id, datos] of Object.entries(r.resultados)) guardarAnalisis(id, datos);
+      for (const [id, datos] of Object.entries(r.resultados)) guardarAnalisis(id, datos, lote.plantillas?.[id] || '');
       lote.procesado = true;
       registrar(`Batch recibido: ${Object.keys(r.resultados).length} mensajes`);
       guardar();
@@ -1520,6 +1867,7 @@ function tarjeta(l, esSeguimiento, conPais) {
   return `<article class="tarjeta${esSeguimiento ? ' seguimiento' : ''}" data-id="${esc(l.id)}" data-seg="${esSeguimiento ? l.pipeline.intentos : ''}" data-etapa="${l.pipeline.etapa}" data-intentos="${l.pipeline.intentos || 0}">
     <header><h3>${esc(l.nombre)}</h3><span class="prio ${prioridad(l) >= 75 ? 'alta' : ''}">${prioridad(l)}</span></header>
     <p class="meta">${esc(nombreNicho(l.nicho))}, ${esc(l.localidad || '')}${conPais ? ` (${esc(paisCorto(l))})` : ''}. ${l.rating ? `${String(l.rating).replace('.', ',')} en Google (${l.resenas} reseñas). ` : ''}${a.url_final && a.estado_web === 'ok' ? `<a href="${esc(a.url_final)}" target="_blank" rel="noopener">Su web</a>. ` : 'Sin web propia. '}${esSeguimiento ? `Intento ${l.pipeline.intentos + 1} de 3.` : ''}</p>
+    ${vistasDe(l) ? `<p class="vio-demo">${textoVistas(vistasDe(l))}</p>` : ''}
     ${!esSeguimiento && problemas.length ? `<ul>${problemas.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}
     <label>Mensaje<textarea data-mensaje>Preparando el link de la demo…</textarea></label>
     <div class="botones">
@@ -1541,13 +1889,14 @@ function tarjeta(l, esSeguimiento, conPais) {
 }
 async function montarLote() {
   $('#filtro-lote').onchange = (e) => { sessionStorage.setItem('radar-filtro-lote', e.target.value); mostrar(); };
-  for (const t of $$('.tarjeta')) {
+  // Los links se arman todos juntos: los cortos se guardan en la base en un solo pedido.
+  await Promise.all($$('.tarjeta').map(async (t) => {
     const l = E.leads[t.dataset.id];
     const url = await linkDemo(l);
-    t.querySelector('[data-demo]').href = url;
+    t.querySelector('[data-demo]').href = verDemo(url);
     const texto = t.dataset.seg ? seguimiento(l, Number(t.dataset.seg), url, E.ajustes.firma || E.ajustes.quien) : (l.analisis.mensaje_whatsapp || '').replaceAll('{DEMO_URL}', url);
     t.querySelector('[data-mensaje]').value = texto;
-  }
+  }));
   // Si escribís un mensaje, la vista no se repinta sola con lo que llega de la base (se perdería lo escrito).
   $('#vista').oninput = () => { $('#vista').dataset.editado = '1'; };
   $('#vista').onclick = async (e) => {
@@ -1791,7 +2140,10 @@ async function abrirDetalle(id) {
   // La demo: con qué plantilla, qué color y qué logo.
   const dm = l.demo || {};
   const usada = plantillaDe(l);
-  const automatica = plantillasPara(l)[0];
+  // Sin elegir una a mano: la que se le asignó al preparar su mensaje o, si todavía no tiene, la que le tocaría.
+  const automatica = plantillaDe({ ...l, demo: {} });
+  const enfoque = enfoqueDe(l);
+  const vistas = vistasDe(l);
   const detectado = colorDetectado(l);
   const logoLink = /^https?:\/\//i.test(dm.logo || '') ? dm.logo : '';
   d.classList.remove('ancho');
@@ -1800,7 +2152,7 @@ async function abrirDetalle(id) {
     <button class="boton chico cerrar" data-cerrar>Cerrar</button>
     <h2>${esc(l.nombre)}</h2>
     <dl>
-      <dt>Rubro</dt><dd>${esc(nombreNicho(l.nicho))}</dd>
+      <dt>Rubro</dt><dd>${esc(nombreNicho(l.nicho))}${enfoque ? ` <span class="tenue">(${esc(nombreEnfoque(l.nicho, enfoque))})</span>` : ''}</dd>
       <dt>Localidad</dt><dd>${esc(l.localidad || '')}</dd>
       <dt>País</dt><dd>${esc(nombrePais(l))}${PAISES[paisDe(l)].idiomas.length > 1 || idiomaDe(l) === 'en' ? ` (mensajes en ${idiomaDe(l) === 'en' ? 'inglés' : 'español'})` : ''}</dd>
       <dt>Dirección</dt><dd>${esc(l.direccion || '–')}</dd>
@@ -1815,7 +2167,8 @@ async function abrirDetalle(id) {
       ${an.email_cuerpo ? `<details><summary>Email: ${esc(an.email_asunto)}</summary><p style="white-space:pre-wrap">${esc(an.email_cuerpo.replaceAll('{DEMO_URL}', demo))}</p></details>` : ''}
       <p class="tenue">Generado con ${esc(an.modelo)}${an.costo_usd != null ? `, USD ${num(an.costo_usd, 4)}` : ''}.</p>` : ''}
     <h3>Demo</h3>
-    <p>${demo ? `<a class="boton" href="${esc(demo)}" target="_blank" rel="noopener">Ver demo</a> ` : ''}<span class="tenue">${usada ? `Con la plantilla <b>${esc(usada.nombre)}</b>.` : 'Demo básica.'}${demo ? '' : ' El link se arma cuando tiene mensaje (paso 3).'}</span></p>
+    <p>${demo ? `<a class="boton" href="${esc(verDemo(demo))}" target="_blank" rel="noopener">Ver demo</a> ` : ''}<span class="tenue">${usada ? `Con la plantilla <b>${esc(usada.nombre)}</b>.` : 'Demo básica.'}${demo ? '' : ' El link se arma cuando tiene mensaje (paso 3).'}${esViejo(l) ? ' Está hecha con una versión anterior: se rehace con "Limpiar y rehacer" en Hoy o con "Analizar de nuevo".' : ''}</span></p>
+    ${vistas ? `<p class="vio-demo">${textoVistas(vistas)}</p>` : ''}
     <form id="form-demo" class="fila">
       <label>Página<select name="plantilla">
         <option value="">Automática: ${esc(automatica ? automatica.nombre : 'demo básica (su rubro no tiene plantilla)')}</option>
@@ -1862,8 +2215,9 @@ async function abrirDetalle(id) {
       if (!l.auditoria) return aviso('Primero hay que auditarlo.');
       e.target.disabled = true;
       try {
-        const r = await api('analizar', { accion: 'directo', leads: [leadParaApi(l)], ajustes: { firma: E.ajustes.firma || E.ajustes.quien, marca: E.ajustes.marca, firma_web: E.ajustes.firma_web } });
-        guardarAnalisis(id, r.resultados[id]); guardar(); abrirDetalle(id);
+        const [p] = asignarPlantillas([l]).values();
+        const r = await api('analizar', { accion: 'directo', leads: [leadParaApi(l, p)], ajustes: ajustesMensaje() });
+        guardarAnalisis(id, r.resultados[id], p?.id || ''); guardar(); abrirDetalle(id);
       } catch (err) { aviso(err.message); e.target.disabled = false; }
     }
   };
@@ -1967,21 +2321,14 @@ const listaCambios = (r, ejemplo) => {
   return `${cambia.length ? `<p class="cambia"><b>Radar cambia:</b> ${esc(cambia.join(', '))}.</p>` : ''}${avisos.length ? `<ul class="avisos-plantilla">${avisos.map((a) => `<li>${esc(a)}</li>`).join('')}</ul>` : ''}`;
 };
 
-const INSTRUCCIONES_IA = `Armá una landing page completa para [RUBRO], tomando como referencia las mejores webs del rubro: [LINKS DE LA COMPETENCIA]. Que tenga todo lo que necesita una web de este rubro para conseguir clientes.
-
-Entregala en un solo archivo HTML, con el CSS y el JavaScript adentro y las imágenes por link (por ejemplo, de Unsplash). Nada de React ni de archivos aparte.
-
-Es una plantilla: la vamos a usar para muchos negocios del rubro. Por eso:
-- Donde va el nombre del negocio escribí {{nombre}}, también en el título de la pestaña y en el pie. El barrio o la ciudad: {{ciudad}}. La dirección: {{direccion}}. El teléfono: {{telefono}}.
-- Los botones de WhatsApp son links a https://wa.me/5491100000000 y los de llamar, a tel:+5491100000000.
-- El título principal es {{titulo|tu título}}, la bajada {{bajada|tu bajada}}, el texto del botón principal {{boton|tu texto}} y el párrafo de quiénes somos {{sobre|tu texto}}. Lo que va después de la barra es el texto que queda si no hay uno propio para ese negocio.
-- El logo es el nombre en texto: <span data-radar="logo">{{nombre}}</span>.
-- La calificación de Google: <p data-radar-si="puntaje">{{puntaje}} ★ en Google, {{resenas}} reseñas</p>.
-- Un solo color principal de marca, definido como variable CSS (--color-marca) y usado en botones, links y detalles, con sus tonos claros y oscuros.
-- Pie: © {{año}} {{nombre}}.
-- Textos en español neutro, sin vos ni tú (primera persona del plural o infinitivos), para que sirva en Argentina, España y México.
-- Nada de datos inventados que parezcan reales: testimonios, años de trayectoria, cantidad de clientes, premios, precios o matrículas. Si ponés testimonios, que digan "Testimonio de ejemplo".
-- Que se vea perfecta en el celular.`;
+// Tipos de negocio de los rubros elegidos (enfoques en lib/config.js), para las plantillas pensadas para uno en particular.
+const enfoquesDe = (rubros) => {
+  const vistos = new Map();
+  for (const k of rubros) for (const [e, x] of Object.entries(NICHOS[k]?.enfoques || {})) if (!vistos.has(e)) vistos.set(e, x.nombre);
+  return vistos;
+};
+const NOMBRE_GENERAL = 'Los que no muestran un tipo claro';
+const textoEnfoques = (p) => (p.enfoques?.length ? p.enfoques.map((e) => (e === 'general' ? 'sin tipo claro' : nombreEnfoque(p.rubros?.find((k) => NICHOS[k]?.enfoques?.[e]) || 'construccion', e) || e)).join(', ') : '');
 
 function vistaPlantillas() {
   const lista = PLANTILLAS.lista;
@@ -1994,11 +2341,15 @@ function vistaPlantillas() {
   }
   const primero = Object.entries(pendientes).filter(([k]) => { const [nicho, idioma] = k.split('|'); return NICHOS[nicho] && !plantillasDelRubro(nicho, idioma).length; })
     .sort((a, b) => b[1] - a[1]).slice(0, 3);
+  // Las del nivel más específico: si son varias, se turnan entre los negocios del rubro.
   const celda = (nicho, idioma) => {
-    const [p] = plantillasDelRubro(nicho, idioma);
-    if (!p) return '<span class="tenue">Demo básica</span>';
+    const todas = plantillasDelRubro(nicho, idioma);
+    if (!todas.length) return '<span class="tenue">Demo básica</span>';
+    const p = todas[0];
+    const nivel = (x) => (x.rubros?.includes(nicho) ? 3 : x.categorias?.includes(NICHOS[nicho]?.cat) ? 2 : 1);
+    const mismas = todas.filter((x) => nivel(x) === nivel(p));
     const por = p.rubros?.includes(nicho) ? '' : p.categorias?.includes(NICHOS[nicho]?.cat) ? ' <span class="tenue">(la de su categoría)</span>' : ' <span class="tenue">(la general)</span>';
-    return `<button type="button" class="enlace-chico" data-pl-editar="${esc(p.id)}">${esc(p.nombre)}</button>${por}`;
+    return `${mismas.length > 1 ? `<span class="chip">${num(mismas.length)} se turnan</span> ` : ''}${mismas.map((x) => `<button type="button" class="enlace-chico" data-pl-editar="${esc(x.id)}">${esc(x.nombre)}</button>`).join(', ')}${por}`;
   };
   const cubiertos = Object.keys(NICHOS).filter((k) => plantillasDelRubro(k, 'es').length).length;
   const filas = Object.entries(CATEGORIAS).map(([kc, nc]) => `<tr class="grupo-fila"><th colspan="5">${esc(nc)}</th></tr>
@@ -2022,10 +2373,14 @@ function vistaPlantillas() {
     <p>Una página completa del rubro, la mejor que podamos hacer, en <b>un solo archivo HTML</b>. Se carga de tres formas: subiendo el archivo, pegando el código o trayéndola de un link (Radar guarda una copia; las imágenes y estilos se siguen cargando de la página original).</p>
     <p>Para que Radar la adapte a cada negocio hay dos caminos, y se pueden combinar:</p>
     <ol>
-      <li><b>Con campos</b> (lo mejor): escribir <code>{{nombre}}</code>, <code>{{telefono}}</code> y compañía donde van los datos del negocio. Si la armás con una IA (Claude, ChatGPT, Lovable), pegale estas instrucciones:</li>
+      <li><b>Con campos</b> (lo mejor): escribir <code>{{nombre}}</code>, <code>{{telefono}}</code> y compañía donde van los datos del negocio. Si la armás con una IA (Claude, ChatGPT, Lovable), elegí el rubro y el tipo de negocio, completá los links de la competencia y pegale estas instrucciones: piden un sitio completo, con las páginas y funciones de ese rubro, listo para que Radar lo adapte.</li>
       <li><b>Con datos de ejemplo</b>: si la página ya tiene el nombre, el teléfono o la ciudad de un negocio inventado, al cargarla escribí cuáles son y Radar los cambia por los de cada negocio. Usá datos únicos: si la ciudad de ejemplo es "Centro", cambiaría también "Centro médico".</li>
     </ol>
-    <div class="instrucciones"><pre id="instrucciones-ia">${esc(INSTRUCCIONES_IA)}</pre><button type="button" class="boton chico" id="btn-copiar-instrucciones">Copiar instrucciones</button></div>
+    <div class="fila" id="elegir-instrucciones">
+      <label>Rubro<select id="instr-rubro"><option value="">Cualquiera</option>${opcionesRubro(sessionStorage.getItem('radar-instr-rubro') ?? 'construccion')}</select></label>
+      <label>Tipo de negocio<select id="instr-enfoque"></select></label>
+    </div>
+    <div class="instrucciones"><pre id="instrucciones-ia"></pre><button type="button" class="boton chico" id="btn-copiar-instrucciones">Copiar instrucciones</button></div>
     <p>Siempre, sin hacer nada: los botones de WhatsApp, de llamar y de email pasan a ser los del negocio, los mapas de Google muestran su dirección, y los formularios no mandan nada (avisan cómo llegarían las consultas). El color principal y sus tonos pasan al de la marca del negocio, si se detectó (o se eligió en su detalle).</p>
     <details><summary>Todos los campos</summary>
       <div class="tabla-scroll"><table><thead><tr><th>Campo</th><th>Qué pone</th></tr></thead><tbody>
@@ -2047,7 +2402,8 @@ function vistaPlantillas() {
 function tarjetaPlantilla(p) {
   return `<article class="plantilla" data-id="${esc(p.id)}">
     <header><h3>${esc(p.nombre)}</h3><span class="chip">${NOMBRE_IDIOMA[p.idioma] || p.idioma}</span>${p.activa ? '' : '<span class="chip contactado">Borrador: no se usa</span>'}</header>
-    <p class="meta">Para ${esc(alcancePlantilla(p))}${p.paises?.length ? `. Solo en ${esc(p.paises.map((k) => PAISES[k]?.corto || k).join(', '))}` : ''}.</p>
+    <p class="meta">Para ${esc(alcancePlantilla(p))}${p.enfoques?.length ? ` (${esc(textoEnfoques(p))})` : ''}${p.paises?.length ? `. Solo en ${esc(p.paises.map((k) => PAISES[k]?.corto || k).join(', '))}` : ''}.</p>
+    ${p.activa ? `<p class="meta">${cuenta(leads().filter((l) => l.analisis && !['perdido', 'baja'].includes(l.pipeline.etapa) && plantillaDe(l)?.id === p.id).length, 'demo la usa', 'demos la usan')}.</p>` : ''}
     <p class="meta">${pesoTexto(p.bytes || 0)}${p.ejemplo?.color && !p.ejemplo.fijo ? `. Color principal <span class="muestra-color" style="background:${esc(p.ejemplo.color)}"></span>` : ''}. Actualizada ${esc(cuandoFue(p.actualizado))}${p.quien ? ` por ${esc(p.quien)}` : ''}.</p>
     ${listaCambios(p.resumen, p.ejemplo)}
     ${p.referencias?.length ? `<p class="meta">Referencias: ${p.referencias.map((u) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(dominioDe(u))}</a>`).join(', ')}</p>` : ''}
@@ -2062,8 +2418,20 @@ function tarjetaPlantilla(p) {
 }
 async function montarPlantillas() {
   $('#btn-nueva-plantilla').onclick = () => abrirPlantilla();
+  const pintarInstrucciones = () => {
+    const rubro = $('#instr-rubro').value;
+    const enfoques = enfoquesDe(rubro ? [rubro] : []);
+    const previo = $('#instr-enfoque').value;
+    $('#instr-enfoque').innerHTML = `<option value="">${enfoques.size ? 'Cualquiera del rubro' : 'Este rubro no distingue tipos'}</option>${[...enfoques].map(([k, n]) => `<option value="${k}"${k === previo ? ' selected' : ''}>${esc(n)}</option>`).join('')}`;
+    $('#instr-enfoque').disabled = !enfoques.size;
+    $('#instrucciones-ia').textContent = instruccionesPlantilla({ nicho: rubro, enfoque: $('#instr-enfoque').value });
+    try { sessionStorage.setItem('radar-instr-rubro', rubro); } catch { /* se olvida */ }
+  };
+  $('#instr-rubro').onchange = pintarInstrucciones;
+  $('#instr-enfoque').onchange = pintarInstrucciones;
+  pintarInstrucciones();
   $('#btn-copiar-instrucciones').onclick = async () => {
-    try { await navigator.clipboard.writeText(INSTRUCCIONES_IA); aviso('Instrucciones copiadas. Completá el rubro y los links de la competencia.'); } catch { aviso('No se pudo copiar: seleccioná el texto y copialo.'); }
+    try { await navigator.clipboard.writeText($('#instrucciones-ia').textContent); aviso('Instrucciones copiadas. Completá los links de la competencia.'); } catch { aviso('No se pudo copiar: seleccioná el texto y copialo.'); }
   };
   $('#vista').onclick = async (e) => {
     const b = e.target.closest('button');
@@ -2149,6 +2517,8 @@ async function abrirPlantilla(id, { rubro } = {}) {
         </div>
         <div class="rubros">${rubros}</div>
       </fieldset>
+      <fieldset class="caja" id="caja-enfoques" hidden><legend>Para qué tipo de negocio <span class="tenue">(sin marcar: para todos; entre las que empatan, se turnan)</span></legend><div class="fila" id="enfoques-pl"></div>
+        <p class="tenue">A cada negocio le toca primero la plantilla de su tipo (sale de su nombre y su web). Si hay varias para el mismo tipo, se reparten parejo.</p></fieldset>
       <fieldset class="caja"><legend>Países <span class="tenue">(sin marcar: todos los de ese idioma)</span></legend><div class="fila" id="paises-pl"></div></fieldset>
 
       <fieldset class="caja"><legend>La página</legend>
@@ -2207,6 +2577,7 @@ async function abrirPlantilla(id, { rubro } = {}) {
     rubros: $$('input[name="rubro"]:checked', form).map((x) => x.value),
     categorias: $$('input[name="categoria"]:checked', form).map((x) => x.value),
     paises: $$('input[name="pais"]:checked', form).map((x) => x.value),
+    enfoques: $$('input[name="enfoque"]:checked', form).map((x) => x.value),
     ejemplo: ejemploForm(),
     referencias: form.referencias.value.split(/\s+/).filter((u) => /^https?:\/\//i.test(u)),
     notas: form.notas.value.trim(),
@@ -2215,6 +2586,14 @@ async function abrirPlantilla(id, { rubro } = {}) {
     const elegidos = new Set($$('input[name="pais"]:checked', form).map((x) => x.value).concat(form.dataset.listo ? [] : p.paises));
     $('#paises-pl').innerHTML = paisesDeIdioma(form.idioma.value).map((k) => `<label class="check"><input type="checkbox" name="pais" value="${k}"${elegidos.has(k) ? ' checked' : ''}> ${esc(PAISES[k].nombre)}</label>`).join('');
     form.dataset.listo = '1';
+  };
+  const pintarEnfoques = () => {
+    const rubros = $$('input[name="rubro"]:checked', form).map((x) => x.value);
+    const enfoques = enfoquesDe(rubros);
+    const elegidos = new Set($$('input[name="enfoque"]:checked', form).map((x) => x.value).concat(form.dataset.enfoquesListos ? [] : p.enfoques || []));
+    form.dataset.enfoquesListos = '1';
+    $('#caja-enfoques').hidden = !enfoques.size;
+    $('#enfoques-pl').innerHTML = enfoques.size ? [...enfoques, ['general', NOMBRE_GENERAL]].map(([k, n]) => `<label class="check"><input type="checkbox" name="enfoque" value="${k}"${elegidos.has(k) ? ' checked' : ''}> ${esc(n)}</label>`).join('') : '';
   };
   // Negocios para probar: los de esos rubros en ese idioma, primero los que ya tienen mensaje.
   const pintarProbar = () => {
@@ -2272,6 +2651,7 @@ async function abrirPlantilla(id, { rubro } = {}) {
   let sucio = false;
   const cerrar = () => { if (!sucio || confirm('¿Cerrar sin guardar los cambios?')) d.close(); };
   pintarPaises();
+  pintarEnfoques();
   pintarProbar();
   analizar();
   if (est.html) vistaPrevia();
@@ -2289,7 +2669,7 @@ async function abrirPlantilla(id, { rubro } = {}) {
     const t = e.target;
     if (t.name === 'fuente') for (const div of $$('[data-fuente]', form)) div.hidden = div.dataset.fuente !== t.value;
     if (t.name === 'idioma') { pintarPaises(); pintarProbar(); }
-    if (t.name === 'rubro' || t.name === 'categoria') pintarProbar();
+    if (t.name === 'rubro' || t.name === 'categoria') { pintarProbar(); pintarEnfoques(); }
     if (t.name === 'color') { est.color = t.value; analizar(); }
     if (t.name === 'fijo') analizar();
     if (['probar-con', 'probar-color', 'color-prueba', 'vista-celular'].includes(t.id) && est.html) vistaPrevia();
@@ -2459,7 +2839,7 @@ function combinar(otro) {
 
 /* ---------- router y arranque ---------- */
 const VISTAS = {
-  guia: [vistaGuia, montarGuia], inicio: [vistaInicio], buscar: [vistaBuscar, montarBuscar], auditar: [vistaAuditar, montarAuditar],
+  guia: [vistaGuia, montarGuia], inicio: [vistaInicio, montarInicio], buscar: [vistaBuscar, montarBuscar], auditar: [vistaAuditar, montarAuditar],
   brecha: [vistaBrecha], analizar: [vistaAnalizar, montarAnalizar], lote: [vistaLote, montarLote], planilla: [vistaPlanilla, montarPlanilla],
   crm: [vistaCrm, montarCrm], plantillas: [vistaPlantillas, montarPlantillas], config: [vistaConfig, montarConfig],
 };
@@ -2519,7 +2899,12 @@ async function entrar() {
   PLANTILLAS.lista = (await idb.leer('plantillas').catch(() => null)) || [];
   if (!E.ajustes.quien) E.ajustes.quien = localStorage.getItem('radar-quien') || '';
   pintarUsuario();
-  cargaInicial = cargarConf().then(() => { pintarSync(); programarPlanilla(1500); return Promise.all([sincronizar(), cargarPlantillas()]); });
+  cargaInicial = cargarConf().then(() => {
+    pintarSync();
+    programarPlanilla(1500);
+    // Las visitas a las demos llegan después de dibujar Hoy: se repinta para mostrarlas.
+    return Promise.all([sincronizar(), cargarPlantillas(), cargarVistas().then(() => { if (vistaActual() === 'inicio') repintar(); })]);
+  });
   escucharCambios();
   await mostrar();
   // La primera vez en este navegador arranca el tutorial (después se abre con "Ver el tutorial").
@@ -2536,6 +2921,7 @@ function escucharCambios() {
     if (!activo()) { pintarSync(); return; }
     sincronizar();
     if (Date.now() - (PLANTILLAS.cargadas || 0) > 5 * 60000) cargarPlantillas();
+    if (Date.now() - (VISTAS_DEMO.cargadas || 0) > 5 * 60000) cargarVistas().then(() => { if (vistaActual() === 'inicio') repintar(); });
   }, 20000);
   document.addEventListener('visibilitychange', () => { if (activo()) sincronizar(); });
   const pendiente = () => setTimeout(() => { if (repintar.pendiente) repintar(); }, 200);
@@ -2563,10 +2949,11 @@ window.addEventListener('hashchange', () => {
   if (TAREA) aviso('La tarea sigue corriendo en segundo plano.');
   mostrar();
 });
-// "Cómo se usa esta pantalla" y "Ver el tutorial", en cualquier lugar.
+// "Cómo se usa esta pantalla", "Ver el tutorial" y "Limpiar y rehacer", en cualquier lugar.
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-tour]');
   if (b) { e.preventDefault(); lanzarTour(b.dataset.tour); }
+  if (e.target.closest('[data-limpieza]')) { e.preventDefault(); abrirLimpieza(); }
 });
 // Se recuerda si cerraste la ayuda de cada paso.
 document.addEventListener('toggle', (e) => {

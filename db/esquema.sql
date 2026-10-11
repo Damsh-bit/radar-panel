@@ -62,6 +62,21 @@ create table if not exists radar.plantillas (
   borrado timestamptz
 );
 
+-- Links cortos de las demos (api/demos.js): /d/<nombre>-<id>. "datos": lo que necesita la demo (datosDemo en app.js).
+-- El id sale del contenido, así un link ya mandado no cambia nunca. vistas: cuántas veces la abrió el negocio (las
+-- vistas previas del panel no cuentan).
+create table if not exists radar.demos (
+  id text primary key,
+  lead text,
+  datos jsonb not null,
+  quien text,
+  creado timestamptz not null default now(),
+  vistas integer not null default 0,
+  primera_vista timestamptz,
+  ultima_vista timestamptz
+);
+create index if not exists demos_lead on radar.demos (lead);
+
 -- Usuario del panel (la contraseña se crea aparte y va en DATABASE_URL, en Vercel):
 --   create role radar_app login password '...';
 grant usage on schema radar to radar_app;

@@ -1,0 +1,1088 @@
+<!doctype html>
+<html lang="es" data-pais="{{pais|AR}}" data-moneda="{{moneda|USD}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!--
+  Plantilla de Radar: Constructoras y desarrolladoras, enfoque viviendas y obra a medida (llave en mano, steel frame,
+  ampliaciones). Sitio de varias páginas en un solo archivo: cada página es <section data-pagina="..."> y los links con
+  data-ir la muestran (sin location.hash: la demo se ve dentro de un iframe). Campos de Radar entre llaves dobles:
+  nombre, ciudad, direccion, telefono, titulo, bajada, boton, sobre, servicio1 a 6, diferencial1 a 4, pregunta1 a 5,
+  puntaje, resenas, pais, moneda, año y marca. El cotizador usa valores de ejemplo de cada país (data-pais) en su moneda.
+  Lo que se elige arma un mensaje y lo abre en el WhatsApp del botón #whatsapp-principal. Sin WhatsApp, se saca lo
+  marcado con data-solo-whatsapp y se muestra lo marcado con data-sin-whatsapp.
+-->
+<title>{{nombre}} | Casas llave en mano con precio por etapas</title>
+<meta name="description" content="{{nombre}}: casas llave en mano, ampliaciones y reformas. Modelos, cotizador online, pagos por avance de obra y seguimiento semanal.">
+<meta name="theme-color" content="#b14d24">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://images.unsplash.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Albert+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>document.documentElement.classList.add('js');</script>
+<style>
+  :root {
+    --color-marca: #b14d24;
+    --marca-oscuro: #8f3c1a;
+    --marca-profundo: #5e2610;
+    --marca-luz: #f0a27e;
+    --marca-claro: #fbe3d6;
+    --marca-tenue: #fdf2ec;
+    --salvia: #55704a;
+    --salvia-claro: #e5ede0;
+    --tinta: #22201e;
+    --tinta-2: #55524f;
+    --tinta-3: #85817c;
+    --fondo: #f4f4f2;
+    --papel: #ffffff;
+    --linea: #e3e2df;
+    --radio: 20px;
+    --sombra: 0 1px 2px rgba(34, 32, 30, .05), 0 18px 44px -22px rgba(34, 32, 30, .3);
+    --ancho: 1200px;
+    --alto-cabecera: 72px;
+    --display: 'Bricolage Grotesque', 'Arial Rounded MT Bold', system-ui, sans-serif;
+    --texto: 'Albert Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--fondo); color: var(--tinta); font: 400 1.03rem/1.65 var(--texto); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+  img { max-width: 100%; display: block; }
+  a { color: inherit; }
+  button, input, select { font: inherit; color: inherit; }
+  svg.i { width: 1.25em; height: 1.25em; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  :focus-visible { outline: 3px solid var(--color-marca); outline-offset: 3px; border-radius: 8px; }
+  h1, h2, h3, h4 { margin: 0; font-family: var(--display); font-weight: 700; line-height: 1.05; letter-spacing: -.025em; text-wrap: balance; }
+  h1:focus { outline: none; }
+  p { margin: 0; }
+  [hidden] { display: none !important; }
+  .contenedor { width: min(100% - 2.5rem, var(--ancho)); margin-inline: auto; }
+  .etiqueta { display: inline-flex; align-items: center; gap: .45rem; padding: .35rem .8rem; border-radius: 999px; background: var(--marca-tenue); color: var(--marca-oscuro); font: 700 .8rem/1.2 var(--texto); letter-spacing: .02em; }
+  .titulo-seccion { font-size: clamp(2.1rem, 4.8vw, 3.5rem); margin: .9rem 0 1rem; max-width: 20ch; }
+  .bajada-seccion { color: var(--tinta-2); max-width: 58ch; font-size: 1.08rem; }
+  .seccion { padding: clamp(4rem, 9vw, 7rem) 0; }
+  .seccion.blanca { background: var(--papel); }
+  .seccion.terracota { background: var(--marca-profundo); color: #fff; }
+  .seccion.terracota .bajada-seccion { color: rgba(255, 255, 255, .8); }
+  .seccion.terracota .etiqueta { background: rgba(255, 255, 255, .12); color: #fff; }
+  .cabeza-seccion { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1.5rem; margin-bottom: 2.6rem; }
+  .nota-ejemplo { display: flex; gap: .6rem; align-items: flex-start; margin-top: 1.6rem; padding: .85rem 1rem; border-radius: 12px; background: #f8f5d6; color: #57510f; font-size: .9rem; }
+  .nota-ejemplo .i { margin-top: .15rem; }
+
+  .boton { display: inline-flex; align-items: center; justify-content: center; gap: .55rem; min-height: 3.2rem; padding: .85rem 1.5rem; border: 2px solid transparent; border-radius: 14px;
+    font: 700 1rem/1.1 var(--texto); text-decoration: none; cursor: pointer; white-space: nowrap; transition: background-color .2s, border-color .2s, transform .15s; }
+  .boton:active { transform: scale(.98); }
+  .boton-marca { background: var(--color-marca); color: #fff; }
+  .boton-marca:hover { background: var(--marca-oscuro); }
+  .boton-borde { border-color: var(--linea); background: var(--papel); color: var(--tinta); }
+  .boton-borde:hover { border-color: var(--tinta); }
+  .boton-blanco { background: #fff; color: var(--marca-profundo); }
+  .boton-blanco:hover { background: var(--marca-tenue); }
+  .boton-chico { min-height: 2.6rem; padding: .5rem 1rem; font-size: .93rem; border-radius: 12px; }
+  .enlace { display: inline-flex; align-items: center; gap: .35rem; font-weight: 700; color: var(--color-marca); text-decoration: none; }
+  .enlace:hover { text-decoration: underline; }
+
+  /* Cabecera */
+  .cabecera { position: sticky; top: 0; z-index: 50; background: rgba(244, 244, 242, .9); backdrop-filter: saturate(1.4) blur(12px); -webkit-backdrop-filter: saturate(1.4) blur(12px); border-bottom: 1px solid transparent; transition: border-color .2s; }
+  .cabecera.con-borde { border-color: var(--linea); }
+  .cabecera .contenedor { display: flex; align-items: center; gap: 1rem; height: var(--alto-cabecera); }
+  .logo { display: flex; align-items: center; gap: .6rem; min-width: 0; margin-right: auto; text-decoration: none; }
+  .logo-casa { display: inline-grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 11px; background: var(--color-marca); color: #fff; flex: none; }
+  .logo [data-radar="logo"] { font: 800 clamp(1.05rem, 3.6vw, 1.25rem)/1.1 var(--display); letter-spacing: -.02em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .logo img { max-height: 2.6rem; width: auto; }
+  .menu { display: flex; align-items: center; gap: .1rem; }
+  .menu a { padding: .5rem .7rem; border-radius: 10px; font-weight: 600; font-size: .96rem; text-decoration: none; color: var(--tinta-2); }
+  .menu a:hover, .menu a[aria-current="page"] { color: var(--tinta); background: rgba(34, 32, 30, .06); }
+  .menu .boton { color: #fff; margin-left: .5rem; }
+  .menu .boton:hover { color: #fff; background: var(--marca-oscuro); }
+  .boton-menu { display: none; align-items: center; justify-content: center; width: 2.9rem; height: 2.9rem; border: 1px solid var(--linea); border-radius: 12px; background: var(--papel); cursor: pointer; }
+  @media (max-width: 1060px) {
+    .boton-menu { display: inline-flex; }
+    .menu { position: absolute; top: 100%; left: 0; right: 0; flex-direction: column; align-items: stretch; gap: 0; padding: .4rem 1.25rem 1.25rem; background: var(--papel);
+      border-bottom: 1px solid var(--linea); box-shadow: 0 24px 40px -24px rgba(34, 32, 30, .45); visibility: hidden; opacity: 0; transform: translateY(-8px); transition: opacity .2s, transform .2s, visibility .2s; }
+    .menu.abierto { visibility: visible; opacity: 1; transform: none; }
+    .menu a { padding: .95rem .25rem; border-radius: 0; border-bottom: 1px solid var(--linea); font-size: 1.06rem; color: var(--tinta); }
+    .menu a[aria-current="page"] { background: none; color: var(--color-marca); }
+    .menu .boton { margin: 1rem 0 0; border-bottom: 0; justify-content: center; border-radius: 14px; }
+  }
+
+  /* Portada */
+  .hero { padding: clamp(1.5rem, 3vw, 2.5rem) 0 0; }
+  .hero-caja { position: relative; isolation: isolate; overflow: hidden; border-radius: 32px; min-height: 620px; min-height: min(84svh, 760px); display: flex; align-items: flex-end; color: #fff; background: var(--marca-profundo); }
+  .hero-caja > img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; }
+  .hero-caja::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(20, 14, 10, .12) 20%, rgba(20, 14, 10, .82) 100%), linear-gradient(90deg, rgba(20, 14, 10, .55), transparent 65%); }
+  .hero-texto { padding: clamp(1.6rem, 5vw, 3.6rem); max-width: 46rem; }
+  .hero .etiqueta { background: rgba(255, 255, 255, .16); color: #fff; backdrop-filter: blur(6px); }
+  .hero h1 { font-size: clamp(2.6rem, 7vw, 5rem); font-weight: 800; margin: 1rem 0; }
+  .hero .bajada { font-size: clamp(1.05rem, 2vw, 1.22rem); color: rgba(255, 255, 255, .88); max-width: 46ch; }
+  .hero-acciones { display: flex; flex-wrap: wrap; gap: .7rem; margin-top: 1.8rem; }
+  .google { display: inline-flex; align-items: center; gap: .45rem; margin-top: 1.3rem; font-weight: 700; font-size: .95rem; }
+  .google .i { color: #f0c800; fill: #f0c800; stroke: none; }
+  .entradas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-top: 1rem; }
+  .entrada { display: flex; gap: .9rem; align-items: center; padding: 1.1rem 1.2rem; border-radius: 18px; background: var(--papel); border: 1px solid var(--linea); text-decoration: none; transition: border-color .2s, transform .2s; }
+  .entrada:hover { border-color: var(--color-marca); transform: translateY(-2px); }
+  .entrada .icono { display: inline-grid; place-items: center; width: 3rem; height: 3rem; border-radius: 14px; background: var(--marca-tenue); color: var(--color-marca); flex: none; }
+  .entrada b { display: block; font: 700 1.1rem/1.2 var(--display); }
+  .entrada small { color: var(--tinta-2); font-size: .9rem; }
+  @media (max-width: 820px) { .entradas { grid-template-columns: 1fr; } .hero-caja { border-radius: 24px; } }
+
+  /* Sellos */
+  .sellos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
+  .sello { padding: 1.4rem; border-radius: var(--radio); background: var(--papel); border: 1px solid var(--linea); }
+  .sello .icono { display: inline-grid; place-items: center; width: 2.8rem; height: 2.8rem; border-radius: 12px; background: var(--salvia-claro); color: var(--salvia); margin-bottom: .9rem; }
+  .sello h3 { font-size: 1.25rem; margin-bottom: .4rem; }
+  .sello p { color: var(--tinta-2); font-size: .97rem; }
+  @media (max-width: 920px) { .sellos { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 520px) { .sellos { grid-template-columns: 1fr; } }
+
+  /* Modelos */
+  .filtros { display: flex; flex-wrap: wrap; gap: 1rem 1.4rem; align-items: end; margin-bottom: 2rem; padding: 1.1rem 1.2rem; border-radius: 18px; background: var(--papel); border: 1px solid var(--linea); }
+  .grupo-filtro { display: grid; gap: .45rem; }
+  .grupo-filtro > span { font-size: .82rem; font-weight: 700; color: var(--tinta-2); text-transform: uppercase; letter-spacing: .06em; }
+  .opciones { display: flex; flex-wrap: wrap; gap: .4rem; }
+  .opciones button { min-height: 2.6rem; padding: .45rem .95rem; border-radius: 11px; border: 1.5px solid var(--linea); background: #fff; font-weight: 700; font-size: .93rem; cursor: pointer; }
+  .opciones button[aria-pressed="true"] { background: var(--tinta); border-color: var(--tinta); color: #fff; }
+  .modelos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: 1.4rem; }
+  .modelo { display: flex; flex-direction: column; overflow: hidden; border-radius: 24px; background: var(--papel); border: 1px solid var(--linea); transition: box-shadow .25s, transform .25s; }
+  .modelo:hover { box-shadow: var(--sombra); transform: translateY(-3px); }
+  .modelo-foto { position: relative; aspect-ratio: 16 / 11; overflow: hidden; }
+  .modelo-foto img { width: 100%; height: 100%; object-fit: cover; }
+  .modelo-foto .etiqueta { position: absolute; top: .9rem; left: .9rem; background: #fff; color: var(--tinta); }
+  .modelo-cuerpo { display: grid; gap: .8rem; padding: 1.3rem 1.4rem 1.5rem; flex: 1; align-content: start; }
+  .modelo h3 { font-size: 1.6rem; }
+  .ficha-chica { display: flex; flex-wrap: wrap; gap: .4rem .9rem; color: var(--tinta-2); font-size: .94rem; margin: 0; padding: 0; list-style: none; }
+  .ficha-chica li { display: inline-flex; align-items: center; gap: .35rem; }
+  .ficha-chica .i { color: var(--color-marca); }
+  .precio { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding-top: .8rem; border-top: 1px solid var(--linea); }
+  .precio small { color: var(--tinta-2); font-size: .85rem; }
+  .precio b { font: 800 1.35rem/1 var(--display); }
+  .acciones { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .vacio { padding: 2.5rem; text-align: center; border: 2px dashed var(--linea); border-radius: 20px; color: var(--tinta-2); }
+
+  /* Diálogo (modelo y fotos) */
+  dialog.ventana { width: min(100% - 1.5rem, 980px); max-height: calc(100dvh - 1.5rem); padding: 0; border: 0; border-radius: 26px; background: var(--papel); color: var(--tinta); box-shadow: 0 40px 100px -30px rgba(0, 0, 0, .55); overflow: auto; }
+  dialog.ventana::backdrop { background: rgba(20, 14, 10, .62); backdrop-filter: blur(3px); }
+  .ventana-cuerpo { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
+  .ventana-cuerpo > div { padding: clamp(1.3rem, 3vw, 2.2rem); display: grid; gap: 1rem; align-content: start; }
+  .ventana-cuerpo .lado-plano { background: var(--fondo); }
+  .cerrar { position: sticky; top: .8rem; float: right; margin: .8rem .8rem 0 0; z-index: 2; width: 2.7rem; height: 2.7rem; border-radius: 50%; border: 1px solid var(--linea); background: #fff; cursor: pointer; font-size: 1.4rem; line-height: 1; }
+  @media (max-width: 760px) { .ventana-cuerpo { grid-template-columns: 1fr; } }
+  .plano { width: 100%; height: auto; color: var(--tinta); }
+  .incluye { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+  .incluye li { display: flex; gap: .55rem; }
+  .incluye .i { color: var(--salvia); margin-top: .2rem; }
+
+  /* Cotizador */
+  .cotizador { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 1.4rem; align-items: start; }
+  @media (max-width: 920px) { .cotizador { grid-template-columns: 1fr; } }
+  .cot-pasos { display: grid; gap: 1rem; }
+  .cot-paso { padding: 1.3rem 1.4rem; border-radius: 20px; background: var(--papel); border: 1px solid var(--linea); display: grid; gap: .8rem; }
+  .cot-paso h3 { display: flex; align-items: center; gap: .6rem; font-size: 1.2rem; }
+  .cot-paso h3 span { display: inline-grid; place-items: center; width: 1.8rem; height: 1.8rem; border-radius: 50%; background: var(--marca-tenue); color: var(--color-marca); font: 800 .9rem/1 var(--texto); }
+  .tarjetas-opcion { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: .5rem; }
+  .tarjetas-opcion button { display: grid; gap: .2rem; text-align: left; padding: .8rem .9rem; border-radius: 14px; border: 1.5px solid var(--linea); background: #fff; cursor: pointer; }
+  .tarjetas-opcion button b { font-size: .98rem; }
+  .tarjetas-opcion button small { color: var(--tinta-2); font-size: .82rem; line-height: 1.35; }
+  .tarjetas-opcion button[aria-pressed="true"] { border-color: var(--color-marca); background: var(--marca-tenue); box-shadow: inset 0 0 0 1px var(--color-marca); }
+  .rango { display: grid; gap: .4rem; }
+  .rango-cabeza { display: flex; justify-content: space-between; align-items: baseline; font-weight: 700; }
+  .rango-cabeza output { font: 800 1.5rem/1 var(--display); color: var(--color-marca); }
+  input[type="range"] { width: 100%; accent-color: var(--color-marca); height: 1.6rem; }
+  .extras { display: grid; grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)); gap: .5rem; }
+  .extras label { display: flex; align-items: center; gap: .55rem; padding: .7rem .8rem; border-radius: 12px; border: 1.5px solid var(--linea); background: #fff; font-weight: 600; cursor: pointer; }
+  .extras input { width: 1.15rem; height: 1.15rem; accent-color: var(--color-marca); }
+  .extras label:has(input:checked) { border-color: var(--color-marca); background: var(--marca-tenue); }
+  .resultado { position: sticky; top: calc(var(--alto-cabecera) + 1rem); padding: clamp(1.4rem, 3vw, 2rem); border-radius: 24px; background: var(--marca-profundo); color: #fff; display: grid; gap: 1rem; }
+  .resultado .etiqueta { background: rgba(255, 255, 255, .14); color: #fff; width: fit-content; }
+  .resultado-monto { font: 800 clamp(2rem, 4.4vw, 2.8rem)/1.05 var(--display); letter-spacing: -.03em; }
+  .resultado-sub { color: rgba(255, 255, 255, .78); font-size: .95rem; }
+  .linea-dato { display: flex; justify-content: space-between; gap: 1rem; padding: .55rem 0; border-bottom: 1px solid rgba(255, 255, 255, .14); }
+  .linea-dato b { font-variant-numeric: tabular-nums; }
+  .etapas-pago { display: grid; gap: .45rem; }
+  .etapa-pago { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .2rem .8rem; font-size: .9rem; }
+  .etapa-pago .pista { grid-column: 1 / -1; height: .4rem; border-radius: 999px; background: rgba(255, 255, 255, .14); overflow: hidden; }
+  .etapa-pago .pista span { display: block; height: 100%; background: var(--marca-luz); border-radius: 999px; }
+  .aviso-calculo { font-size: .82rem; color: rgba(255, 255, 255, .66); }
+  @media (max-width: 920px) { .resultado { position: static; } }
+
+  /* Cómo trabajamos y portal */
+  .proceso { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; counter-reset: p; }
+  .proceso li { padding: 1.5rem; border-radius: var(--radio); background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .14); counter-increment: p; }
+  .proceso li::before { content: counter(p); display: inline-grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 12px; background: var(--marca-luz); color: var(--marca-profundo); font: 800 1.1rem/1 var(--display); margin-bottom: .9rem; }
+  .proceso h3 { font-size: 1.3rem; margin-bottom: .35rem; }
+  .proceso p { color: rgba(255, 255, 255, .8); font-size: .97rem; }
+  .proceso small { display: block; margin-top: .6rem; color: var(--marca-luz); font-weight: 700; }
+  @media (max-width: 900px) { .proceso { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 560px) { .proceso { grid-template-columns: 1fr; } }
+  .portal { border-radius: 26px; overflow: hidden; background: var(--papel); border: 1px solid var(--linea); box-shadow: var(--sombra); }
+  .portal-barra { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .8rem; padding: 1rem 1.3rem; background: var(--tinta); color: #fff; }
+  .portal-barra b { font: 700 1.05rem/1.2 var(--display); }
+  .portal-barra small { color: rgba(255, 255, 255, .65); }
+  .portal-pestanas { display: flex; gap: .3rem; padding: .7rem 1rem 0; border-bottom: 1px solid var(--linea); overflow-x: auto; }
+  .portal-pestanas button { padding: .7rem 1rem; border: 0; border-bottom: 3px solid transparent; background: none; font-weight: 700; color: var(--tinta-2); cursor: pointer; white-space: nowrap; }
+  .portal-pestanas button[aria-selected="true"] { color: var(--color-marca); border-color: var(--color-marca); }
+  .portal-panel { padding: clamp(1.2rem, 3vw, 2rem); }
+  .portal-avance { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2rem; align-items: center; }
+  @media (max-width: 640px) { .portal-avance { grid-template-columns: 1fr; } }
+  .anillo { width: 170px; height: 170px; }
+  .etapas-obra { list-style: none; margin: 0; padding: 0; display: grid; gap: .55rem; }
+  .etapas-obra li { display: flex; align-items: center; gap: .65rem; }
+  .etapas-obra .punto { display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; border: 2px solid var(--linea); flex: none; font-size: .75rem; }
+  .etapas-obra .hecha .punto { background: var(--salvia); border-color: var(--salvia); color: #fff; }
+  .etapas-obra .actual .punto { border-color: var(--color-marca); box-shadow: 0 0 0 4px var(--marca-claro); }
+  .etapas-obra .actual { font-weight: 700; }
+  .fotos-obra { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: .8rem; }
+  .fotos-obra figure { margin: 0; }
+  .fotos-obra img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 14px; }
+  .fotos-obra figcaption { margin-top: .4rem; font-size: .88rem; color: var(--tinta-2); }
+  .tabla { width: 100%; border-collapse: collapse; font-size: .95rem; }
+  .tabla th, .tabla td { padding: .75rem .6rem; text-align: left; border-bottom: 1px solid var(--linea); }
+  .tabla th { font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--tinta-3); }
+  .tabla td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .estado-pago { display: inline-flex; padding: .2rem .6rem; border-radius: 999px; font-size: .8rem; font-weight: 700; }
+  .estado-pago.pagado { background: var(--salvia-claro); color: var(--salvia); }
+  .estado-pago.proximo { background: var(--marca-tenue); color: var(--marca-oscuro); }
+  .estado-pago.futuro { background: #efeeec; color: var(--tinta-3); }
+  .documentos { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+  .documentos li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .85rem 1rem; border-radius: 12px; border: 1px solid var(--linea); }
+  .documentos li span { display: inline-flex; align-items: center; gap: .6rem; font-weight: 600; }
+  .scroll-x { overflow-x: auto; }
+  .dos-col { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.4rem; }
+  @media (max-width: 760px) { .dos-col { grid-template-columns: 1fr; } }
+  .caja-lista { padding: 1.5rem; border-radius: var(--radio); background: var(--papel); border: 1px solid var(--linea); }
+  .caja-lista h3 { font-size: 1.3rem; margin-bottom: 1rem; }
+
+  /* Obras */
+  .galeria { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: .9rem; }
+  .foto-obra { position: relative; padding: 0; border: 0; border-radius: 18px; overflow: hidden; cursor: zoom-in; aspect-ratio: 4 / 3; background: var(--linea); }
+  .foto-obra img { width: 100%; height: 100%; object-fit: cover; transition: transform .5s; }
+  .foto-obra:hover img { transform: scale(1.05); }
+  .foto-obra span { position: absolute; left: .8rem; bottom: .8rem; padding: .3rem .7rem; border-radius: 999px; background: rgba(255, 255, 255, .92); font-weight: 700; font-size: .82rem; }
+  .comparador { position: relative; border-radius: 26px; overflow: hidden; aspect-ratio: 16 / 9; background: var(--linea); }
+  .comparador img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .comparador .antes { clip-path: inset(0 calc(100% - var(--corte, 50%)) 0 0); filter: sepia(.35) saturate(.7); }
+  .comparador .divisor { position: absolute; top: 0; bottom: 0; left: var(--corte, 50%); width: 3px; background: #fff; transform: translateX(-50%); pointer-events: none; }
+  .comparador .divisor::after { content: "⇆"; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 2.8rem; height: 2.8rem; border-radius: 50%; background: #fff; color: var(--tinta); display: grid; place-items: center; font-weight: 800; box-shadow: 0 6px 18px rgba(0, 0, 0, .3); }
+  .comparador input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: ew-resize; margin: 0; }
+  .comparador .rotulo { position: absolute; top: 1rem; padding: .3rem .75rem; border-radius: 999px; background: rgba(0, 0, 0, .6); color: #fff; font-weight: 700; font-size: .85rem; }
+  .ventana-foto img { width: 100%; max-height: 80dvh; object-fit: contain; background: #111; }
+  .ventana-foto p { padding: 1rem 1.3rem 1.3rem; }
+
+  /* Sistemas */
+  .comparar { width: 100%; border-collapse: separate; border-spacing: 0; min-width: 640px; background: var(--papel); border: 1px solid var(--linea); border-radius: 20px; overflow: hidden; }
+  .comparar th, .comparar td { padding: 1rem 1.1rem; text-align: left; border-bottom: 1px solid var(--linea); vertical-align: top; }
+  .comparar thead th { font: 700 1.15rem/1.2 var(--display); background: var(--fondo); }
+  .comparar tbody th { font-weight: 700; width: 22%; color: var(--tinta-2); }
+  .comparar tr:last-child > * { border-bottom: 0; }
+  .comparar .destacada { background: var(--marca-tenue); }
+
+  /* Servicios, preguntas, contacto */
+  .servicios { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 1rem; }
+  .servicio { padding: 1.5rem; border-radius: var(--radio); background: var(--papel); border: 1px solid var(--linea); }
+  .servicio h3 { font-size: 1.3rem; margin-bottom: .45rem; }
+  .servicio p { color: var(--tinta-2); }
+  .preguntas details { border-bottom: 1px solid var(--linea); padding: 1.1rem 0; }
+  .preguntas summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; gap: 1rem; font: 700 1.2rem/1.3 var(--display); }
+  .preguntas summary::-webkit-details-marker { display: none; }
+  .preguntas summary::after { content: "+"; display: inline-grid; place-items: center; flex: none; width: 2rem; height: 2rem; border-radius: 50%; background: var(--marca-tenue); color: var(--color-marca); font: 700 1.3rem/1 var(--texto); transition: transform .2s; }
+  .preguntas details[open] summary::after { transform: rotate(45deg); }
+  .preguntas details p { margin-top: .7rem; color: var(--tinta-2); max-width: 62ch; }
+  .dos-columnas { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: clamp(2rem, 5vw, 4rem); align-items: start; }
+  @media (max-width: 860px) { .dos-columnas { grid-template-columns: 1fr; } }
+  .foto-redonda { border-radius: 28px; aspect-ratio: 4 / 5; object-fit: cover; width: 100%; }
+  .error-form { color: #b42318; font-weight: 700; font-size: .93rem; }
+  .canales { display: grid; gap: .8rem; }
+  .canal { display: flex; align-items: center; gap: .9rem; padding: 1rem 1.1rem; border-radius: 16px; background: var(--papel); border: 1px solid var(--linea); text-decoration: none; }
+  .canal .icono { display: inline-grid; place-items: center; width: 2.8rem; height: 2.8rem; border-radius: 13px; background: var(--marca-tenue); color: var(--color-marca); flex: none; }
+  .canal b { display: block; }
+  .canal small { color: var(--tinta-2); }
+  .campo { display: grid; gap: .4rem; font-weight: 700; font-size: .95rem; }
+  .campo input, .campo select { min-height: 3.1rem; padding: .6rem .9rem; border: 1.5px solid var(--linea); border-radius: 12px; background: #fff; font-weight: 500; }
+  .campo input:focus, .campo select:focus { outline: 2px solid var(--color-marca); outline-offset: 1px; }
+  .cierre { position: relative; isolation: isolate; overflow: hidden; border-radius: 32px; padding: clamp(2.4rem, 6vw, 4.5rem); color: #fff; background: var(--marca-profundo); }
+  .cierre img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; }
+  .cierre::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(94, 38, 16, .96), rgba(94, 38, 16, .55)); }
+  .cierre h2 { font-size: clamp(2rem, 4.6vw, 3.3rem); max-width: 17ch; margin-bottom: 1rem; }
+  .cierre p { max-width: 50ch; color: rgba(255, 255, 255, .86); margin-bottom: 1.8rem; }
+  .mini-cotizador { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1.5rem 2rem; align-items: center; margin-top: 2rem; padding: 1.4rem; border-radius: 22px; background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .18); }
+  @media (max-width: 760px) { .mini-cotizador { grid-template-columns: 1fr; } }
+  .mini-cotizador .rango-cabeza output { color: #fff; }
+  .mini-cotizador input[type="range"] { accent-color: #fff; }
+
+  /* Pie y barra del celular */
+  .pie { background: var(--tinta); color: rgba(255, 255, 255, .78); padding: 4rem 0 6rem; font-size: .96rem; }
+  .pie-grilla { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 2rem; }
+  @media (max-width: 760px) { .pie-grilla { grid-template-columns: 1fr; } }
+  .pie .logo [data-radar="logo"] { color: #fff; }
+  .pie h3 { font: 700 .82rem/1.3 var(--texto); letter-spacing: .12em; text-transform: uppercase; color: #fff; margin-bottom: .9rem; }
+  .pie ul { list-style: none; padding: 0; margin: 0; display: grid; gap: .5rem; }
+  .pie a { text-decoration: none; }
+  .pie a:hover { color: #fff; }
+  .pie-legal { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .8rem; margin-top: 3rem; padding-top: 1.4rem; border-top: 1px solid rgba(255, 255, 255, .12); font-size: .86rem; color: rgba(255, 255, 255, .55); }
+  .barra-movil { display: none; }
+  @media (max-width: 720px) {
+    .barra-movil { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; padding: .6rem .8rem calc(.6rem + env(safe-area-inset-bottom));
+      background: rgba(255, 255, 255, .96); backdrop-filter: blur(10px); border-top: 1px solid var(--linea); }
+    .barra-movil .boton { min-height: 3rem; }
+    .barra-movil .boton:only-child { grid-column: 1 / -1; }
+  }
+  .js .aparecer { opacity: 0; transform: translateY(18px); transition: opacity .7s ease, transform .7s ease; }
+  .js .aparecer.visible { opacity: 1; transform: none; }
+  @media (prefers-reduced-motion: reduce) { .js .aparecer { opacity: 1; transform: none; transition: none; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12Z"/><path d="M9 10.5h6M9 13.5h4"/></symbol>
+  <symbol id="i-tel" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+  <symbol id="i-flecha" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7"/></symbol>
+  <symbol id="i-estrella" viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3Z"/></symbol>
+  <symbol id="i-casa" viewBox="0 0 24 24"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10M10 20v-5h4v5"/></symbol>
+  <symbol id="i-terreno" viewBox="0 0 24 24"><path d="M3 18 9 7l4 6 2-3 6 8H3Z"/></symbol>
+  <symbol id="i-ampliar" viewBox="0 0 24 24"><path d="M4 20V10l6-5 6 5v10H4ZM16 14h4v6h-4"/><path d="M18 8v4M16 10h4"/></symbol>
+  <symbol id="i-cama" viewBox="0 0 24 24"><path d="M3 18v-7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v7M3 15h18M3 18v2M21 18v2M7 9V6h4v3"/></symbol>
+  <symbol id="i-bano" viewBox="0 0 24 24"><path d="M4 12h16v2a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5v-2ZM6 12V5a2 2 0 0 1 4 0"/></symbol>
+  <symbol id="i-plano" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 12h8v9M11 3v5M15 12h6"/></symbol>
+  <symbol id="i-capas" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/></symbol>
+  <symbol id="i-precio" viewBox="0 0 24 24"><path d="M20 12 12 20 4 12V4h8l8 8Z"/><circle cx="8.5" cy="8.5" r="1.5"/></symbol>
+  <symbol id="i-camara" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+  <symbol id="i-escudo" viewBox="0 0 24 24"><path d="M12 3 5 6v6c0 4.5 3 7.8 7 9 4-1.2 7-4.5 7-9V6l-7-3Z"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-persona" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+  <symbol id="i-documento" viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-foto" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-9 8"/></symbol>
+</svg>
+
+<header class="cabecera">
+  <div class="contenedor">
+    <a class="logo" href="#inicio" data-ir="inicio" aria-label="Inicio"><span class="logo-casa" aria-hidden="true"><svg class="i"><use href="#i-casa"/></svg></span><span data-radar="logo">{{nombre}}</span></a>
+    <nav class="menu" id="menu" aria-label="Páginas">
+      <a href="#inicio" data-ir="inicio">Inicio</a>
+      <a href="#modelos" data-ir="modelos">Modelos</a>
+      <a href="#cotizador" data-ir="cotizador">Cotizador</a>
+      <a href="#obra" data-ir="obra">Cómo trabajamos</a>
+      <a href="#obras" data-ir="obras">Obras</a>
+      <a href="#sistemas" data-ir="sistemas">Sistemas</a>
+      <a href="#contacto" data-ir="contacto">Contacto</a>
+      <a class="boton boton-marca boton-chico" data-solo-whatsapp href="https://wa.me/5491100000000?text=Hola%2C%20quiero%20consultar%20por%20una%20casa." target="_blank" rel="noopener"><svg class="i"><use href="#i-chat"/></svg>WhatsApp</a>
+      <a class="boton boton-marca boton-chico" data-sin-whatsapp hidden href="tel:+5491100000000"><svg class="i"><use href="#i-tel"/></svg>Llamar</a>
+    </nav>
+    <button class="boton-menu" id="boton-menu" type="button" aria-expanded="false" aria-controls="menu" aria-label="Abrir el menú"><svg class="i"><use href="#i-menu"/></svg></button>
+  </div>
+</header>
+
+<main>
+
+<!-- ============ INICIO ============ -->
+<section data-pagina="inicio" aria-label="Inicio">
+  <div class="hero">
+    <div class="contenedor">
+      <div class="hero-caja">
+        <img src="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=2000&q=70" alt="" fetchpriority="high">
+        <div class="hero-texto">
+          <span class="etiqueta"><svg class="i"><use href="#i-casa"/></svg>{{nombre}}<span data-radar-si="ciudad">&nbsp;· {{ciudad}}</span></span>
+          <h1 tabindex="-1">{{titulo|Tu casa llave en mano, con precio por etapas y la obra a la vista}}</h1>
+          <p class="bajada">{{bajada|Proyecto, construcción y entrega con un solo responsable. Cotización en un minuto, modelos para elegir o tu propia idea.}}</p>
+          <div class="hero-acciones">
+            <a class="boton boton-blanco" href="#cotizador" data-ir="cotizador">Cotizar mi casa<svg class="i"><use href="#i-flecha"/></svg></a>
+            <a class="boton boton-marca" id="whatsapp-principal" href="https://wa.me/5491100000000?text=Hola%2C%20quiero%20consultar%20por%20una%20casa." target="_blank" rel="noopener"><svg class="i"><use href="#i-chat"/></svg>{{boton|Hablar con un asesor}}</a>
+          </div>
+          <p class="google" data-radar-si="puntaje"><svg class="i"><use href="#i-estrella"/></svg>{{puntaje}} en Google · {{resenas}} reseñas</p>
+        </div>
+      </div>
+      <div class="entradas">
+        <a class="entrada aparecer" href="#cotizador" data-ir="cotizador" data-tipo="casa"><span class="icono"><svg class="i"><use href="#i-casa"/></svg></span><span><b>Tengo terreno</b><small>Cotización y plazo en un minuto</small></span></a>
+        <a class="entrada aparecer" href="#contacto" data-ir="contacto" data-terreno="Estoy buscando terreno"><span class="icono"><svg class="i"><use href="#i-terreno"/></svg></span><span><b>Busco terreno</b><small>Te ayudamos a elegir dónde</small></span></a>
+        <a class="entrada aparecer" href="#cotizador" data-ir="cotizador" data-tipo="ampliacion"><span class="icono"><svg class="i"><use href="#i-ampliar"/></svg></span><span><b>Quiero ampliar</b><small>Más metros sin mudarte</small></span></a>
+      </div>
+    </div>
+  </div>
+
+  <div class="seccion">
+    <div class="contenedor">
+      <span class="etiqueta">Cómo construimos</span>
+      <h2 class="titulo-seccion">Sin sorpresas de precio ni de plazo</h2>
+      <div class="sellos" style="margin-top:2.2rem">
+        <article class="sello aparecer"><span class="icono"><svg class="i"><use href="#i-precio"/></svg></span><h3>{{diferencial1|Precio por etapas}}</h3><p>{{diferencial1_texto|El costo de cada etapa, claro antes de empezar, y los pagos a medida que avanza la obra.}}</p></article>
+        <article class="sello aparecer"><span class="icono"><svg class="i"><use href="#i-camara"/></svg></span><h3>{{diferencial2|Obra a la vista}}</h3><p>{{diferencial2_texto|Fotos y avance cada semana, desde el celular, sin tener que ir a la obra.}}</p></article>
+        <article class="sello aparecer"><span class="icono"><svg class="i"><use href="#i-persona"/></svg></span><h3>{{diferencial3|Un responsable}}</h3><p>{{diferencial3_texto|Una persona a cargo de tu casa, que responde rápido y coordina a todos los gremios.}}</p></article>
+        <article class="sello aparecer" data-radar-si="diferencial4"><span class="icono"><svg class="i"><use href="#i-escudo"/></svg></span><h3>{{diferencial4|Garantía escrita}}</h3><p>{{diferencial4_texto|Lo que cubre la garantía y por cuánto tiempo, por escrito y antes de firmar.}}</p></article>
+      </div>
+    </div>
+  </div>
+
+  <div class="seccion blanca">
+    <div class="contenedor">
+      <div class="cabeza-seccion">
+        <div><span class="etiqueta">Modelos</span><h2 class="titulo-seccion">Los más elegidos</h2></div>
+        <a class="enlace" href="#modelos" data-ir="modelos">Ver todos los modelos<svg class="i"><use href="#i-flecha"/></svg></a>
+      </div>
+      <div class="modelos" id="modelos-destacados"></div>
+    </div>
+  </div>
+
+  <div class="seccion terracota">
+    <div class="contenedor">
+      <span class="etiqueta">Cotizador</span>
+      <h2 class="titulo-seccion">¿Cuánto cuesta tu casa?</h2>
+      <p class="bajada-seccion">Con la superficie, un precio de referencia al instante. En el cotizador completo se eligen el sistema, las terminaciones y los extras.</p>
+      <div class="mini-cotizador">
+        <div class="rango"><div class="rango-cabeza"><label for="mini-m2">Superficie</label><output id="mini-m2-txt"></output></div><input id="mini-m2" type="range" min="40" max="300" step="5" value="110"><p class="resultado-sub" id="mini-resultado"></p></div>
+        <a class="boton boton-blanco" href="#cotizador" data-ir="cotizador" id="mini-ir">Cotizar en detalle<svg class="i"><use href="#i-flecha"/></svg></a>
+      </div>
+    </div>
+  </div>
+
+  <div class="seccion">
+    <div class="contenedor">
+      <span class="etiqueta">Qué hacemos</span>
+      <h2 class="titulo-seccion">Todo lo que necesita tu casa</h2>
+      <div class="servicios" style="margin-top:2rem">
+        <article class="servicio aparecer"><h3>{{servicio1|Casas llave en mano}}</h3><p>{{servicio1_texto|Del proyecto a la entrega de llaves, con un único contrato y un solo responsable.}}</p></article>
+        <article class="servicio aparecer"><h3>{{servicio2|Steel frame}}</h3><p>{{servicio2_texto|Construcción en seco más rápida, con muy buena aislación térmica y acústica.}}</p></article>
+        <article class="servicio aparecer"><h3>{{servicio3|Ampliaciones}}</h3><p>{{servicio3_texto|Un dormitorio, un piso más o una galería, sin tener que mudarte.}}</p></article>
+        <article class="servicio aparecer" data-radar-si="servicio4"><h3>{{servicio4|Reformas integrales}}</h3><p>{{servicio4_texto|Cocinas, baños e instalaciones a nuevo, con plazos claros.}}</p></article>
+        <article class="servicio aparecer" data-radar-si="servicio5"><h3>{{servicio5|Proyecto y permisos}}</h3><p>{{servicio5_texto|Planos, cómputo y trámites municipales antes de arrancar la obra.}}</p></article>
+        <article class="servicio aparecer" data-radar-si="servicio6"><h3>{{servicio6|Piscinas y quinchos}}</h3><p>{{servicio6_texto|Los espacios exteriores que terminan de completar la casa.}}</p></article>
+      </div>
+    </div>
+  </div>
+
+  <div class="seccion blanca">
+    <div class="contenedor dos-columnas">
+      <div>
+        <span class="etiqueta">Preguntas frecuentes</span>
+        <h2 class="titulo-seccion">Antes de construir</h2>
+        <p class="bajada-seccion">Las dudas de casi todas las familias antes de arrancar. Las demás, por mensaje.</p>
+        <div class="hero-acciones">
+          <a class="boton boton-marca" data-solo-whatsapp href="https://wa.me/5491100000000?text=Hola%2C%20tengo%20una%20consulta%20sobre%20mi%20casa." target="_blank" rel="noopener"><svg class="i"><use href="#i-chat"/></svg>Hacer una consulta</a>
+          <a class="boton boton-marca" data-sin-whatsapp hidden href="tel:+5491100000000"><svg class="i"><use href="#i-tel"/></svg>Llamar ahora</a>
+        </div>
+      </div>
+      <div class="preguntas">
+        <details><summary>{{pregunta1|¿El precio puede cambiar durante la obra?}}</summary><p>{{respuesta1|Trabajamos con un presupuesto por etapas que se firma antes de empezar. Si algo cambia, lo hablamos y lo dejamos por escrito antes de hacerlo.}}</p></details>
+        <details><summary>{{pregunta2|¿Cuánto tarda una casa?}}</summary><p>{{respuesta2|Depende de los metros y del sistema. El cotizador te da un plazo estimado, y en el contrato queda el cronograma de cada etapa.}}</p></details>
+        <details><summary>{{pregunta3|¿Cómo se paga?}}</summary><p>{{respuesta3|Con un anticipo y pagos atados al avance: cada etapa se paga cuando está hecha, con fotos para comprobarlo.}}</p></details>
+        <details data-radar-si="pregunta4"><summary>{{pregunta4|¿Necesito tener los planos?}}</summary><p>{{respuesta4|No. Podemos partir de uno de nuestros modelos, adaptarlo o hacer el proyecto desde cero con tu idea.}}</p></details>
+        <details data-radar-si="pregunta5"><summary>{{pregunta5|¿Qué garantía tiene la casa?}}</summary><p>{{respuesta5|Te entregamos por escrito qué cubre la garantía y por cuánto tiempo, antes de firmar.}}</p></details>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ MODELOS ============ -->
+<section data-pagina="modelos" aria-labelledby="t-modelos" hidden>
+  <div class="seccion">
+    <div class="contenedor">
+      <span class="etiqueta">Modelos</span>
+      <h1 class="titulo-seccion" id="t-modelos" tabindex="-1">Tu casa, adaptada a tu familia</h1>
+      <p class="bajada-seccion" style="margin-bottom:2rem">Cada modelo se puede ajustar: más metros, otra distribución u otras terminaciones. El precio es de referencia con terminación estándar.</p>
+      <div class="filtros" role="group" aria-label="Filtros de modelos">
+        <div class="grupo-filtro"><span>Dormitorios</span><div class="opciones" id="f-dormitorios"><button type="button" data-v="0" aria-pressed="true">Todos</button><button type="button" data-v="2">2</button><button type="button" data-v="3">3</button><button type="button" data-v="4">4 o más</button></div></div>
+        <div class="grupo-filtro"><span>Plantas</span><div class="opciones" id="f-plantas"><button type="button" data-v="0" aria-pressed="true">Todas</button><button type="button" data-v="1">Una</button><button type="button" data-v="2">Dos</button></div></div>
+        <div class="grupo-filtro"><span>Ordenar</span><div class="opciones" id="f-orden"><button type="button" data-v="m2" aria-pressed="true">Superficie</button><button type="button" data-v="precio">Precio</button></div></div>
+      </div>
+      <div class="modelos" id="lista-modelos" aria-live="polite"></div>
+      <p class="vacio" id="sin-modelos" hidden>No hay modelos con esos filtros: cualquier modelo se puede adaptar.</p>
+      <p class="nota-ejemplo"><svg class="i"><use href="#i-foto"/></svg><span>Modelos, imágenes y precios de ejemplo para esta propuesta: acá van los de {{nombre}}, con sus fotos, planos y valores reales.</span></p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ COTIZADOR ============ -->
+<section data-pagina="cotizador" aria-labelledby="t-cotizador" hidden>
+  <div class="seccion">
+    <div class="contenedor">
+      <span class="etiqueta">Cotizador</span>
+      <h1 class="titulo-seccion" id="t-cotizador" tabindex="-1">Tu casa, cotizada en un minuto</h1>
+      <p class="bajada-seccion" style="margin-bottom:2.2rem">Qué hacer, cuántos metros y cómo. Al instante, un rango de precio, el plazo y cómo se reparten los pagos.</p>
+      <div class="cotizador">
+        <div class="cot-pasos">
+          <div class="cot-paso aparecer"><h3><span>1</span>Qué hacer</h3>
+            <div class="tarjetas-opcion" id="c-tipo">
+              <button type="button" data-v="casa" aria-pressed="true"><b>Casa nueva</b><small>Llave en mano, desde cero</small></button>
+              <button type="button" data-v="ampliacion"><b>Ampliación</b><small>Más metros a tu casa</small></button>
+              <button type="button" data-v="reforma"><b>Reforma integral</b><small>Renovar lo que ya está</small></button>
+            </div>
+          </div>
+          <div class="cot-paso aparecer"><h3><span>2</span>Superficie</h3>
+            <div class="rango"><div class="rango-cabeza"><label for="c-m2">Metros cubiertos</label><output id="c-m2-txt"></output></div><input id="c-m2" type="range" min="20" max="320" step="5" value="110"></div>
+            <div class="opciones" id="c-plantas"><button type="button" data-v="1" aria-pressed="true">Una planta</button><button type="button" data-v="2">Dos plantas</button></div>
+          </div>
+          <div class="cot-paso aparecer"><h3><span>3</span>Sistema constructivo</h3>
+            <div class="tarjetas-opcion" id="c-sistema">
+              <button type="button" data-v="tradicional" aria-pressed="true"><b>Tradicional</b><small>Ladrillo y hormigón</small></button>
+              <button type="button" data-v="steel"><b>Steel frame</b><small>En seco, más rápido</small></button>
+              <button type="button" data-v="mixto"><b>Mixto</b><small>Lo mejor de los dos</small></button>
+            </div>
+            <a class="enlace" href="#sistemas" data-ir="sistemas">¿Cuál me conviene?<svg class="i"><use href="#i-flecha"/></svg></a>
+          </div>
+          <div class="cot-paso aparecer"><h3><span>4</span>Terminaciones</h3>
+            <div class="tarjetas-opcion" id="c-terminacion">
+              <button type="button" data-v="0" aria-pressed="true"><b>Estándar</b><small>Cerámicos, carpintería de aluminio, sanitarios de línea</small></button>
+              <button type="button" data-v="1"><b>Superior</b><small>Porcelanato, DVH, grifería monocomando</small></button>
+              <button type="button" data-v="2"><b>Premium</b><small>Piezas grandes, aberturas de alta prestación, domótica</small></button>
+            </div>
+          </div>
+          <div class="cot-paso aparecer"><h3><span>5</span>Extras</h3>
+            <div class="extras" id="c-extras">
+              <label><input type="checkbox" value="pileta"><span data-palabra="pileta">Pileta</span></label>
+              <label><input type="checkbox" value="quincho"><span data-palabra="quincho">Quincho</span></label>
+              <label><input type="checkbox" value="cochera"><span>Cochera cubierta</span></label>
+              <label><input type="checkbox" value="galeria"><span>Galería</span></label>
+              <label><input type="checkbox" value="solar"><span>Paneles solares</span></label>
+            </div>
+          </div>
+          <div class="cot-paso aparecer"><h3><span>6</span>Terreno</h3>
+            <div class="opciones" id="c-terreno"><button type="button" data-v="Tengo terreno" aria-pressed="true">Sí</button><button type="button" data-v="Estoy buscando terreno">Estoy buscando</button><button type="button" data-v="Todavía no tengo terreno">Todavía no</button></div>
+          </div>
+        </div>
+        <aside class="resultado" aria-live="polite">
+          <span class="etiqueta">Precio de referencia</span>
+          <p class="resultado-monto" id="c-monto"></p>
+          <p class="resultado-sub" id="c-detalle"></p>
+          <div>
+            <div class="linea-dato"><span>Plazo estimado de obra</span><b id="c-plazo"></b></div>
+            <div class="linea-dato"><span>Valor por m²</span><b id="c-m2-precio"></b></div>
+            <div class="linea-dato"><span>Extras</span><b id="c-extras-total"></b></div>
+          </div>
+          <p class="resultado-sub" style="margin-top:.4rem">Cómo se paga, por etapas:</p>
+          <div class="etapas-pago" id="c-etapas"></div>
+          <a class="boton boton-blanco" data-solo-whatsapp id="c-enviar" href="https://wa.me/5491100000000" target="_blank" rel="noopener"><svg class="i"><use href="#i-chat"/></svg>Pedir presupuesto formal</a>
+          <a class="boton boton-blanco" data-sin-whatsapp hidden href="tel:+5491100000000"><svg class="i"><use href="#i-tel"/></svg>Llamar para el presupuesto</a>
+          <p class="aviso-calculo">Valores de referencia de ejemplo. El presupuesto formal se arma con el proyecto, el terreno y las terminaciones elegidas.</p>
+        </aside>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ CÓMO TRABAJAMOS ============ -->
+<section data-pagina="obra" aria-labelledby="t-obra" hidden>
+  <div class="seccion terracota">
+    <div class="contenedor">
+      <span class="etiqueta">Cómo trabajamos</span>
+      <h1 class="titulo-seccion" id="t-obra" tabindex="-1">De la primera charla a la entrega de llaves</h1>
+      <p class="bajada-seccion">Seis etapas, cada una con su plazo, su pago y lo que se entrega al terminarla.</p>
+      <ol class="proceso" style="margin-top:2.4rem">
+        <li class="aparecer"><h3>Charla y visita</h3><p>Escuchamos la idea, vemos el terreno y te contamos las opciones.</p><small>Sin costo</small></li>
+        <li class="aparecer"><h3>Proyecto y presupuesto</h3><p>Planos, cómputo y presupuesto por etapas, para firmar con todo claro.</p><small>Anticipo al firmar</small></li>
+        <li class="aparecer"><h3>Permisos</h3><p>Gestionamos los trámites y preparamos el terreno.</p><small>Incluido</small></li>
+        <li class="aparecer"><h3>Obra gruesa</h3><p>Fundaciones, estructura, paredes y techo, con fotos cada semana.</p><small>Pagos por avance</small></li>
+        <li class="aparecer"><h3>Instalaciones y terminaciones</h3><p>Agua, gas, electricidad, pisos, aberturas y pintura.</p><small>Pagos por avance</small></li>
+        <li class="aparecer"><h3>Entrega</h3><p>Recorremos la casa juntos, revisamos cada detalle y te damos las llaves y la garantía.</p><small>Saldo final</small></li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="seccion">
+    <div class="contenedor">
+      <span class="etiqueta">Seguimiento de obra</span>
+      <h2 class="titulo-seccion">Tu obra, desde el celular</h2>
+      <p class="bajada-seccion" style="margin-bottom:2rem">Así ve cada cliente el avance de su casa: porcentaje, etapas, fotos de la semana, pagos y documentos. Cada pestaña muestra una parte.</p>
+      <div class="portal aparecer">
+        <div class="portal-barra"><div><b>Casa de ejemplo · Modelo Alero</b><br><small>Actualizado esta semana</small></div><span class="etiqueta" style="background:rgba(255,255,255,.12);color:#fff">Etapa: instalaciones</span></div>
+        <div class="portal-pestanas" role="tablist" aria-label="Portal de obra">
+          <button type="button" role="tab" aria-selected="true" aria-controls="p-avance" id="t-avance">Avance</button>
+          <button type="button" role="tab" aria-selected="false" aria-controls="p-fotos" id="t-fotos" tabindex="-1">Fotos</button>
+          <button type="button" role="tab" aria-selected="false" aria-controls="p-pagos" id="t-pagos" tabindex="-1">Pagos</button>
+          <button type="button" role="tab" aria-selected="false" aria-controls="p-documentos" id="t-documentos" tabindex="-1">Documentos</button>
+        </div>
+        <div class="portal-panel" role="tabpanel" id="p-avance" aria-labelledby="t-avance">
+          <div class="portal-avance">
+            <svg class="anillo" viewBox="0 0 120 120" role="img" aria-label="Avance de obra: 64 por ciento">
+              <circle cx="60" cy="60" r="50" fill="none" stroke="#ecebe8" stroke-width="12"/>
+              <circle cx="60" cy="60" r="50" fill="none" stroke="#b14d24" stroke-width="12" stroke-linecap="round" stroke-dasharray="201 314" transform="rotate(-90 60 60)"/>
+              <text x="60" y="58" text-anchor="middle" font-family="Bricolage Grotesque, sans-serif" font-weight="800" font-size="26" fill="currentColor">64%</text>
+              <text x="60" y="78" text-anchor="middle" font-size="10" fill="#85817c">de la obra</text>
+            </svg>
+            <ol class="etapas-obra">
+              <li class="hecha"><span class="punto">✓</span>Proyecto y permisos</li>
+              <li class="hecha"><span class="punto">✓</span>Fundaciones</li>
+              <li class="hecha"><span class="punto">✓</span>Estructura y paredes</li>
+              <li class="hecha"><span class="punto">✓</span>Techo</li>
+              <li class="actual"><span class="punto"></span>Instalaciones (en curso)</li>
+              <li><span class="punto"></span>Terminaciones</li>
+              <li><span class="punto"></span>Entrega</li>
+            </ol>
+          </div>
+        </div>
+        <div class="portal-panel" role="tabpanel" id="p-fotos" aria-labelledby="t-fotos" hidden>
+          <div class="fotos-obra">
+            <figure><img src="https://images.unsplash.com/photo-1587582423116-ec07293f0395?auto=format&fit=crop&w=600&q=60" alt="Estructura de la casa" loading="lazy"><figcaption>Semana 14 · Estructura de techo</figcaption></figure>
+            <figure><img src="https://images.unsplash.com/photo-1589939705384-5185137a7f0f?auto=format&fit=crop&w=600&q=60" alt="Trabajos de carpintería" loading="lazy"><figcaption>Semana 15 · Aberturas</figcaption></figure>
+            <figure><img src="https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&w=600&q=60" alt="Instalación eléctrica" loading="lazy"><figcaption>Semana 16 · Instalación eléctrica</figcaption></figure>
+          </div>
+        </div>
+        <div class="portal-panel" role="tabpanel" id="p-pagos" aria-labelledby="t-pagos" hidden>
+          <div class="scroll-x"><table class="tabla" id="tabla-pagos"></table></div>
+        </div>
+        <div class="portal-panel" role="tabpanel" id="p-documentos" aria-labelledby="t-documentos" hidden>
+          <ul class="documentos">
+            <li><span><svg class="i"><use href="#i-documento"/></svg>Contrato y presupuesto por etapas</span><small>PDF</small></li>
+            <li><span><svg class="i"><use href="#i-plano"/></svg>Planos aprobados</span><small>PDF</small></li>
+            <li><span><svg class="i"><use href="#i-documento"/></svg>Cronograma de obra</span><small>PDF</small></li>
+            <li><span><svg class="i"><use href="#i-escudo"/></svg>Garantía de la casa</span><small>Al entregar</small></li>
+          </ul>
+        </div>
+      </div>
+      <p class="nota-ejemplo"><svg class="i"><use href="#i-foto"/></svg><span>Portal de ejemplo: así seguirían su obra los clientes de {{nombre}}.</span></p>
+    </div>
+  </div>
+
+  <div class="seccion blanca">
+    <div class="contenedor dos-col">
+      <div class="caja-lista aparecer"><h3>Qué incluye el precio</h3>
+        <ul class="incluye">
+          <li><svg class="i"><use href="#i-check"/></svg>Proyecto, planos y dirección de obra</li>
+          <li><svg class="i"><use href="#i-check"/></svg>Materiales y mano de obra de todas las etapas</li>
+          <li><svg class="i"><use href="#i-check"/></svg>Instalaciones de agua, gas y electricidad</li>
+          <li><svg class="i"><use href="#i-check"/></svg>Terminaciones según el nivel elegido</li>
+          <li><svg class="i"><use href="#i-check"/></svg>Limpieza final y entrega con garantía</li>
+        </ul>
+      </div>
+      <div class="caja-lista aparecer"><h3>Qué se cotiza aparte</h3>
+        <ul class="incluye">
+          <li><svg class="i"><use href="#i-flecha"/></svg>El terreno y su escritura</li>
+          <li><svg class="i"><use href="#i-flecha"/></svg>Derechos y tasas municipales</li>
+          <li><svg class="i"><use href="#i-flecha"/></svg>Conexiones de servicios de la red</li>
+          <li><svg class="i"><use href="#i-flecha"/></svg>Muebles a medida y equipamiento</li>
+          <li><svg class="i"><use href="#i-flecha"/></svg>Parquizado y cercos, si no se piden</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ OBRAS ============ -->
+<section data-pagina="obras" aria-labelledby="t-obras" hidden>
+  <div class="seccion">
+    <div class="contenedor">
+      <span class="etiqueta">Obras</span>
+      <h1 class="titulo-seccion" id="t-obras" tabindex="-1">Casas que ya son hogares</h1>
+      <p class="bajada-seccion" style="margin-bottom:2rem">Por tipo de obra; cada foto se abre en grande.</p>
+      <div class="filtros" style="padding:.9rem 1rem" role="group" aria-label="Tipo de obra"><div class="opciones" id="f-obras">
+        <button type="button" data-v="todas" aria-pressed="true">Todas</button><button type="button" data-v="casa">Casas</button><button type="button" data-v="steel">Steel frame</button><button type="button" data-v="ampliacion">Ampliaciones</button><button type="button" data-v="interior">Interiores</button>
+      </div></div>
+      <div class="galeria" id="galeria"></div>
+      <div style="margin-top:4rem">
+        <span class="etiqueta">Del plano a la realidad</span>
+        <h2 class="titulo-seccion" style="font-size:clamp(1.8rem,3.6vw,2.6rem)">Lo que se dibuja, se construye</h2>
+        <div class="comparador aparecer" id="comparador" style="--corte:50%">
+          <img src="https://images.unsplash.com/photo-1600047509358-9dc75507daeb?auto=format&fit=crop&w=1600&q=70" alt="Casa terminada">
+          <img class="antes" src="https://images.unsplash.com/photo-1503387762-592deb58ef4e?auto=format&fit=crop&w=1600&q=70" alt="Planos del proyecto">
+          <span class="rotulo" style="left:1rem">El proyecto</span><span class="rotulo" style="right:1rem">La casa</span>
+          <div class="divisor"></div>
+          <input type="range" min="0" max="100" value="50" aria-label="Comparar el proyecto con la casa terminada">
+        </div>
+      </div>
+      <p class="nota-ejemplo"><svg class="i"><use href="#i-foto"/></svg><span>Imágenes ilustrativas de ejemplo: en el sitio de {{nombre}} van sus obras, con fotos propias.</span></p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SISTEMAS ============ -->
+<section data-pagina="sistemas" aria-labelledby="t-sistemas" hidden>
+  <div class="seccion">
+    <div class="contenedor">
+      <span class="etiqueta">Sistemas constructivos</span>
+      <h1 class="titulo-seccion" id="t-sistemas" tabindex="-1">Tradicional, steel frame o mixto: cuál conviene</h1>
+      <p class="bajada-seccion" style="margin-bottom:2.2rem">Los tres dan una casa sólida y para toda la vida. Cambian el tiempo de obra, la aislación y cómo se amplía después.</p>
+      <div class="scroll-x aparecer">
+        <table class="comparar">
+          <thead><tr><th scope="col"><span class="oculto">Característica</span></th><th scope="col">Tradicional</th><th scope="col" class="destacada">Steel frame</th><th scope="col">Mixto</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Tiempo de obra</th><td>El de referencia</td><td class="destacada">Suele ser bastante más rápido: gran parte es obra en seco</td><td>Intermedio</td></tr>
+            <tr><th scope="row">Aislación</th><td>Buena, con muros dobles o aislación agregada</td><td class="destacada">Muy buena: cada pared lleva aislación térmica y acústica</td><td>Muy buena en las partes en seco</td></tr>
+            <tr><th scope="row">Fundaciones</th><td>Más robustas, por el peso de la obra</td><td class="destacada">Más livianas</td><td>Según la parte de cada sistema</td></tr>
+            <tr><th scope="row">Terminaciones</th><td>Revoque y pintura</td><td class="destacada">Placas y revestimientos: el resultado es igual de sólido</td><td>Combinadas</td></tr>
+            <tr><th scope="row">Ampliar después</th><td>Con obra húmeda</td><td class="destacada">Rápido y limpio</td><td>Depende del sector</td></tr>
+            <tr><th scope="row">Precio</th><td>De referencia</td><td class="destacada">Parecido o algo menor, y se ahorra en tiempo</td><td>Parecido</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="hero-acciones" style="margin-top:2rem">
+        <a class="boton boton-marca" href="#cotizador" data-ir="cotizador">Comparar en el cotizador<svg class="i"><use href="#i-flecha"/></svg></a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ CONTACTO ============ -->
+<section data-pagina="contacto" aria-labelledby="t-contacto" hidden>
+  <div class="seccion">
+    <div class="contenedor dos-columnas">
+      <div>
+        <span class="etiqueta">Contacto</span>
+        <h1 class="titulo-seccion" id="t-contacto" tabindex="-1">Tu proyecto, en un mensaje</h1>
+        <p class="bajada-seccion">Con estos datos te preparamos una primera propuesta. Te respondemos en el día.</p>
+        <p style="margin-top:1.2rem;color:var(--tinta-2)">{{sobre|Somos un equipo de profesionales de la construcción que acompaña a cada familia desde la primera idea hasta la entrega de llaves, con un presupuesto claro por etapas y una persona a cargo de cada obra.}}</p>
+        <div class="canales" style="margin-top:1.6rem">
+          <a class="canal" data-solo-whatsapp href="https://wa.me/5491100000000?text=Hola%2C%20quiero%20hacer%20una%20consulta." target="_blank" rel="noopener"><span class="icono"><svg class="i"><use href="#i-chat"/></svg></span><span><b>WhatsApp</b><small>Respondemos en el día</small></span></a>
+          <a class="canal" href="tel:+5491100000000"><span class="icono"><svg class="i"><use href="#i-tel"/></svg></span><span><b>{{telefono|Llamar}}</b><small>Atención por teléfono</small></span></a>
+          <a class="canal" data-radar-si="direccion" href="https://www.google.com/maps" target="_blank" rel="noopener"><span class="icono"><svg class="i"><use href="#i-pin"/></svg></span><span><b>{{direccion}}</b><small>Cómo llegar</small></span></a>
+        </div>
+      </div>
+      <div class="cot-pasos">
+        <div class="cot-paso"><h3><span>1</span>Qué hacer</h3><div class="opciones" id="k-tipo"><button type="button" data-v="una casa nueva" aria-pressed="true">Casa nueva</button><button type="button" data-v="una ampliación">Ampliación</button><button type="button" data-v="una reforma">Reforma</button></div></div>
+        <div class="cot-paso"><h3><span>2</span>Terreno</h3><div class="opciones" id="k-terreno"><button type="button" data-v="Tengo terreno" aria-pressed="true">Sí</button><button type="button" data-v="Estoy buscando terreno">Estoy buscando</button><button type="button" data-v="Todavía no tengo terreno">Todavía no</button></div>
+          <label class="campo">Zona o barrio<input id="k-zona" placeholder="Dónde está o dónde se busca"></label></div>
+        <div class="cot-paso"><h3><span>3</span>¿Para cuándo?</h3><div class="opciones" id="k-cuando"><button type="button" data-v="Lo antes posible">Lo antes posible</button><button type="button" data-v="En los próximos meses">Próximos meses</button><button type="button" data-v="Solo estoy averiguando">Solo averiguo</button></div></div>
+        <div class="cot-paso"><label class="campo">Tu nombre<input id="k-nombre" autocomplete="name"></label>
+          <p class="error-form" id="k-error" hidden role="alert">Falta elegir para cuándo.</p>
+          <button type="button" class="boton boton-marca" id="k-enviar" data-solo-whatsapp><svg class="i"><use href="#i-chat"/></svg>Enviar por WhatsApp</button>
+          <a class="boton boton-marca" data-sin-whatsapp hidden href="tel:+5491100000000"><svg class="i"><use href="#i-tel"/></svg>Llamar para contarlo</a>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="seccion blanca">
+    <div class="contenedor">
+      <div class="cierre aparecer">
+        <img src="https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?auto=format&fit=crop&w=1600&q=60" alt="" loading="lazy">
+        <h2>La casa que imaginaste, con números claros</h2>
+        <p>Una cotización ahora y, en el día, una charla para afinar el proyecto.</p>
+        <a class="boton boton-blanco" href="#cotizador" data-ir="cotizador">Cotizar mi casa<svg class="i"><use href="#i-flecha"/></svg></a>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<dialog class="ventana" id="ventana-modelo" aria-labelledby="vm-titulo">
+  <button type="button" class="cerrar" data-cerrar aria-label="Cerrar">×</button>
+  <div class="ventana-cuerpo">
+    <div class="lado-plano"><img id="vm-foto" src="" alt="" style="border-radius:18px;aspect-ratio:16/11;object-fit:cover;width:100%"><div id="vm-plano"></div></div>
+    <div>
+      <span class="etiqueta" id="vm-etiqueta"></span>
+      <h2 id="vm-titulo" style="font-size:2.2rem"></h2>
+      <ul class="ficha-chica" id="vm-ficha"></ul>
+      <p id="vm-texto" style="color:var(--tinta-2)"></p>
+      <h3 style="font-size:1.15rem">Incluye</h3>
+      <ul class="incluye" id="vm-incluye"></ul>
+      <div class="precio"><small>Desde, terminación estándar</small><b id="vm-precio"></b></div>
+      <div class="acciones">
+        <button type="button" class="boton boton-marca" id="vm-cotizar">Cotizar este modelo</button>
+        <a class="boton boton-borde" data-solo-whatsapp id="vm-consultar" href="https://wa.me/5491100000000" target="_blank" rel="noopener"><svg class="i"><use href="#i-chat"/></svg>Consultar</a>
+      </div>
+      <p style="font-size:.85rem;color:var(--tinta-3)">Modelo de ejemplo con plano ilustrativo.</p>
+    </div>
+  </div>
+</dialog>
+<dialog class="ventana ventana-foto" id="ventana-foto" aria-label="Foto de obra">
+  <button type="button" class="cerrar" data-cerrar aria-label="Cerrar">×</button>
+  <img id="vf-img" src="" alt="">
+  <p id="vf-texto"></p>
+</dialog>
+
+<footer class="pie">
+  <div class="contenedor">
+    <div class="pie-grilla">
+      <div>
+        <a class="logo" href="#inicio" data-ir="inicio"><span class="logo-casa" aria-hidden="true"><svg class="i"><use href="#i-casa"/></svg></span><span data-radar="logo">{{nombre}}</span></a>
+        <p style="margin-top:1rem;max-width:36ch">Casas llave en mano, ampliaciones y reformas<span data-radar-si="ciudad"> en {{ciudad}}</span>, con precio por etapas y seguimiento semanal.</p>
+      </div>
+      <div>
+        <h3>El sitio</h3>
+        <ul>
+          <li><a href="#modelos" data-ir="modelos">Modelos</a></li>
+          <li><a href="#cotizador" data-ir="cotizador">Cotizador</a></li>
+          <li><a href="#obra" data-ir="obra">Cómo trabajamos</a></li>
+          <li><a href="#obras" data-ir="obras">Obras</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Contacto</h3>
+        <ul>
+          <li data-solo-whatsapp><a href="https://wa.me/5491100000000" target="_blank" rel="noopener">WhatsApp</a></li>
+          <li><a href="tel:+5491100000000">{{telefono|Llamar}}</a></li>
+          <li data-radar-si="direccion">{{direccion}}</li>
+        </ul>
+      </div>
+    </div>
+    <div class="pie-legal">
+      <span>© {{año}} {{nombre}}. Imágenes, modelos y precios de ejemplo para esta propuesta.</span>
+      <span data-radar-si="marca">Sitio diseñado por {{marca}}</span>
+    </div>
+  </div>
+</footer>
+
+<nav class="barra-movil" aria-label="Contacto rápido">
+  <a class="boton boton-marca" data-solo-whatsapp href="https://wa.me/5491100000000?text=Hola%2C%20quiero%20consultar%20por%20una%20casa." target="_blank" rel="noopener"><svg class="i"><use href="#i-chat"/></svg>WhatsApp</a>
+  <a class="boton boton-borde" href="tel:+5491100000000"><svg class="i"><use href="#i-tel"/></svg>Llamar</a>
+</nav>
+
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const raiz = document.documentElement;
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  // País y moneda: valores de referencia (de ejemplo) y palabras de cada país.
+  const PAIS = /^[A-Z]{2}$/.test(raiz.dataset.pais || '') ? raiz.dataset.pais : 'AR';
+  const MONEDA = /^[A-Z]{3}$/.test(raiz.dataset.moneda || '') ? raiz.dataset.moneda : 'USD';
+  const LOCALE = { AR: 'es-AR', ES: 'es-ES', MX: 'es-MX', US: 'es-US', CA: 'es-US' }[PAIS] || 'es-AR';
+  const M2 = { AR: [780, 980, 1300], ES: [1250, 1550, 2050], MX: [12500, 16500, 23000], US: [2100, 2700, 3600], CA: [2700, 3400, 4500] }[PAIS] || [780, 980, 1300];
+  const EXTRAS = {
+    AR: { pileta: 16000, quincho: 14000, cochera: 9000, galeria: 6500, solar: 5500 },
+    ES: { pileta: 24000, quincho: 16000, cochera: 14000, galeria: 9000, solar: 7000 },
+    MX: { pileta: 320000, quincho: 230000, cochera: 160000, galeria: 110000, solar: 95000 },
+    US: { pileta: 55000, quincho: 30000, cochera: 35000, galeria: 16000, solar: 18000 },
+    CA: { pileta: 65000, quincho: 36000, cochera: 42000, galeria: 19000, solar: 21000 },
+  }[PAIS] || { pileta: 16000, quincho: 14000, cochera: 9000, galeria: 6500, solar: 5500 };
+  const PALABRAS = { ES: { pileta: 'Piscina', quincho: 'Porche con barbacoa' }, MX: { pileta: 'Alberca', quincho: 'Terraza con asador' }, US: { pileta: 'Piscina', quincho: 'Terraza con parrilla' }, CA: { pileta: 'Piscina', quincho: 'Terraza con parrilla' } }[PAIS] || {};
+  $$('[data-palabra]').forEach((el) => { if (PALABRAS[el.dataset.palabra]) el.textContent = PALABRAS[el.dataset.palabra]; });
+  const dinero = (n) => new Intl.NumberFormat(LOCALE, { style: 'currency', currency: MONEDA, maximumFractionDigits: 0 }).format(n);
+  const paso = M2[0] > 5000 ? 10000 : 1000;
+  const redondo = (n) => Math.round(n / paso) * paso;
+
+  // Sin WhatsApp, lo que solo sirve con WhatsApp se saca y aparece la opción de llamar.
+  const principal = $('#whatsapp-principal');
+  const conWhatsapp = /wa\.me|whatsapp\.com|^whatsapp:/i.test(principal.getAttribute('href') || '');
+  if (!conWhatsapp) {
+    $$('[data-solo-whatsapp]').forEach((el) => el.remove());
+    $$('[data-sin-whatsapp]').forEach((el) => { el.hidden = false; });
+    $$('a[href^="tel:"] use[href="#i-chat"]').forEach((u) => u.setAttribute('href', '#i-tel'));
+  }
+  const linkWhatsapp = (texto) => `${(principal.getAttribute('href') || '').split('?')[0]}?text=${encodeURIComponent(texto)}`;
+  const abrir = (texto) => {
+    let destino = principal.getAttribute('href') || '';
+    if (!destino || destino === '#') return;
+    const web = /^https?:/i.test(destino);
+    if (web) destino = linkWhatsapp(texto);
+    const a = document.createElement('a');
+    a.href = destino;
+    a.target = web ? '_blank' : '_self';
+    a.rel = 'noopener';
+    document.body.append(a);
+    a.click();
+    a.remove();
+  };
+
+  // Navegación entre páginas, sin tocar la dirección (la demo se ve dentro de un iframe).
+  const paginas = $$('[data-pagina]');
+  const menu = $('#menu');
+  const botonMenu = $('#boton-menu');
+  const cerrarMenu = () => { menu.classList.remove('abierto'); botonMenu.setAttribute('aria-expanded', 'false'); };
+  const io = 'IntersectionObserver' in window ? new IntersectionObserver((entradas) => entradas.forEach((e) => {
+    if (e.isIntersecting) { e.target.classList.add('visible'); io.unobserve(e.target); }
+  }), { rootMargin: '0px 0px -6% 0px' }) : null;
+  function ir(nombre, { foco = true } = {}) {
+    const destino = paginas.find((p) => p.dataset.pagina === nombre) || paginas[0];
+    paginas.forEach((p) => { p.hidden = p !== destino; });
+    $$('.menu [data-ir]').forEach((a) => { if (a.dataset.ir === destino.dataset.pagina) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    cerrarMenu();
+    window.scrollTo(0, 0);
+    if (foco) destino.querySelector('h1')?.focus({ preventScroll: true });
+    $$('.aparecer:not(.visible)', destino).forEach((el) => (io ? io.observe(el) : el.classList.add('visible')));
+  }
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('[data-ir]');
+    if (!a) return;
+    e.preventDefault();
+    if (a.dataset.tipo) { elegir('#c-tipo', a.dataset.tipo); calcular(); }
+    if (a.dataset.terreno) elegir('#k-terreno', a.dataset.terreno);
+    if (a.dataset.modelo) cotizarModelo(MODELOS.find((m) => m.id === a.dataset.modelo));
+    ir(a.dataset.ir);
+  });
+  botonMenu.addEventListener('click', () => botonMenu.setAttribute('aria-expanded', String(menu.classList.toggle('abierto'))));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') cerrarMenu(); });
+  const cabecera = $('.cabecera');
+  window.addEventListener('scroll', () => cabecera.classList.toggle('con-borde', window.scrollY > 8), { passive: true });
+
+  // Grupos de botones de una sola opción.
+  const valor = (grupo) => $(`${grupo} [aria-pressed="true"]`)?.dataset.v;
+  function elegir(grupo, v) {
+    $$(`${grupo} button`).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === String(v))));
+  }
+  const alElegir = (grupo, fn) => $$(`${grupo} button`).forEach((b) => b.addEventListener('click', () => { elegir(grupo, b.dataset.v); fn?.(b.dataset.v); }));
+
+  // Modelos de ejemplo.
+  const FOTO = (id, w = 900) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${w}&q=70`;
+  const MODELOS = [
+    { id: 'brisa', nombre: 'Brisa', m2: 62, dormitorios: 2, banos: 1, plantas: 1, foto: '1600566753190-17f0baa2a6c3', texto: 'Compacta y luminosa, ideal para empezar o para una casa de fin de semana.' },
+    { id: 'patio', nombre: 'Patio', m2: 85, dormitorios: 2, banos: 2, plantas: 1, foto: '1600563438938-a9a27216b4f5', texto: 'Dos dormitorios en suite alrededor de un patio que lleva luz a toda la casa.' },
+    { id: 'alero', nombre: 'Alero', m2: 110, dormitorios: 3, banos: 2, plantas: 1, foto: '1600047509358-9dc75507daeb', texto: 'La casa familiar en una planta, con galería y cocina integrada al estar.' },
+    { id: 'doble', nombre: 'Doble', m2: 135, dormitorios: 3, banos: 3, plantas: 2, foto: '1600047509807-ba8f99d2cdde', texto: 'Planta baja social y dormitorios arriba, para terrenos más angostos.' },
+    { id: 'galeria', nombre: 'Galería', m2: 160, dormitorios: 4, banos: 3, plantas: 2, foto: '1600607688969-a5bfcd646154', texto: 'Cuatro dormitorios y una galería que une el living con el jardín.' },
+    { id: 'mirador', nombre: 'Mirador', m2: 210, dormitorios: 4, banos: 4, plantas: 2, foto: '1613490493576-7fde63acd811', texto: 'Grandes aberturas, doble altura y terraza en la planta alta.' },
+  ];
+  const precioModelo = (m) => redondo(m.m2 * M2[0] * (m.plantas === 2 ? 1.04 : 1));
+  const tarjetaModelo = (m) => `
+    <article class="modelo">
+      <div class="modelo-foto"><img src="${FOTO(m.foto)}" alt="Modelo ${esc(m.nombre)}" loading="lazy"><span class="etiqueta">${m.m2} m²</span></div>
+      <div class="modelo-cuerpo">
+        <h3>Modelo ${esc(m.nombre)}</h3>
+        <ul class="ficha-chica"><li><svg class="i"><use href="#i-cama"/></svg>${m.dormitorios} dormitorios</li><li><svg class="i"><use href="#i-bano"/></svg>${m.banos} baños</li><li><svg class="i"><use href="#i-capas"/></svg>${m.plantas === 1 ? 'Una planta' : 'Dos plantas'}</li></ul>
+        <p style="color:var(--tinta-2)">${esc(m.texto)}</p>
+        <div class="precio"><small>Desde</small><b>${dinero(precioModelo(m))}</b></div>
+        <div class="acciones"><button type="button" class="boton boton-marca boton-chico" data-ver-modelo="${m.id}">Ver plano</button><a class="boton boton-borde boton-chico" href="#cotizador" data-ir="cotizador" data-modelo="${m.id}">Cotizar</a></div>
+      </div>
+    </article>`;
+  $('#modelos-destacados').innerHTML = MODELOS.slice(1, 4).map(tarjetaModelo).join('');
+  const filtroModelos = { dormitorios: 0, plantas: 0, orden: 'm2' };
+  function pintarModelos() {
+    const lista = MODELOS.filter((m) => (!filtroModelos.dormitorios || (filtroModelos.dormitorios === 4 ? m.dormitorios >= 4 : m.dormitorios === filtroModelos.dormitorios))
+      && (!filtroModelos.plantas || m.plantas === filtroModelos.plantas)).sort((a, b) => (filtroModelos.orden === 'precio' ? precioModelo(a) - precioModelo(b) : a.m2 - b.m2));
+    $('#lista-modelos').innerHTML = lista.map(tarjetaModelo).join('');
+    $('#sin-modelos').hidden = lista.length > 0;
+  }
+  alElegir('#f-dormitorios', (v) => { filtroModelos.dormitorios = Number(v); pintarModelos(); });
+  alElegir('#f-plantas', (v) => { filtroModelos.plantas = Number(v); pintarModelos(); });
+  alElegir('#f-orden', (v) => { filtroModelos.orden = v; pintarModelos(); });
+  pintarModelos();
+
+  // Plano ilustrativo según los dormitorios.
+  function plano(m) {
+    const dorm = Array.from({ length: m.dormitorios }, (_, i) => [`Dormitorio ${i + 1}`, 10 + (i % 2) * 100, 120 + Math.floor(i / 2) * 70, 100, 70]);
+    const ambientes = [['Estar y comedor', 10, 10, 200, 110], ['Cocina', 210, 10, 100, 60], ['Baño', 210, 70, 100, 50], ...dorm.slice(0, 4), ['Galería', 210, 120, 100, 70]];
+    const alto = 130 + Math.ceil(m.dormitorios / 2) * 70;
+    return `<svg class="plano" viewBox="0 0 320 ${alto}" role="img" aria-label="Plano ilustrativo del modelo ${esc(m.nombre)}">
+      <rect x="4" y="4" width="312" height="${alto - 8}" rx="3" fill="none" stroke="currentColor" stroke-width="4"/>
+      ${ambientes.map(([n, x, y, w, h]) => `<rect x="${x}" y="${y}" width="${w}" height="${Math.min(h, alto - 10 - y)}" fill="${n === 'Galería' ? '#fdf2ec' : 'none'}" stroke="currentColor" stroke-width="1.6"/><text x="${x + w / 2}" y="${y + Math.min(h, alto - 10 - y) / 2}" text-anchor="middle" dominant-baseline="middle" font-size="10.5" font-family="Albert Sans, sans-serif" fill="currentColor">${n}</text>`).join('')}
+    </svg>`;
+  }
+  const ventanaModelo = $('#ventana-modelo');
+  let modeloAbierto = null;
+  function abrirModelo(m) {
+    modeloAbierto = m;
+    $('#vm-foto').src = FOTO(m.foto, 1200);
+    $('#vm-foto').alt = `Modelo ${m.nombre}`;
+    $('#vm-plano').innerHTML = plano(m);
+    $('#vm-etiqueta').textContent = `${m.m2} m² cubiertos`;
+    $('#vm-titulo').textContent = `Modelo ${m.nombre}`;
+    $('#vm-ficha').innerHTML = `<li><svg class="i"><use href="#i-cama"/></svg>${m.dormitorios} dormitorios</li><li><svg class="i"><use href="#i-bano"/></svg>${m.banos} baños</li><li><svg class="i"><use href="#i-capas"/></svg>${m.plantas === 1 ? 'Una planta' : 'Dos plantas'}</li>`;
+    $('#vm-texto').textContent = m.texto;
+    $('#vm-incluye').innerHTML = ['Proyecto y planos adaptados a tu terreno', 'Estructura, techo y aberturas', 'Instalaciones completas', 'Cocina y baños terminados', 'Pintura y limpieza final'].map((x) => `<li><svg class="i"><use href="#i-check"/></svg>${x}</li>`).join('');
+    $('#vm-precio').textContent = dinero(precioModelo(m));
+    const consultar = $('#vm-consultar');
+    if (consultar) consultar.href = linkWhatsapp(`Hola, quiero información del Modelo ${m.nombre} (${m.m2} m², ${m.dormitorios} dormitorios).`);
+    if (ventanaModelo.showModal) ventanaModelo.showModal(); else ventanaModelo.setAttribute('open', '');
+  }
+  const cerrarVentana = (v) => (v.close ? v.close() : v.removeAttribute('open'));
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-ver-modelo]');
+    if (b) abrirModelo(MODELOS.find((m) => m.id === b.dataset.verModelo));
+  });
+  $$('dialog.ventana').forEach((v) => v.addEventListener('click', (e) => { if (e.target === v || e.target.closest('[data-cerrar]')) cerrarVentana(v); }));
+  $('#vm-cotizar').addEventListener('click', () => { cerrarVentana(ventanaModelo); cotizarModelo(modeloAbierto); ir('cotizador'); });
+
+  // Cotizador: rango de precio, plazo y pagos por etapa.
+  const ETAPAS = [['Proyecto y permisos', 10], ['Fundaciones', 15], ['Estructura y paredes', 25], ['Techo y aberturas', 20], ['Instalaciones', 15], ['Terminaciones y entrega', 15]];
+  const SISTEMA = { tradicional: 1, steel: 0.93, mixto: 0.97 };
+  let modeloCotizado = null;
+  function cotizarModelo(m) {
+    if (!m) return;
+    modeloCotizado = m;
+    elegir('#c-tipo', 'casa');
+    $('#c-m2').value = m.m2;
+    elegir('#c-plantas', String(m.plantas));
+    calcular();
+  }
+  function calcular() {
+    const tipo = valor('#c-tipo');
+    const m2 = Number($('#c-m2').value);
+    const plantas = Number(valor('#c-plantas'));
+    const sistema = valor('#c-sistema');
+    const nivel = Number(valor('#c-terminacion'));
+    const factorTipo = { casa: 1, ampliacion: 1.12, reforma: 0.55 }[tipo];
+    const porM2 = M2[nivel] * SISTEMA[sistema] * factorTipo * (plantas === 2 ? 1.04 : 1);
+    const extras = $$('#c-extras input:checked').map((x) => x.value);
+    const totalExtras = extras.reduce((a, x) => a + EXTRAS[x] * (1 + nivel * 0.15), 0);
+    const base = m2 * porM2 + totalExtras;
+    const meses = Math.max(2, Math.round((tipo === 'reforma' ? 1.5 + m2 / 30 : (sistema === 'steel' ? 3 + m2 / 34 : sistema === 'mixto' ? 4 + m2 / 28 : 5 + m2 / 22) * (tipo === 'ampliacion' ? 0.65 : 1))));
+    $('#c-m2-txt').textContent = `${m2} m²`;
+    $('#c-monto').textContent = `${dinero(redondo(base * 0.93))} a ${dinero(redondo(base * 1.08))}`;
+    $('#c-detalle').textContent = `${{ casa: 'Casa nueva', ampliacion: 'Ampliación', reforma: 'Reforma integral' }[tipo]} de ${m2} m², ${{ tradicional: 'tradicional', steel: 'en steel frame', mixto: 'en sistema mixto' }[sistema]}, terminación ${['estándar', 'superior', 'premium'][nivel]}${modeloCotizado && m2 === modeloCotizado.m2 ? ` (Modelo ${modeloCotizado.nombre})` : ''}.`;
+    $('#c-plazo').textContent = `${meses} meses`;
+    $('#c-m2-precio').textContent = dinero(Math.round(porM2));
+    $('#c-extras-total').textContent = extras.length ? dinero(redondo(totalExtras)) : 'Ninguno';
+    $('#c-etapas').innerHTML = ETAPAS.map(([n, pct]) => `<div class="etapa-pago"><span>${n}</span><b>${dinero(redondo(base * pct / 100))}</b><span class="pista"><span style="width:${pct * 4}%"></span></span></div>`).join('');
+    const enviar = $('#c-enviar');
+    if (enviar) {
+      const nombresExtras = extras.map((x) => ($(`#c-extras input[value="${x}"]`).nextElementSibling.textContent)).join(', ');
+      enviar.href = linkWhatsapp([
+        `Hola, quiero un presupuesto formal: ${$('#c-detalle').textContent}`,
+        nombresExtras ? `Extras: ${nombresExtras}.` : '',
+        `${valor('#c-terreno')}.`,
+        `El cotizador me dio entre ${dinero(redondo(base * 0.93))} y ${dinero(redondo(base * 1.08))}, con unos ${meses} meses de obra.`,
+      ].filter(Boolean).join('\n'));
+    }
+  }
+  ['#c-tipo', '#c-plantas', '#c-sistema', '#c-terminacion', '#c-terreno'].forEach((g) => alElegir(g, calcular));
+  $('#c-m2').addEventListener('input', calcular);
+  $$('#c-extras input').forEach((x) => x.addEventListener('change', calcular));
+  calcular();
+
+  // Mini cotizador de la portada.
+  function mini() {
+    const m2 = Number($('#mini-m2').value);
+    $('#mini-m2-txt').textContent = `${m2} m²`;
+    $('#mini-resultado').textContent = `Casa llave en mano desde ${dinero(redondo(m2 * M2[0] * 0.93))}, terminación estándar.`;
+  }
+  $('#mini-m2').addEventListener('input', mini);
+  $('#mini-ir').addEventListener('click', () => { $('#c-m2').value = $('#mini-m2').value; calcular(); });
+  mini();
+
+  // Portal de obra: pestañas y pagos de ejemplo.
+  const pestanas = $$('.portal-pestanas [role="tab"]');
+  const mostrarPestana = (t) => pestanas.forEach((x) => {
+    const sel = x === t;
+    x.setAttribute('aria-selected', String(sel));
+    x.tabIndex = sel ? 0 : -1;
+    document.getElementById(x.getAttribute('aria-controls')).hidden = !sel;
+  });
+  pestanas.forEach((t, i) => {
+    t.addEventListener('click', () => mostrarPestana(t));
+    t.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      const otra = pestanas[(i + (e.key === 'ArrowRight' ? 1 : -1) + pestanas.length) % pestanas.length];
+      mostrarPestana(otra);
+      otra.focus();
+    });
+  });
+  const totalEjemplo = redondo(110 * M2[1]);
+  $('#tabla-pagos').innerHTML = `<thead><tr><th>Etapa</th><th>Estado</th><th style="text-align:right">Monto</th></tr></thead><tbody>${ETAPAS.map(([n, pct], i) => `<tr><td>${n}</td><td><span class="estado-pago ${i < 4 ? 'pagado' : i === 4 ? 'proximo' : 'futuro'}">${i < 4 ? 'Pagado' : i === 4 ? 'Al terminar la etapa' : 'Pendiente'}</span></td><td class="num">${dinero(redondo(totalEjemplo * pct / 100))}</td></tr>`).join('')}</tbody>`;
+
+  // Obras: galería con filtro y foto grande.
+  const OBRAS = [
+    ['casa', '1600585154340-be6161a56a0c', 'Casa en una planta con galería'], ['steel', '1587582423116-ec07293f0395', 'Estructura en steel frame'], ['casa', '1600563438938-a9a27216b4f5', 'Casa con patio central'],
+    ['interior', '1600607687939-ce8a6c25118c', 'Estar integrado con la cocina'], ['ampliacion', '1600047509807-ba8f99d2cdde', 'Ampliación de planta alta'], ['casa', '1613977257363-707ba9348227', 'Casa con pileta'],
+    ['interior', '1600585152220-90363fe7e115', 'Cocina terminada'], ['steel', '1589939705384-5185137a7f0f', 'Montaje de aberturas'], ['interior', '1600566752355-35792bedcfea', 'Baño en suite'],
+  ];
+  const NOMBRE_OBRA = { casa: 'Casa', steel: 'Steel frame', ampliacion: 'Ampliación', interior: 'Interior' };
+  function pintarObras(filtro = 'todas') {
+    $('#galeria').innerHTML = OBRAS.filter(([t]) => filtro === 'todas' || t === filtro).map(([t, id, texto]) => `<button type="button" class="foto-obra" data-foto="${id}" data-texto="${esc(texto)}" aria-label="${esc(texto)}"><img src="${FOTO(id, 700)}" alt="" loading="lazy"><span>${NOMBRE_OBRA[t]}</span></button>`).join('');
+  }
+  alElegir('#f-obras', pintarObras);
+  pintarObras();
+  $('#galeria').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-foto]');
+    if (!b) return;
+    $('#vf-img').src = FOTO(b.dataset.foto, 1600);
+    $('#vf-img').alt = b.dataset.texto;
+    $('#vf-texto').textContent = `${b.dataset.texto} · imagen de ejemplo`;
+    const v = $('#ventana-foto');
+    if (v.showModal) v.showModal(); else v.setAttribute('open', '');
+  });
+  $('#comparador input').addEventListener('input', (e) => $('#comparador').style.setProperty('--corte', `${e.target.value}%`));
+
+  // Contacto guiado.
+  ['#k-tipo', '#k-terreno'].forEach((g) => alElegir(g));
+  alElegir('#k-cuando', () => { $('#k-error').hidden = true; });
+  $('#k-enviar')?.addEventListener('click', () => {
+    const cuando = valor('#k-cuando');
+    if (!cuando) { $('#k-error').hidden = false; return; }
+    const zona = $('#k-zona').value.trim();
+    const nombre = $('#k-nombre').value.trim();
+    abrir([`Hola, quiero hacer ${valor('#k-tipo')}.`, `${valor('#k-terreno')}${zona ? ` (${zona})` : ''}.`, `¿Para cuándo? ${cuando}.`, nombre ? `Mi nombre es ${nombre}.` : ''].filter(Boolean).join('\n'));
+  });
+
+  const inicial = decodeURIComponent(location.hash.slice(1));
+  ir(paginas.some((p) => p.dataset.pagina === inicial) ? inicial : 'inicio', { foco: false });
+})();
+</script>
+</body>
+</html>
