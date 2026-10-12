@@ -1,0 +1,1925 @@
+<!doctype html>
+<html lang="es" data-pais="{{pais|AR}}" data-moneda="{{moneda|USD}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!--
+  Plantilla de Radar: Salud privada, enfoque clínica de implantes y rehabilitación oral (implantes, carga inmediata,
+  prótesis fijas, injertos). Sitio de varias páginas en un solo archivo: cada página es <section data-pagina="..."> y los
+  links con data-ir la muestran (sin location.hash: la demo se ve dentro de un iframe). Campos de Radar entre llaves
+  dobles: nombre, ciudad, direccion, telefono, titulo, bajada, boton, sobre, servicio1 a 6, diferencial1 a 4, pregunta1
+  a 5, puntaje, resenas, pais, moneda, año y marca. Precios, cuotas y palabras de cada país (data-pais) en su moneda.
+  Lo que se elige arma un mensaje y lo abre en el WhatsApp del botón #whatsapp-principal. Sin WhatsApp, se saca lo
+  marcado con data-solo-whatsapp y se muestra lo marcado con data-sin-whatsapp.
+-->
+<title>{{nombre}} | Implantes y dientes fijos con un plan claro</title>
+<meta name="description" content="{{nombre}}: implantes dentales, carga inmediata y prótesis fijas. Test de un minuto, costos y cuotas, el proceso paso a paso y reservas online.">
+<meta name="theme-color" content="#1f5f8b">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://images.unsplash.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,400;1,9..144,600&family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script>document.documentElement.classList.add('js');</script>
+<style>
+  :root {
+    --color-marca: #1f5f8b;
+    --marca-oscuro: #174a6d;
+    --marca-profundo: #0f2f47;
+    --marca-luz: #8ec1e3;
+    --marca-claro: #dcebf6;
+    --marca-tenue: #eef5fb;
+    --arena: #b88a4a;
+    --arena-claro: #f5ecdf;
+    --verde: #2f7a57;
+    --verde-claro: #e2f1e8;
+    --tinta: #14212b;
+    --tinta-2: #4a5862;
+    --tinta-3: #7d8a93;
+    --fondo: #f6f4f0;
+    --papel: #ffffff;
+    --linea: #e3e0da;
+    --radio: 22px;
+    --sombra: 0 1px 2px rgba(20, 33, 43, .05), 0 22px 48px -26px rgba(20, 33, 43, .32);
+    --ancho: 1200px;
+    --alto-cabecera: 74px;
+    --display: 'Fraunces', Georgia, 'Times New Roman', serif;
+    --texto: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--fondo); color: var(--tinta); font: 400 1.03rem/1.65 var(--texto); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+  img { max-width: 100%; display: block; }
+  a { color: inherit; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  svg.i { width: 1.25em; height: 1.25em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+  :focus-visible { outline: 3px solid var(--color-marca); outline-offset: 3px; border-radius: 8px; }
+  h1, h2, h3, h4 { margin: 0; font-family: var(--display); font-weight: 600; line-height: 1.06; letter-spacing: -.02em; text-wrap: balance; }
+  h1:focus { outline: none; }
+  h3 { font-size: 1.32rem; }
+  p { margin: 0; }
+  em.acento { font-style: italic; font-weight: 400; color: var(--color-marca); }
+  [hidden] { display: none !important; }
+  [data-p] { display: contents; }
+  .oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .contenedor { width: min(100% - 2.5rem, var(--ancho)); margin-inline: auto; }
+  .etiqueta { display: inline-flex; align-items: center; gap: .45rem; padding: .38rem .85rem; border-radius: 999px; background: var(--marca-tenue); color: var(--marca-oscuro); font: 700 .8rem/1.2 var(--texto); letter-spacing: .03em; }
+  .titulo-seccion { font-size: clamp(2.1rem, 4.6vw, 3.4rem); margin: .9rem 0 1rem; max-width: 19ch; }
+  .bajada-seccion { color: var(--tinta-2); max-width: 60ch; font-size: 1.08rem; }
+  .seccion { padding: clamp(4rem, 9vw, 7rem) 0; }
+  .seccion.blanca { background: var(--papel); }
+  .seccion.oscura { background: var(--marca-profundo); color: #fff; }
+  .seccion.oscura .bajada-seccion { color: rgba(255, 255, 255, .78); }
+  .seccion.oscura .etiqueta { background: rgba(255, 255, 255, .12); color: #fff; }
+  .seccion.oscura em.acento { color: var(--marca-luz); }
+  .cabeza-seccion { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1.5rem; margin-bottom: 2.6rem; }
+  .nota-ejemplo { display: flex; gap: .6rem; align-items: flex-start; margin-top: 1.6rem; padding: .85rem 1rem; border-radius: 12px; background: var(--arena-claro); color: #6b4b1f; font-size: .9rem; }
+  .nota-ejemplo .i { margin-top: .15rem; }
+  .aviso-salud { display: flex; gap: .55rem; align-items: flex-start; margin-top: 1.4rem; font-size: .9rem; color: var(--tinta-3); }
+  .aviso-salud .i { margin-top: .2rem; }
+  .seccion.oscura .aviso-salud { color: rgba(255, 255, 255, .6); }
+
+  .boton { display: inline-flex; align-items: center; justify-content: center; gap: .55rem; min-height: 3.2rem; padding: .85rem 1.5rem; border: 2px solid transparent; border-radius: 999px;
+    font: 700 1rem/1.1 var(--texto); text-decoration: none; cursor: pointer; white-space: nowrap; transition: background-color .2s, border-color .2s, color .2s, transform .15s, box-shadow .2s; }
+  .boton:active { transform: scale(.98); }
+  @media (max-width: 480px) { .boton { white-space: normal; text-align: center; } }
+  .boton-marca { background: var(--color-marca); color: #fff; box-shadow: 0 10px 24px -12px var(--color-marca); }
+  .boton-marca:hover { background: var(--marca-oscuro); }
+  .boton-borde { border-color: var(--linea); background: var(--papel); color: var(--tinta); }
+  .boton-borde:hover { border-color: var(--tinta); }
+  .boton-blanco { background: #fff; color: var(--marca-profundo); }
+  .boton-blanco:hover { background: var(--marca-tenue); }
+  .boton-transparente { border-color: rgba(255, 255, 255, .45); color: #fff; background: transparent; }
+  .boton-transparente:hover { border-color: #fff; background: rgba(255, 255, 255, .08); }
+  .boton-chico { min-height: 2.6rem; padding: .5rem 1.05rem; font-size: .93rem; }
+  .boton[disabled] { opacity: .45; cursor: not-allowed; box-shadow: none; }
+  .enlace { display: inline-flex; align-items: center; gap: .35rem; padding: 0; border: 0; background: none; font-weight: 700; color: var(--color-marca); text-decoration: none; cursor: pointer; }
+  .enlace:hover { text-decoration: underline; }
+  .enlace .i { transition: transform .2s; }
+  .enlace:hover .i { transform: translateX(3px); }
+
+  /* Cabecera */
+  .franja { background: var(--marca-profundo); color: rgba(255, 255, 255, .85); font-size: .86rem; }
+  .franja .contenedor { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 2.4rem; }
+  .franja a { text-decoration: none; color: #fff; font-weight: 600; }
+  .franja .i { width: 1.05em; height: 1.05em; vertical-align: -.15em; margin-right: .3rem; }
+  @media (max-width: 720px) { .franja .solo-ancho { display: none; } .franja .contenedor { justify-content: center; } }
+  .cabecera { position: sticky; top: 0; z-index: 50; background: rgba(246, 244, 240, .9); backdrop-filter: saturate(1.4) blur(12px); -webkit-backdrop-filter: saturate(1.4) blur(12px); border-bottom: 1px solid transparent; transition: border-color .2s, box-shadow .2s; }
+  .cabecera.con-borde { border-color: var(--linea); box-shadow: 0 10px 30px -24px rgba(20, 33, 43, .5); }
+  .cabecera .contenedor { display: flex; align-items: center; gap: 1rem; height: var(--alto-cabecera); }
+  .logo { display: flex; align-items: center; gap: .65rem; min-width: 0; margin-right: auto; text-decoration: none; }
+  .logo-marca { display: inline-grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: var(--color-marca); color: #fff; flex: none; }
+  .logo-marca .i { width: 1.35rem; height: 1.35rem; }
+  .logo [data-radar="logo"] { font: 600 clamp(1.08rem, 3.6vw, 1.3rem)/1.1 var(--display); letter-spacing: -.01em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .logo img { max-height: 2.7rem; width: auto; }
+  .menu { display: flex; align-items: center; gap: .1rem; }
+  .menu a { padding: .5rem .7rem; border-radius: 999px; font-weight: 600; font-size: .95rem; text-decoration: none; color: var(--tinta-2); transition: background-color .2s, color .2s; }
+  .menu a:hover, .menu a[aria-current="page"] { color: var(--tinta); background: rgba(20, 33, 43, .06); }
+  .menu .boton { color: #fff; margin-left: .5rem; }
+  .menu .boton:hover, .menu .boton[aria-current="page"] { color: #fff; background: var(--marca-oscuro); }
+  .boton-menu { display: none; align-items: center; justify-content: center; width: 2.9rem; height: 2.9rem; border: 1px solid var(--linea); border-radius: 50%; background: var(--papel); cursor: pointer; }
+  @media (max-width: 1100px) {
+    .boton-menu { display: inline-flex; }
+    .menu { position: absolute; top: 100%; left: 0; right: 0; flex-direction: column; align-items: stretch; gap: 0; padding: .4rem 1.25rem 1.25rem; background: var(--papel);
+      border-bottom: 1px solid var(--linea); box-shadow: 0 24px 40px -24px rgba(20, 33, 43, .45); visibility: hidden; opacity: 0; transform: translateY(-8px); transition: opacity .2s, transform .2s, visibility .2s; }
+    .menu.abierto { visibility: visible; opacity: 1; transform: none; }
+    .menu a { padding: .95rem .25rem; border-radius: 0; border-bottom: 1px solid var(--linea); font-size: 1.06rem; color: var(--tinta); }
+    .menu a[aria-current="page"] { background: none; color: var(--color-marca); }
+    .menu .boton { margin: 1rem 0 0; border-bottom: 0; justify-content: center; border-radius: 999px; }
+  }
+
+  /* Portada */
+  .hero { padding: clamp(2rem, 5vw, 4rem) 0 clamp(3rem, 6vw, 5rem); position: relative; }
+  .hero::before { content: ""; position: absolute; inset: 0 0 auto auto; width: min(60vw, 760px); height: 100%; background: radial-gradient(closest-side, var(--marca-claro), transparent); opacity: .7; pointer-events: none; z-index: -1; }
+  .hero-grilla { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); gap: clamp(2rem, 5vw, 4.5rem); align-items: center; }
+  @media (max-width: 900px) { .hero-grilla { grid-template-columns: minmax(0, 1fr); } }
+  .hero h1 { font-size: clamp(2.7rem, 6.4vw, 4.9rem); font-weight: 600; margin: 1.1rem 0 1.2rem; letter-spacing: -.03em; }
+  .hero .bajada { font-size: clamp(1.06rem, 2vw, 1.22rem); color: var(--tinta-2); max-width: 50ch; }
+  .hero-acciones { display: flex; flex-wrap: wrap; gap: .7rem; margin-top: 2rem; }
+  .hero-checks { display: flex; flex-wrap: wrap; gap: .5rem 1.2rem; margin: 1.6rem 0 0; padding: 0; list-style: none; color: var(--tinta-2); font-weight: 600; font-size: .95rem; }
+  .hero-checks li { display: inline-flex; align-items: center; gap: .4rem; }
+  .hero-checks .i { color: var(--verde); }
+  .google { display: inline-flex; align-items: center; gap: .45rem; margin-top: 1.4rem; font-weight: 700; font-size: .95rem; }
+  .google .i { color: #e3a008; fill: #e3a008; stroke: none; }
+  .hero-foto { position: relative; }
+  .hero-foto > img { width: 100%; height: min(74vh, 620px); min-height: 420px; object-fit: cover; object-position: center 25%; border-radius: 240px 240px 28px 28px; box-shadow: var(--sombra); }
+  @media (max-width: 900px) { .hero-foto > img { height: auto; min-height: 0; aspect-ratio: 16 / 11; object-position: center 20%; border-radius: 160px 160px 24px 24px; } }
+  .flotante { position: absolute; display: flex; gap: .75rem; align-items: center; max-width: 17.5rem; padding: .85rem 1rem; border-radius: 18px; background: rgba(255, 255, 255, .94); backdrop-filter: blur(10px); box-shadow: var(--sombra); font-size: .9rem; line-height: 1.35; }
+  .flotante b { display: block; font-size: .98rem; }
+  .flotante small { color: var(--tinta-2); }
+  .flotante .icono { display: inline-grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 14px; background: var(--marca-tenue); color: var(--color-marca); flex: none; }
+  .flotante.uno { left: -1.6rem; top: 18%; }
+  .flotante.dos { right: -1.2rem; bottom: 12%; }
+  @media (max-width: 900px) { .flotante.uno { left: .8rem; top: auto; bottom: -1.6rem; } .flotante.dos { display: none; } }
+  .js .entrar { opacity: 0; transform: translateY(22px); animation: entrar .9s cubic-bezier(.2, .7, .2, 1) forwards; }
+  .js .entrar.d1 { animation-delay: .08s; } .js .entrar.d2 { animation-delay: .18s; } .js .entrar.d3 { animation-delay: .3s; } .js .entrar.d4 { animation-delay: .45s; }
+  @keyframes entrar { to { opacity: 1; transform: none; } }
+  .js .flotante { animation: flotar 6s ease-in-out infinite; }
+  .js .flotante.dos { animation-delay: -3s; }
+  @keyframes flotar { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
+
+  /* Situaciones */
+  .situaciones { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 1.5rem; align-items: stretch; }
+  @media (max-width: 900px) { .situaciones { grid-template-columns: minmax(0, 1fr); } }
+  .situacion-lista { display: grid; gap: .7rem; align-content: start; }
+  .situacion { display: flex; align-items: center; gap: .9rem; width: 100%; padding: 1.05rem 1.1rem; border: 2px solid var(--linea); border-radius: 18px; background: var(--papel); text-align: left; font-weight: 700; font-size: 1.04rem; cursor: pointer; transition: border-color .2s, background-color .2s, transform .2s; }
+  .situacion:hover { border-color: var(--marca-luz); transform: translateX(3px); }
+  .situacion[aria-selected="true"] { border-color: var(--color-marca); background: var(--marca-tenue); }
+  .situacion .icono { display: inline-grid; place-items: center; width: 2.7rem; height: 2.7rem; border-radius: 50%; background: var(--marca-tenue); color: var(--color-marca); flex: none; transition: background-color .2s, color .2s; }
+  .situacion[aria-selected="true"] .icono { background: var(--color-marca); color: #fff; }
+  .situacion .flecha { margin-left: auto; color: var(--tinta-3); }
+  .situacion-panel { display: grid; grid-template-rows: auto 1fr; overflow: hidden; border-radius: var(--radio); background: var(--papel); box-shadow: var(--sombra); }
+  .situacion-panel img { width: 100%; height: 230px; object-fit: cover; }
+  .situacion-cuerpo { padding: 1.6rem; display: grid; gap: 1rem; align-content: start; }
+  .situacion-cuerpo h3 { font-size: 1.7rem; }
+  .datos-chicos { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0; padding: 0; list-style: none; }
+  .datos-chicos li { display: inline-flex; align-items: center; gap: .35rem; padding: .35rem .7rem; border-radius: 999px; background: var(--fondo); font-size: .88rem; font-weight: 600; color: var(--tinta-2); }
+  .datos-chicos .i { color: var(--color-marca); width: 1.05em; height: 1.05em; }
+  .acciones { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+  .js .cambia { animation: cambia .45s ease; }
+  @keyframes cambia { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+  /* Anatomía del implante */
+  .anatomia { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: clamp(2rem, 5vw, 4rem); align-items: center; }
+  @media (max-width: 860px) { .anatomia { grid-template-columns: minmax(0, 1fr); } }
+  .anatomia-dibujo { display: grid; place-items: center; padding: 1.5rem; border-radius: var(--radio); background: linear-gradient(180deg, var(--marca-tenue), var(--papel)); }
+  .anatomia-dibujo svg { width: min(100%, 300px); height: auto; overflow: visible; }
+  .pieza { cursor: pointer; transition: opacity .3s, filter .3s; }
+  .anatomia-dibujo[data-activa] .pieza { opacity: .35; }
+  .anatomia-dibujo[data-activa="corona"] .pieza-corona, .anatomia-dibujo[data-activa="pilar"] .pieza-pilar, .anatomia-dibujo[data-activa="implante"] .pieza-implante { opacity: 1; filter: drop-shadow(0 6px 12px rgba(31, 95, 139, .35)); }
+  .js .anatomia-dibujo .pieza-corona { transform: translateY(-46px); opacity: 0; transition: transform 1s cubic-bezier(.2, .8, .2, 1) .5s, opacity .6s .5s; }
+  .js .anatomia-dibujo .pieza-pilar { transform: translateY(-30px); opacity: 0; transition: transform .9s cubic-bezier(.2, .8, .2, 1) .25s, opacity .6s .25s; }
+  .js .anatomia-dibujo .pieza-implante { transform: translateY(-24px); opacity: 0; transition: transform .9s cubic-bezier(.2, .8, .2, 1), opacity .6s; }
+  .js .anatomia-dibujo.visible .pieza-corona, .js .anatomia-dibujo.visible .pieza-pilar, .js .anatomia-dibujo.visible .pieza-implante { transform: none; opacity: 1; }
+  .js .anatomia-dibujo.visible[data-activa] .pieza { opacity: .35; }
+  .js .anatomia-dibujo.visible[data-activa="corona"] .pieza-corona, .js .anatomia-dibujo.visible[data-activa="pilar"] .pieza-pilar, .js .anatomia-dibujo.visible[data-activa="implante"] .pieza-implante { opacity: 1; }
+  .partes { display: grid; gap: .8rem; margin-top: 1.8rem; }
+  .parte { display: grid; grid-template-columns: auto 1fr; gap: .2rem 1rem; padding: 1.1rem 1.2rem; border: 2px solid var(--linea); border-radius: 18px; background: var(--papel); text-align: left; cursor: pointer; transition: border-color .2s, background-color .2s; }
+  .parte:hover, .parte[aria-pressed="true"] { border-color: var(--color-marca); background: var(--marca-tenue); }
+  .parte .numero { grid-row: span 2; display: inline-grid; place-items: center; width: 2.2rem; height: 2.2rem; border-radius: 50%; background: var(--color-marca); color: #fff; font-weight: 800; }
+  .parte b { font-size: 1.08rem; }
+  .parte span:last-child { color: var(--tinta-2); font-size: .97rem; }
+
+  /* Tarjetas y grillas */
+  .grilla-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.1rem; }
+  .grilla-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.2rem; }
+  .grilla-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2rem; }
+  @media (max-width: 1000px) { .grilla-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .grilla-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 640px) { .grilla-4, .grilla-3, .grilla-2 { grid-template-columns: minmax(0, 1fr); } }
+  .sello { padding: 1.6rem; border-radius: var(--radio); background: var(--papel); border: 1px solid var(--linea); display: grid; gap: .6rem; align-content: start; transition: transform .25s, box-shadow .25s; }
+  .sello:hover { transform: translateY(-4px); box-shadow: var(--sombra); }
+  .sello .icono, .servicio .icono, .tarjeta .icono { display: inline-grid; place-items: center; width: 3rem; height: 3rem; border-radius: 16px; background: var(--marca-tenue); color: var(--color-marca); margin-bottom: .3rem; }
+  .sello p, .servicio p, .tarjeta p { color: var(--tinta-2); }
+  .seccion.oscura .sello { background: rgba(255, 255, 255, .06); border-color: rgba(255, 255, 255, .12); }
+  .seccion.oscura .sello p { color: rgba(255, 255, 255, .75); }
+  .seccion.oscura .sello .icono { background: rgba(255, 255, 255, .1); color: var(--marca-luz); }
+  .servicio { display: grid; gap: .6rem; align-content: start; padding: 1.6rem; border-radius: var(--radio); background: var(--papel); border: 1px solid var(--linea); transition: border-color .2s, transform .25s; }
+  .servicio:hover { border-color: var(--marca-luz); transform: translateY(-3px); }
+  .servicio .enlace { margin-top: .4rem; }
+  .tarjeta { padding: 1.5rem; border-radius: var(--radio); background: var(--papel); border: 1px solid var(--linea); display: grid; gap: .55rem; align-content: start; }
+
+  /* Comparación */
+  .tabla-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: var(--radio); border: 1px solid var(--linea); background: var(--papel); }
+  table.comparar { width: 100%; min-width: 640px; border-collapse: collapse; font-size: .97rem; }
+  .comparar th, .comparar td { padding: 1rem 1.1rem; text-align: left; border-bottom: 1px solid var(--linea); vertical-align: top; }
+  .comparar thead th { font: 600 1.12rem/1.2 var(--display); background: var(--fondo); }
+  .comparar thead th.destacada { background: var(--color-marca); color: #fff; }
+  .comparar td.destacada { background: var(--marca-tenue); font-weight: 600; }
+  .comparar tbody th { font-weight: 700; color: var(--tinta-2); width: 22%; }
+  .comparar tr:last-child th, .comparar tr:last-child td { border-bottom: 0; }
+  .si, .no, .medio { display: inline-flex; align-items: center; gap: .35rem; }
+  .si .i { color: var(--verde); } .no .i { color: #b4472f; } .medio .i { color: var(--arena); }
+
+  /* Pasos */
+  .pasos { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1rem; counter-reset: paso; list-style: none; margin: 0; padding: 0; }
+  @media (max-width: 1000px) { .pasos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 560px) { .pasos { grid-template-columns: minmax(0, 1fr); } }
+  .pasos li { position: relative; padding: 1.4rem; border-radius: var(--radio); background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .14); }
+  .pasos li::before { counter-increment: paso; content: counter(paso, decimal-leading-zero); display: block; font: 600 2.2rem/1 var(--display); color: var(--marca-luz); margin-bottom: .8rem; }
+  .pasos h3 { font-size: 1.15rem; margin-bottom: .4rem; }
+  .pasos p { color: rgba(255, 255, 255, .75); font-size: .95rem; }
+  .pasos small { display: inline-block; margin-top: .7rem; padding: .2rem .6rem; border-radius: 999px; background: rgba(255, 255, 255, .1); font-weight: 700; font-size: .8rem; }
+
+  /* Preguntas */
+  .preguntas { display: grid; gap: .7rem; }
+  .preguntas details { border-radius: 18px; background: var(--papel); border: 1px solid var(--linea); transition: border-color .2s; }
+  .preguntas details[open] { border-color: var(--marca-luz); }
+  .preguntas summary { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1.15rem 1.3rem; font-weight: 700; font-size: 1.04rem; cursor: pointer; list-style: none; }
+  .preguntas summary::-webkit-details-marker { display: none; }
+  .preguntas summary::after { content: "+"; flex: none; display: inline-grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--marca-tenue); color: var(--color-marca); font-size: 1.3rem; font-weight: 500; transition: transform .25s; }
+  .preguntas details[open] summary::after { transform: rotate(45deg); }
+  .preguntas details p { padding: 0 1.3rem 1.25rem; color: var(--tinta-2); }
+  .dos-columnas { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: clamp(2rem, 5vw, 4rem); align-items: start; }
+  @media (max-width: 900px) { .dos-columnas { grid-template-columns: minmax(0, 1fr); } }
+
+  /* Cierre */
+  .cierre { position: relative; isolation: isolate; overflow: hidden; border-radius: 32px; padding: clamp(2.4rem, 6vw, 4.5rem); color: #fff; background: var(--marca-profundo); }
+  .cierre > img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: center 30%; }
+  .cierre::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(15, 47, 71, .96) 30%, rgba(15, 47, 71, .45)); }
+  .cierre h2 { font-size: clamp(2rem, 4.6vw, 3.3rem); max-width: 17ch; margin-bottom: 1rem; }
+  .cierre p { max-width: 50ch; color: rgba(255, 255, 255, .86); margin-bottom: 1.8rem; }
+
+  /* Encabezado de páginas internas */
+  .encabezado { padding: clamp(2.5rem, 6vw, 4.5rem) 0 clamp(1.5rem, 4vw, 2.5rem); }
+  .encabezado h1 { font-size: clamp(2.5rem, 6vw, 4.3rem); margin: 1rem 0; max-width: 18ch; letter-spacing: -.03em; }
+  .encabezado .bajada-seccion { font-size: 1.13rem; }
+  .migas { display: flex; gap: .4rem; align-items: center; font-size: .9rem; color: var(--tinta-3); }
+  .migas a { text-decoration: none; font-weight: 600; color: var(--tinta-2); }
+
+  /* Chips */
+  .chips { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .chip { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.6rem; padding: .45rem 1rem; border: 2px solid var(--linea); border-radius: 999px; background: var(--papel); font-weight: 700; font-size: .93rem; cursor: pointer; transition: border-color .2s, background-color .2s, color .2s; }
+  .chip:hover { border-color: var(--marca-luz); }
+  .chip[aria-pressed="true"] { border-color: var(--color-marca); background: var(--color-marca); color: #fff; }
+
+  /* Soluciones */
+  .soluciones { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.3rem; margin-top: 1.8rem; }
+  @media (max-width: 1000px) { .soluciones { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 640px) { .soluciones { grid-template-columns: minmax(0, 1fr); } }
+  .solucion { display: grid; grid-template-rows: auto 1fr; overflow: hidden; border-radius: var(--radio); background: var(--papel); border: 1px solid var(--linea); transition: transform .3s, box-shadow .3s; }
+  .solucion:hover { transform: translateY(-5px); box-shadow: var(--sombra); }
+  .solucion-foto { position: relative; aspect-ratio: 16 / 10; overflow: hidden; }
+  .solucion-foto img { width: 100%; height: 100%; object-fit: cover; transition: transform .6s; }
+  .solucion:hover .solucion-foto img { transform: scale(1.05); }
+  .solucion-foto .etiqueta { position: absolute; left: 1rem; top: 1rem; background: rgba(255, 255, 255, .92); }
+  .solucion-cuerpo { display: grid; gap: .8rem; align-content: start; padding: 1.4rem; }
+  .solucion-cuerpo p { color: var(--tinta-2); }
+  .precio { display: flex; align-items: baseline; gap: .45rem; flex-wrap: wrap; }
+  .precio small { color: var(--tinta-3); font-weight: 600; }
+  .precio b { font: 600 1.5rem/1 var(--display); color: var(--marca-oscuro); }
+  .solucion .acciones { margin-top: .3rem; }
+  .sin-resultados { padding: 2rem; border-radius: var(--radio); background: var(--papel); text-align: center; color: var(--tinta-2); }
+
+  /* Ventanas */
+  dialog.ventana { width: min(100% - 1.5rem, 880px); max-height: calc(100svh - 2rem); padding: 0; border: 0; border-radius: 26px; background: var(--papel); color: var(--tinta); box-shadow: 0 40px 90px -30px rgba(15, 47, 71, .6); overflow: auto; }
+  dialog.ventana::backdrop { background: rgba(15, 33, 48, .55); backdrop-filter: blur(4px); }
+  dialog.ventana[open] { animation: ventana .35s cubic-bezier(.2, .8, .2, 1); }
+  @keyframes ventana { from { opacity: 0; transform: translateY(18px) scale(.98); } }
+  .ventana-foto { position: relative; height: 240px; }
+  .ventana-foto img { width: 100%; height: 100%; object-fit: cover; }
+  .ventana-cerrar { position: absolute; top: 1rem; right: 1rem; display: inline-grid; place-items: center; width: 2.8rem; height: 2.8rem; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .95); cursor: pointer; box-shadow: var(--sombra); }
+  .ventana-cuerpo { padding: clamp(1.4rem, 4vw, 2.2rem); display: grid; gap: 1.2rem; }
+  .ventana-cuerpo h2 { font-size: clamp(1.8rem, 4vw, 2.5rem); }
+  .ficha-grilla { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 1.5rem; }
+  @media (max-width: 640px) { .ficha-grilla { grid-template-columns: minmax(0, 1fr); } }
+  .ficha-grilla h4 { font: 800 .78rem/1.2 var(--texto); letter-spacing: .1em; text-transform: uppercase; color: var(--tinta-3); margin-bottom: .45rem; }
+  .ficha-grilla p { color: var(--tinta-2); }
+  .lista-check { list-style: none; margin: 0; padding: 0; display: grid; gap: .45rem; }
+  .lista-check li { display: flex; gap: .5rem; align-items: flex-start; }
+  .lista-check .i { color: var(--verde); margin-top: .2rem; width: 1.1em; height: 1.1em; }
+  .lista-pasos { margin: 0; padding-left: 1.2rem; display: grid; gap: .4rem; color: var(--tinta-2); }
+  .tiempos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; }
+  @media (max-width: 560px) { .tiempos { grid-template-columns: minmax(0, 1fr); } }
+  .tiempo { padding: .9rem 1rem; border-radius: 16px; background: var(--fondo); }
+  .tiempo small { display: block; color: var(--tinta-3); font-weight: 700; font-size: .78rem; letter-spacing: .06em; text-transform: uppercase; }
+  .tiempo b { font: 600 1.15rem/1.3 var(--display); }
+  .pie-ventana { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; padding-top: 1.2rem; border-top: 1px solid var(--linea); }
+
+  /* Formularios y opciones */
+  .campo { display: grid; gap: .4rem; }
+  .campo label, .campo .rotulo { font-weight: 700; font-size: .95rem; }
+  .campo input, .campo select, .campo textarea { width: 100%; min-height: 3.1rem; padding: .75rem .95rem; border: 2px solid var(--linea); border-radius: 14px; background: var(--papel); transition: border-color .2s; }
+  .campo textarea { min-height: 6rem; resize: vertical; }
+  .campo input:focus, .campo select:focus, .campo textarea:focus { outline: none; border-color: var(--color-marca); }
+  .campo small { color: var(--tinta-3); }
+  .opciones { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: .6rem; }
+  .opcion { display: flex; align-items: center; gap: .7rem; width: 100%; min-height: 3.6rem; padding: .8rem 1rem; border: 2px solid var(--linea); border-radius: 16px; background: var(--papel); text-align: left; font-weight: 600; cursor: pointer; transition: border-color .2s, background-color .2s; }
+  .opcion:hover { border-color: var(--marca-luz); }
+  .opcion[aria-pressed="true"] { border-color: var(--color-marca); background: var(--marca-tenue); }
+  .opcion:disabled { opacity: .4; cursor: not-allowed; }
+  .opcion .marca-opcion { display: inline-grid; place-items: center; width: 1.4rem; height: 1.4rem; border: 2px solid var(--linea); border-radius: 50%; flex: none; transition: background-color .2s, border-color .2s; }
+  .opcion[aria-pressed="true"] .marca-opcion { border-color: var(--color-marca); background: var(--color-marca); box-shadow: inset 0 0 0 3px #fff; }
+  .opciones.multiple .marca-opcion { border-radius: 6px; }
+  .rango-cabeza { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; font-weight: 700; }
+  .rango-cabeza output { font: 600 1.3rem/1 var(--display); color: var(--marca-oscuro); }
+  input[type="range"] { width: 100%; accent-color: var(--color-marca); min-height: 2rem; }
+
+  /* Test de un minuto */
+  .test { border-radius: 28px; background: var(--papel); box-shadow: var(--sombra); padding: clamp(1.3rem, 4vw, 2.6rem); }
+  .test-progreso { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.8rem; }
+  .test-progreso .barra { flex: 1; height: 8px; border-radius: 999px; background: var(--fondo); overflow: hidden; }
+  .test-progreso .barra span { display: block; height: 100%; width: 20%; border-radius: inherit; background: linear-gradient(90deg, var(--color-marca), var(--marca-luz)); transition: width .5s cubic-bezier(.2, .8, .2, 1); }
+  .test-progreso p { font-weight: 700; font-size: .9rem; color: var(--tinta-3); white-space: nowrap; }
+  .test-paso h2 { font-size: clamp(1.7rem, 3.6vw, 2.4rem); margin-bottom: .5rem; }
+  .test-paso .ayuda { color: var(--tinta-2); margin-bottom: 1.4rem; max-width: 62ch; }
+  .test-paso h3.grupo { font: 800 .8rem/1.2 var(--texto); letter-spacing: .1em; text-transform: uppercase; color: var(--tinta-3); margin: 1.4rem 0 .7rem; }
+  .test-nav { display: flex; justify-content: space-between; gap: 1rem; margin-top: 2rem; padding-top: 1.4rem; border-top: 1px solid var(--linea); }
+  .boca-grilla { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 1.5rem; align-items: center; }
+  @media (max-width: 760px) { .boca-grilla { grid-template-columns: minmax(0, 1fr); } }
+  .boca { width: 100%; max-width: 430px; margin-inline: auto; display: block; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+  .diente { cursor: pointer; }
+  .diente rect { fill: #fff; stroke: #b8c4cd; stroke-width: 1.5; transition: fill .2s, stroke .2s; }
+  .diente text { font: 700 8.5px var(--texto); fill: var(--tinta-3); pointer-events: none; }
+  .diente:hover rect, .diente:focus-visible rect { stroke: var(--color-marca); fill: var(--marca-tenue); }
+  .diente:focus { outline: none; }
+  .diente.falta rect { fill: var(--marca-claro); stroke: var(--color-marca); stroke-dasharray: 3 2.5; }
+  .diente.falta text { fill: var(--color-marca); }
+  .rotulo-boca { font: 800 10px var(--texto); letter-spacing: .14em; fill: var(--tinta-3); }
+  .boca-lado { display: grid; gap: 1rem; }
+  .contador { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; }
+  .contador div { padding: 1rem; border-radius: 16px; background: var(--fondo); }
+  .contador b { display: block; font: 600 2.1rem/1 var(--display); color: var(--marca-oscuro); }
+  .contador small { font-weight: 700; color: var(--tinta-3); }
+  .leyenda { display: flex; gap: 1rem; flex-wrap: wrap; font-size: .88rem; color: var(--tinta-2); }
+  .leyenda span { display: inline-flex; gap: .4rem; align-items: center; }
+  .leyenda i { width: 15px; height: 19px; border-radius: 5px; border: 1.5px solid #b8c4cd; background: #fff; display: inline-block; }
+  .leyenda i.falta { border: 1.5px dashed var(--color-marca); background: var(--marca-claro); }
+  .resultado { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 1.5rem; align-items: start; }
+  @media (max-width: 860px) { .resultado { grid-template-columns: minmax(0, 1fr); } }
+  .resultado-principal { padding: clamp(1.3rem, 3.5vw, 2rem); border-radius: 24px; background: var(--marca-profundo); color: #fff; display: grid; gap: 1.1rem; align-content: start; }
+  .resultado-principal h3 { font-size: clamp(1.6rem, 3.4vw, 2.2rem); }
+  .resultado-principal .etiqueta { background: rgba(255, 255, 255, .14); color: #fff; justify-self: start; }
+  .plan { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+  .plan li { display: flex; justify-content: space-between; gap: 1rem; padding: .7rem .9rem; border-radius: 12px; background: rgba(255, 255, 255, .08); }
+  .plan li span:last-child { font-weight: 700; white-space: nowrap; }
+  .monto-grande { font: 600 clamp(1.6rem, 4vw, 2.3rem)/1.1 var(--display); }
+  .resultado-principal .tiempo { background: rgba(255, 255, 255, .08); }
+  .resultado-principal .tiempo small { color: rgba(255, 255, 255, .6); }
+  .notas { display: grid; gap: .6rem; }
+  .nota { display: flex; gap: .7rem; align-items: flex-start; padding: .9rem 1rem; border-radius: 14px; background: var(--fondo); font-size: .95rem; }
+  .nota .i { color: var(--color-marca); margin-top: .15rem; }
+  .js .paso-entra { animation: cambia .45s ease; }
+
+  /* Presupuestador */
+  .presupuestador { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 1.6rem; align-items: start; }
+  @media (max-width: 920px) { .presupuestador { grid-template-columns: minmax(0, 1fr); } }
+  .panel { padding: clamp(1.3rem, 3.5vw, 2rem); border-radius: 26px; background: var(--papel); box-shadow: var(--sombra); display: grid; gap: 1.7rem; }
+  .panel h2 { font-size: 1.55rem; }
+  .total { position: sticky; top: calc(var(--alto-cabecera) + 1rem); padding: clamp(1.3rem, 3.5vw, 2rem); border-radius: 26px; background: var(--marca-profundo); color: #fff; display: grid; gap: 1.2rem; }
+  .rotulo-chico { font-weight: 800; letter-spacing: .1em; text-transform: uppercase; font-size: .75rem; color: rgba(255, 255, 255, .62); }
+  .desglose { list-style: none; margin: 0; padding: 0; display: grid; }
+  .desglose li { display: flex; justify-content: space-between; gap: 1rem; padding: .6rem 0; border-bottom: 1px solid rgba(255, 255, 255, .12); font-size: .95rem; }
+  .desglose li span:first-child { color: rgba(255, 255, 255, .75); }
+  .desglose li b { white-space: nowrap; }
+  .cuotas-caja { padding: 1.1rem; border-radius: 18px; background: rgba(255, 255, 255, .08); display: grid; gap: .9rem; }
+  .total .chip { background: transparent; color: #fff; border-color: rgba(255, 255, 255, .3); min-height: 2.3rem; padding: .3rem .85rem; }
+  .total .chip[aria-pressed="true"] { background: #fff; color: var(--marca-profundo); border-color: #fff; }
+  .total input[type="range"] { accent-color: #fff; }
+  .total .rango-cabeza output { color: #fff; font-size: 1.1rem; }
+  .cuota-grande { font: 600 1.55rem/1.15 var(--display); }
+  .total small { color: rgba(255, 255, 255, .65); }
+
+  /* Proceso */
+  .gantt { border-radius: 24px; background: var(--papel); border: 1px solid var(--linea); padding: clamp(1rem, 3vw, 1.6rem); overflow-x: auto; }
+  .gantt-interior { min-width: 640px; display: grid; gap: .55rem; }
+  .gantt-fila, .gantt-eje { display: grid; grid-template-columns: 200px 1fr; gap: 1rem; align-items: center; }
+  .gantt-fila b { font-size: .93rem; }
+  .gantt-pista { position: relative; height: 30px; border-radius: 999px; background: var(--fondo); }
+  .gantt-barra { position: absolute; top: 0; bottom: 0; min-width: 12px; border-radius: 999px; background: var(--color-marca); color: #fff; font-size: .74rem; font-weight: 700; display: flex; align-items: center; padding: 0 .65rem; white-space: nowrap; overflow: hidden;
+    transition: left .7s cubic-bezier(.2, .8, .2, 1), width .7s cubic-bezier(.2, .8, .2, 1), background .3s; }
+  .gantt-barra.suave { background: var(--marca-luz); color: var(--marca-profundo); }
+  .gantt-barra.provisorio { background: repeating-linear-gradient(45deg, #d7b27c, #d7b27c 8px, #c99a5c 8px, #c99a5c 16px); color: #3d2a10; }
+  .gantt-eje { font-size: .76rem; font-weight: 700; color: var(--tinta-3); margin-top: .3rem; }
+  .gantt-eje div { display: flex; justify-content: space-between; }
+  .gantt-leyenda { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 1rem; font-size: .86rem; color: var(--tinta-2); }
+  .gantt-leyenda span { display: inline-flex; align-items: center; gap: .4rem; }
+  .gantt-leyenda i { width: 22px; height: 10px; border-radius: 999px; background: var(--color-marca); display: inline-block; }
+  .gantt-leyenda i.suave { background: var(--marca-luz); }
+  .gantt-leyenda i.provisorio { background: repeating-linear-gradient(45deg, #d7b27c, #d7b27c 4px, #c99a5c 4px, #c99a5c 8px); }
+  .linea-pasos { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 1.5rem; margin-top: 2rem; align-items: start; }
+  @media (max-width: 900px) { .linea-pasos { grid-template-columns: minmax(0, 1fr); } }
+  .lista-pasos-proceso { display: grid; gap: .5rem; }
+  .paso-btn { display: grid; grid-template-columns: auto 1fr auto; gap: .9rem; align-items: center; width: 100%; padding: .9rem 1rem; border: 2px solid var(--linea); border-radius: 18px; background: var(--papel); text-align: left; cursor: pointer; transition: border-color .2s, background-color .2s; }
+  .paso-btn:hover { border-color: var(--marca-luz); }
+  .paso-btn[aria-selected="true"] { border-color: var(--color-marca); background: var(--marca-tenue); }
+  .paso-btn .num { display: inline-grid; place-items: center; width: 2.3rem; height: 2.3rem; border-radius: 50%; background: var(--fondo); font-weight: 800; color: var(--marca-oscuro); }
+  .paso-btn[aria-selected="true"] .num { background: var(--color-marca); color: #fff; }
+  .paso-btn b { display: block; }
+  .paso-btn small { color: var(--tinta-3); font-weight: 600; }
+  .paso-detalle { border-radius: 24px; overflow: hidden; background: var(--papel); box-shadow: var(--sombra); position: sticky; top: calc(var(--alto-cabecera) + 1rem); }
+  .paso-detalle img { width: 100%; height: 220px; object-fit: cover; }
+  .paso-detalle .cuerpo { padding: 1.5rem; display: grid; gap: .9rem; }
+  .paso-detalle h3 { font-size: 1.7rem; }
+  .pestanas { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1.4rem; }
+  .recuperacion { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; }
+  @media (max-width: 640px) { .recuperacion { grid-template-columns: minmax(0, 1fr); } }
+
+  /* La clínica */
+  .persona { border-radius: var(--radio); overflow: hidden; background: var(--papel); border: 1px solid var(--linea); }
+  .persona img { width: 100%; aspect-ratio: 4 / 3.5; object-fit: cover; object-position: center 25%; }
+  .persona .cuerpo { padding: 1.3rem; display: grid; gap: .3rem; }
+  .persona .rol { color: var(--color-marca); font-weight: 700; font-size: .93rem; }
+  .persona .registro { font-size: .88rem; color: var(--tinta-3); }
+  .media { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(1.5rem, 4vw, 3.5rem); align-items: center; }
+  @media (max-width: 860px) { .media { grid-template-columns: minmax(0, 1fr); } }
+  .media > img { width: 100%; aspect-ratio: 4 / 3.2; object-fit: cover; border-radius: 28px; }
+  .tecno-lista { display: grid; gap: 1.2rem; margin-top: 1.6rem; }
+  .tecno-item { display: grid; grid-template-columns: auto 1fr; gap: .15rem 1rem; }
+  .tecno-item .icono { grid-row: span 2; display: inline-grid; place-items: center; width: 3rem; height: 3rem; border-radius: 16px; background: var(--marca-tenue); color: var(--color-marca); }
+  .tecno-item p { color: var(--tinta-2); font-size: .97rem; }
+  .viaje { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 1.8rem; align-items: start; }
+  @media (max-width: 900px) { .viaje { grid-template-columns: minmax(0, 1fr); } }
+  .viaje-plan { display: grid; gap: .8rem; }
+  .viaje-etapa { display: grid; grid-template-columns: auto 1fr; gap: .2rem 1rem; padding: 1.1rem 1.2rem; border-radius: 18px; background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .13); }
+  .viaje-etapa .icono { grid-row: span 2; display: inline-grid; place-items: center; width: 2.7rem; height: 2.7rem; border-radius: 14px; background: rgba(255, 255, 255, .12); color: var(--marca-luz); }
+  .viaje-etapa p { color: rgba(255, 255, 255, .75); font-size: .95rem; }
+  .seccion.oscura .chip { background: transparent; color: #fff; border-color: rgba(255, 255, 255, .3); }
+  .seccion.oscura .chip[aria-pressed="true"] { background: #fff; color: var(--marca-profundo); border-color: #fff; }
+  .mapa { display: block; border: 0; width: 100%; height: 100%; min-height: 360px; border-radius: 24px; background: var(--marca-tenue); }
+  .canales { display: grid; gap: .7rem; }
+  .canal { display: flex; align-items: center; gap: .9rem; padding: 1rem 1.1rem; border-radius: 18px; background: var(--papel); border: 1px solid var(--linea); text-decoration: none; transition: border-color .2s, transform .2s; }
+  .canal:hover { border-color: var(--color-marca); transform: translateX(3px); }
+  .canal .icono { display: inline-grid; place-items: center; width: 2.8rem; height: 2.8rem; border-radius: 50%; background: var(--marca-tenue); color: var(--color-marca); flex: none; }
+  .canal small { display: block; color: var(--tinta-3); font-weight: 500; }
+
+  /* Turnos */
+  .reserva { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr); gap: 1.6rem; align-items: start; }
+  @media (max-width: 920px) { .reserva { grid-template-columns: minmax(0, 1fr); } }
+  .bloque-paso { display: grid; gap: .9rem; }
+  .bloque-paso > h2 { font-size: 1.35rem; display: flex; gap: .7rem; align-items: center; }
+  .bloque-paso > h2 .num { display: inline-grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--color-marca); color: #fff; font: 800 .95rem/1 var(--texto); flex: none; }
+  .dias { display: flex; gap: .55rem; overflow-x: auto; padding: .2rem .1rem .6rem; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; }
+  .dia { flex: none; scroll-snap-align: start; display: grid; justify-items: center; gap: .1rem; width: 4.7rem; padding: .7rem .3rem; border: 2px solid var(--linea); border-radius: 18px; background: var(--papel); cursor: pointer; transition: border-color .2s, background-color .2s, color .2s; }
+  .dia:hover { border-color: var(--marca-luz); }
+  .dia small { font-size: .72rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--tinta-3); }
+  .dia b { font: 600 1.5rem/1.1 var(--display); }
+  .dia span { font-size: .72rem; color: var(--verde); font-weight: 700; }
+  .dia[aria-pressed="true"] { border-color: var(--color-marca); background: var(--color-marca); color: #fff; }
+  .dia[aria-pressed="true"] small, .dia[aria-pressed="true"] span { color: rgba(255, 255, 255, .85); }
+  .horarios { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.3rem, 1fr)); gap: .5rem; }
+  .hora { min-height: 2.8rem; border: 2px solid var(--linea); border-radius: 12px; background: var(--papel); font-weight: 700; cursor: pointer; transition: border-color .2s, background-color .2s, color .2s; }
+  .hora:hover:not(:disabled) { border-color: var(--marca-luz); }
+  .hora[aria-pressed="true"] { border-color: var(--color-marca); background: var(--color-marca); color: #fff; }
+  .hora:disabled { text-decoration: line-through; color: var(--tinta-3); background: var(--fondo); border-color: transparent; cursor: not-allowed; }
+  .turno-resumen { position: sticky; top: calc(var(--alto-cabecera) + 1rem); padding: clamp(1.3rem, 3.5vw, 1.8rem); border-radius: 26px; background: var(--marca-profundo); color: #fff; display: grid; gap: 1rem; }
+  .turno-resumen h2 { font-size: 1.6rem; }
+  .turno-resumen dl { margin: 0; display: grid; }
+  .turno-resumen dl div { display: flex; justify-content: space-between; gap: 1rem; padding: .6rem 0; border-bottom: 1px solid rgba(255, 255, 255, .12); }
+  .turno-resumen dt { color: rgba(255, 255, 255, .65); }
+  .turno-resumen dd { margin: 0; font-weight: 700; text-align: right; }
+  .turno-resumen .falta-dato { color: var(--marca-luz); font-weight: 600; }
+  .turno-resumen small { color: rgba(255, 255, 255, .62); }
+  .sin-horarios { color: var(--tinta-2); padding: 1rem; border-radius: 14px; background: var(--fondo); }
+
+  /* Pie y barra del celular */
+  .pie { background: var(--marca-profundo); color: rgba(255, 255, 255, .76); padding: 4.5rem 0 6rem; font-size: .96rem; }
+  .pie-grilla { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 2rem; }
+  @media (max-width: 900px) { .pie-grilla { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 560px) { .pie-grilla { grid-template-columns: minmax(0, 1fr); } }
+  .pie .logo [data-radar="logo"] { color: #fff; }
+  .pie .logo-marca { background: #fff; color: var(--marca-profundo); }
+  .pie h3 { font: 800 .8rem/1.3 var(--texto); letter-spacing: .12em; text-transform: uppercase; color: #fff; margin-bottom: .9rem; }
+  .pie ul { list-style: none; padding: 0; margin: 0; display: grid; gap: .5rem; }
+  .pie a { text-decoration: none; }
+  .pie a:hover { color: #fff; }
+  .pie-legal { margin-top: 3rem; padding-top: 1.4rem; border-top: 1px solid rgba(255, 255, 255, .12); font-size: .85rem; color: rgba(255, 255, 255, .55); display: grid; gap: .8rem; }
+  .pie-legal .fila { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .8rem; }
+  .barra-movil { display: none; }
+  @media (max-width: 720px) {
+    .barra-movil { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; padding: .6rem .8rem calc(.6rem + env(safe-area-inset-bottom));
+      background: rgba(255, 255, 255, .96); backdrop-filter: blur(10px); border-top: 1px solid var(--linea); }
+    .barra-movil .boton { min-height: 3rem; }
+    .barra-movil .boton:only-child { grid-column: 1 / -1; }
+  }
+  .js .aparecer { opacity: 0; transform: translateY(20px); transition: opacity .75s ease, transform .75s cubic-bezier(.2, .7, .2, 1); }
+  .js .aparecer.visible { opacity: 1; transform: none; }
+  @media (prefers-reduced-motion: reduce) {
+    .js .aparecer, .js .entrar { opacity: 1; transform: none; transition: none; animation: none; }
+    .js .flotante { animation: none; }
+    .js .anatomia-dibujo .pieza { transform: none !important; opacity: 1 !important; transition: none !important; }
+    html { scroll-behavior: auto; }
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12Z"/><path d="M9 10.5h6M9 13.5h4"/></symbol>
+  <symbol id="i-tel" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+  <symbol id="i-flecha" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-menos" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol>
+  <symbol id="i-estrella" viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3Z"/></symbol>
+  <symbol id="i-diente" viewBox="0 0 24 24"><path d="M7.5 3.5c1.6 0 2.6.8 4.5.8s2.9-.8 4.5-.8c2.4 0 4 1.9 4 4.6 0 2.4-1 3.9-1.6 5.6-.7 2-1 6.8-3 6.8-1.8 0-1.6-4.6-3.9-4.6S10.1 20.5 8.3 20.5c-2 0-2.3-4.8-3-6.8C4.7 12 3.5 10.5 3.5 8.1c0-2.7 1.6-4.6 4-4.6Z"/></symbol>
+  <symbol id="i-dientes" viewBox="0 0 24 24"><path d="M3 9c0-2.5 2-4 4.5-4h9C19 5 21 6.5 21 9v1H3V9Z"/><path d="M3 10v2c0 1.5 1.2 2.5 2.5 2.5S8 13.5 8 12v-2M8 10v2.5c0 1.4 1.1 2.5 2.5 2.5s2.5-1.1 2.5-2.5V10M13 10v2.5c0 1.4 1.1 2.5 2.5 2.5S18 13.9 18 12.5V10M18 10v2c0 1.5 1.2 2.5 2.5 2.5"/><path d="M5 18h14"/></symbol>
+  <symbol id="i-hueso" viewBox="0 0 24 24"><path d="M8 6.5A2.5 2.5 0 1 0 5.5 9L15 18.5a2.5 2.5 0 1 0 3.5-3.5 2.5 2.5 0 1 0-3.5-3.5L9 5.5"/></symbol>
+  <symbol id="i-escaner" viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M7 12h10"/></symbol>
+  <symbol id="i-reloj" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-calendario" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-precio" viewBox="0 0 24 24"><path d="M20 12 12 20 4 12V4h8l8 8Z"/><circle cx="8.5" cy="8.5" r="1.5"/></symbol>
+  <symbol id="i-tarjeta" viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></symbol>
+  <symbol id="i-escudo" viewBox="0 0 24 24"><path d="M12 3 5 6v6c0 4.5 3 7.8 7 9 4-1.2 7-4.5 7-9V6l-7-3Z"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-persona" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+  <symbol id="i-documento" viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></symbol>
+  <symbol id="i-hoja" viewBox="0 0 24 24"><path d="M5 19c0-8 5-14 15-14 0 10-6 15-14 15"/><path d="M5 19 13 11"/></symbol>
+  <symbol id="i-corazon" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-9-9.4C2 7.3 4.1 4.5 7.2 4.5c2 0 3.6 1.1 4.8 2.8 1.2-1.7 2.8-2.8 4.8-2.8 3.1 0 5.2 2.8 4.2 6.1-1.5 4.8-9 9.4-9 9.4Z"/></symbol>
+  <symbol id="i-avion" viewBox="0 0 24 24"><path d="M10.5 13.5 4 11l1.5-1.5 7 1 4-4.5c.8-.8 2.2-.9 3-.1.8.8.7 2.2-.1 3l-4.5 4 1 7L14.5 21l-2.5-6.5-3 3 .5 2.5-1.5 1.5-1.5-3.5L3 16.5 4.5 15l2.5.5 3.5-2Z"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-foto" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-9 8"/></symbol>
+  <symbol id="i-lupa" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></symbol>
+  <symbol id="i-sol" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/></symbol>
+</svg>
+
+<div class="franja">
+  <div class="contenedor">
+    <span class="solo-ancho"><svg class="i"><use href="#i-pin"/></svg><span data-radar-si="direccion">{{direccion}}</span><span data-radar-si="ciudad">&nbsp;· {{ciudad}}</span></span>
+    <span><svg class="i"><use href="#i-calendario"/></svg>Primera evaluación con diagnóstico 3D · <a href="#turnos" data-ir="turnos">Reservar</a></span>
+  </div>
+</div>
+
+<header class="cabecera">
+  <div class="contenedor">
+    <a class="logo" href="#inicio" data-ir="inicio" aria-label="Inicio"><span class="logo-marca" aria-hidden="true"><svg class="i"><use href="#i-diente"/></svg></span><span data-radar="logo">{{nombre}}</span></a>
+    <nav class="menu" id="menu" aria-label="Páginas">
+      <a href="#inicio" data-ir="inicio">Inicio</a>
+      <a href="#soluciones" data-ir="soluciones">Soluciones</a>
+      <a href="#evaluacion" data-ir="evaluacion">Test de 1 minuto</a>
+      <a href="#costos" data-ir="costos">Costos y cuotas</a>
+      <a href="#proceso" data-ir="proceso">El proceso</a>
+      <a href="#clinica" data-ir="clinica">La clínica</a>
+      <a class="boton boton-marca boton-chico" href="#turnos" data-ir="turnos"><svg class="i"><use href="#i-calendario"/></svg>Pedir <span data-p="turno">turno</span></a>
+    </nav>
+    <button class="boton-menu" id="boton-menu" type="button" aria-expanded="false" aria-controls="menu" aria-label="Abrir el menú"><svg class="i"><use href="#i-menu"/></svg></button>
+  </div>
+</header>
+
+<main>
+
+<!-- ============ INICIO ============ -->
+<section data-pagina="inicio" aria-label="Inicio">
+  <div class="hero">
+    <div class="contenedor hero-grilla">
+      <div>
+        <span class="etiqueta entrar"><svg class="i"><use href="#i-diente"/></svg><span>{{nombre}}<span data-radar-si="ciudad"> · {{ciudad}}</span></span></span>
+        <h1 tabindex="-1" class="entrar d1">{{titulo|Volver a comer, hablar y sonreír con dientes fijos}}</h1>
+        <p class="bajada entrar d2">{{bajada|Implantes y prótesis fijas con diagnóstico en 3D, un plan por escrito y cuotas. Dientes provisorios desde el primer día cuando el caso lo permite.}}</p>
+        <div class="hero-acciones entrar d3">
+          <a class="boton boton-marca" id="whatsapp-principal" href="https://wa.me/5491100000000?text=Hola%2C%20quiero%20pedir%20una%20evaluaci%C3%B3n%20para%20implantes." target="_blank" rel="noopener"><svg class="i"><use href="#i-chat"/></svg>{{boton|Pedir mi evaluación}}</a>
+          <a class="boton boton-borde" href="#evaluacion" data-ir="evaluacion"><svg class="i"><use href="#i-dientes"/></svg>Test de 1 minuto</a>
+        </div>
+        <ul class="hero-checks entrar d4">
+          <li><svg class="i"><use href="#i-check"/></svg>Presupuesto por escrito</li>
+          <li><svg class="i"><use href="#i-check"/></svg>Cuotas</li>
+          <li><svg class="i"><use href="#i-check"/></svg>Opción de sedación</li>
+        </ul>
+        <p class="google entrar d4" data-radar-si="puntaje"><svg class="i"><use href="#i-estrella"/></svg>{{puntaje}} en Google · {{resenas}} reseñas</p>
+      </div>
+      <div class="hero-foto entrar d2">
+        <img src="https://images.unsplash.com/photo-1758691031787-90867cb6fb2c?auto=format&fit=crop&w=1100&q=72" alt="Pareja de adultos mayores sonriendo en su casa" width="1100" height="1265" fetchpriority="high">
+        <div class="flotante uno"><span class="icono"><svg class="i"><use href="#i-escaner"/></svg></span><span><b>Diagnóstico en 3D</b><small>Tomografía y plan digital antes de empezar</small></span></div>
+        <div class="flotante dos"><span class="icono"><svg class="i"><use href="#i-reloj"/></svg></span><span><b>Dientes fijos provisorios</b><small>En 24 a 72 h, si el caso lo permite</small></span></div>
+      </div>
+    </div>
+  </div>
+
+  <section class="seccion blanca" aria-labelledby="t-situacion">
+    <div class="contenedor">
+      <div class="cabeza-seccion">
+        <div>
+          <span class="etiqueta">Cada caso es distinto</span>
+          <h2 class="titulo-seccion" id="t-situacion">¿Cuál es tu <em class="acento">situación</em>?</h2>
+          <p class="bajada-seccion">Elegir la más parecida para ver la solución que suele indicarse, cuánto lleva y desde cuánto cuesta.</p>
+        </div>
+      </div>
+      <div class="situaciones">
+        <div class="situacion-lista" role="tablist" aria-label="Situaciones" id="situaciones"></div>
+        <article class="situacion-panel aparecer" id="situacion-panel" role="tabpanel" aria-live="polite"></article>
+      </div>
+      <p class="aviso-salud"><svg class="i"><use href="#i-info"/></svg>Orientativo: el tratamiento adecuado se define en la evaluación, con los estudios de cada paciente.</p>
+    </div>
+  </section>
+
+  <section class="seccion" aria-labelledby="t-anatomia">
+    <div class="contenedor anatomia">
+      <div class="anatomia-dibujo aparecer" id="anatomia">
+        <svg viewBox="0 0 220 330" role="img" aria-label="Dibujo de un implante: corona, pilar e implante dentro del hueso">
+          <defs>
+            <linearGradient id="g-hueso" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#efe3cf"/><stop offset="1" stop-color="#e2d0b1"/></linearGradient>
+            <linearGradient id="g-titanio" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8e9aa4"/><stop offset=".45" stop-color="#dfe5ea"/><stop offset="1" stop-color="#7b8892"/></linearGradient>
+            <linearGradient id="g-corona" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e9eef2"/></linearGradient>
+          </defs>
+          <rect x="10" y="182" width="200" height="140" rx="14" fill="url(#g-hueso)"/>
+          <g fill="#d9c49f" opacity=".55"><circle cx="40" cy="220" r="5"/><circle cx="178" cy="248" r="6"/><circle cx="60" cy="292" r="4"/><circle cx="168" cy="300" r="4"/><circle cx="34" cy="262" r="3"/></g>
+          <path d="M10 186c20-14 40-20 62-20 14 0 24 6 38 6s24-6 38-6c22 0 42 6 62 20v16H10Z" fill="#e7a3a0"/>
+          <g class="pieza pieza-implante" data-pieza="implante">
+            <path d="M88 176h44l-3 108c0 10-8 18-19 18s-19-8-19-18Z" fill="url(#g-titanio)" stroke="#6e7b85" stroke-width="1.5"/>
+            <g stroke="#6e7b85" stroke-width="2.4" stroke-linecap="round"><path d="M86 192h48M87 206h46M87 220h46M88 234h44M88 248h44M89 262h42M90 276h40"/></g>
+          </g>
+          <g class="pieza pieza-pilar" data-pieza="pilar">
+            <path d="M96 140h28l4 38H92Z" fill="url(#g-titanio)" stroke="#6e7b85" stroke-width="1.5"/>
+          </g>
+          <g class="pieza pieza-corona" data-pieza="corona">
+            <path d="M66 74c0-30 20-46 44-46s44 16 44 46c0 22-6 38-12 52-4 9-12 14-32 14s-28-5-32-14c-6-14-12-30-12-52Z" fill="url(#g-corona)" stroke="#b9c7d2" stroke-width="2"/>
+            <path d="M84 60c6-12 16-17 26-17" stroke="#ffffff" stroke-width="6" stroke-linecap="round" fill="none" opacity=".9"/>
+          </g>
+        </svg>
+      </div>
+      <div>
+        <span class="etiqueta">Qué es un implante</span>
+        <h2 class="titulo-seccion" id="t-anatomia">Un diente nuevo, <em class="acento">en tres piezas</em></h2>
+        <p class="bajada-seccion">Reemplaza también la raíz: por eso no se mueve, no toca los dientes vecinos y ayuda a conservar el hueso.</p>
+        <div class="partes" id="partes">
+          <button type="button" class="parte" data-pieza="corona" aria-pressed="false"><span class="numero">1</span><b>Corona</b><span>El diente que se ve, de porcelana o zirconio, con la forma y el color de los dientes vecinos.</span></button>
+          <button type="button" class="parte" data-pieza="pilar" aria-pressed="false"><span class="numero">2</span><b>Pilar</b><span>La pieza que une la corona con el implante y la sostiene firme al masticar.</span></button>
+          <button type="button" class="parte" data-pieza="implante" aria-pressed="false"><span class="numero">3</span><b>Implante</b><span>Un tornillo de titanio que reemplaza la raíz y se une al hueso en unos meses: la osteointegración.</span></button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="seccion blanca" aria-labelledby="t-por-que">
+    <div class="contenedor">
+      <div class="cabeza-seccion">
+        <div>
+          <span class="etiqueta">Cómo trabajamos</span>
+          <h2 class="titulo-seccion" id="t-por-que">Lo que hace que un tratamiento <em class="acento">salga bien</em></h2>
+        </div>
+        <a class="enlace" href="#clinica" data-ir="clinica">Conocer la clínica <svg class="i"><use href="#i-flecha"/></svg></a>
+      </div>
+      <div class="grilla-4">
+        <article class="sello aparecer"><span class="icono"><svg class="i"><use href="#i-escaner"/></svg></span><h3>{{diferencial1|Diagnóstico en 3D}}</h3><p>{{diferencial1_texto|Tomografía y planificación digital antes de operar: se sabe dónde va cada implante antes de empezar.}}</p></article>
+        <article class="sello aparecer"><span class="icono"><svg class="i"><use href="#i-documento"/></svg></span><h3>{{diferencial2|Presupuesto cerrado}}</h3><p>{{diferencial2_texto|El plan completo por escrito: estudios, cirugía, provisorios, dientes definitivos y controles.}}</p></article>
+        <article class="sello aparecer"><span class="icono"><svg class="i"><use href="#i-corazon"/></svg></span><h3>{{diferencial3|Comodidad en la cirugía}}</h3><p>{{diferencial3_texto|Anestesia local y, para quienes sienten miedo, la opción de sedación consciente.}}</p></article>
+        <article class="sello aparecer" data-radar-si="diferencial4"><span class="icono"><svg class="i"><use href="#i-escudo"/></svg></span><h3>{{diferencial4|Controles programados}}</h3><p>{{diferencial4_texto|Seguimiento después del tratamiento para cuidar los implantes en el tiempo.}}</p></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="seccion" aria-labelledby="t-comparar">
+    <div class="contenedor">
+      <div class="cabeza-seccion">
+        <div>
+          <span class="etiqueta">Antes de decidir</span>
+          <h2 class="titulo-seccion" id="t-comparar">Implante, puente o dentadura: <em class="acento">en qué se diferencian</em></h2>
+        </div>
+      </div>
+      <div class="tabla-scroll aparecer">
+        <table class="comparar">
+          <thead><tr><th scope="col"><span class="oculto">Característica</span></th><th scope="col" class="destacada">Implantes</th><th scope="col">Puente tradicional</th><th scope="col">Dentadura removible</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Al comer</th><td class="destacada"><span class="si"><svg class="i"><use href="#i-check"/></svg>Fijo, como un diente propio</span></td><td><span class="si"><svg class="i"><use href="#i-check"/></svg>Fijo</span></td><td><span class="no"><svg class="i"><use href="#i-x"/></svg>Puede moverse</span></td></tr>
+            <tr><th scope="row">Dientes vecinos</th><td class="destacada"><span class="si"><svg class="i"><use href="#i-check"/></svg>No se tocan</span></td><td><span class="no"><svg class="i"><use href="#i-x"/></svg>Se tallan para apoyarlo</span></td><td><span class="medio"><svg class="i"><use href="#i-menos"/></svg>Se apoya en ellos y en la encía</span></td></tr>
+            <tr><th scope="row">El hueso</th><td class="destacada"><span class="si"><svg class="i"><use href="#i-check"/></svg>Lo estimula y ayuda a conservarlo</span></td><td><span class="medio"><svg class="i"><use href="#i-menos"/></svg>Se pierde donde falta el diente</span></td><td><span class="no"><svg class="i"><use href="#i-x"/></svg>Se reabsorbe con los años</span></td></tr>
+            <tr><th scope="row">Cuidado diario</th><td class="destacada">Cepillo e hilo, como un diente</td><td>Cepillo e hilos especiales</td><td>Se saca para limpiarla</td></tr>
+            <tr><th scope="row">Inversión inicial</th><td class="destacada">Mayor, en cuotas</td><td>Media</td><td>Menor</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="aviso-salud"><svg class="i"><use href="#i-info"/></svg>Comparación general y orientativa: en la evaluación se explican las opciones posibles para cada caso.</p>
+    </div>
+  </section>
+
+  <section class="seccion oscura" aria-labelledby="t-pasos">
+    <div class="contenedor">
+      <div class="cabeza-seccion">
+        <div>
+          <span class="etiqueta">El tratamiento</span>
+          <h2 class="titulo-seccion" id="t-pasos">Cinco pasos, <em class="acento">sin sorpresas</em></h2>
+          <p class="bajada-seccion">Cada etapa con su tiempo y su costo, explicados antes de empezar.</p>
+        </div>
+        <a class="boton boton-transparente" href="#proceso" data-ir="proceso">Ver el proceso completo<svg class="i"><use href="#i-flecha"/></svg></a>
+      </div>
+      <ol class="pasos">
+        <li class="aparecer"><h3>Evaluación</h3><p>Examen, tomografía 3D y fotos. Se escucha lo que se busca.</p><small>Día 1</small></li>
+        <li class="aparecer"><h3>Plan y presupuesto</h3><p>Planificación digital y presupuesto por escrito con las cuotas.</p><small>1 a 2 semanas</small></li>
+        <li class="aparecer"><h3>Cirugía</h3><p>Con anestesia local y opción de sedación. Provisorio si corresponde.</p><small>1 jornada</small></li>
+        <li class="aparecer"><h3>Osteointegración</h3><p>El implante se une al hueso. Con controles en el medio.</p><small>2 a 6 meses</small></li>
+        <li class="aparecer"><h3>Dientes definitivos</h3><p>Corona o prótesis a medida, con el color elegido.</p><small>2 a 3 visitas</small></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="seccion" aria-labelledby="t-tratamientos">
+    <div class="contenedor">
+      <div class="cabeza-seccion">
+        <div>
+          <span class="etiqueta">Tratamientos</span>
+          <h2 class="titulo-seccion" id="t-tratamientos">Todo lo que hace falta, <em class="acento">en un mismo lugar</em></h2>
+        </div>
+        <a class="enlace" href="#soluciones" data-ir="soluciones">Ver todas las soluciones <svg class="i"><use href="#i-flecha"/></svg></a>
+      </div>
+      <div class="grilla-3" id="servicios">
+        <article class="servicio aparecer"><span class="icono"><svg class="i"><use href="#i-diente"/></svg></span><h3>{{servicio1|Implantes dentales}}</h3><p>{{servicio1_texto|Reemplazo de uno o varios dientes con implantes de titanio y coronas a medida.}}</p><button type="button" class="enlace" data-consultar-servicio>Consultar <svg class="i"><use href="#i-flecha"/></svg></button></article>
+        <article class="servicio aparecer"><span class="icono"><svg class="i"><use href="#i-reloj"/></svg></span><h3>{{servicio2|Carga inmediata}}</h3><p>{{servicio2_texto|Dientes fijos provisorios en 24 a 72 horas después de la cirugía, cuando el hueso lo permite.}}</p><button type="button" class="enlace" data-consultar-servicio>Consultar <svg class="i"><use href="#i-flecha"/></svg></button></article>
+        <article class="servicio aparecer"><span class="icono"><svg class="i"><use href="#i-dientes"/></svg></span><h3>{{servicio3|Prótesis sobre implantes}}</h3><p>{{servicio3_texto|Puentes y arcadas completas fijas que no se sacan para comer ni para dormir.}}</p><button type="button" class="enlace" data-consultar-servicio>Consultar <svg class="i"><use href="#i-flecha"/></svg></button></article>
+        <article class="servicio aparecer" data-radar-si="servicio4"><span class="icono"><svg class="i"><use href="#i-hueso"/></svg></span><h3>{{servicio4|Injertos y elevación de seno}}</h3><p>{{servicio4_texto|Para sumar hueso donde falta y poder colocar implantes con seguridad.}}</p><button type="button" class="enlace" data-consultar-servicio>Consultar <svg class="i"><use href="#i-flecha"/></svg></button></article>
+        <article class="servicio aparecer" data-radar-si="servicio5"><span class="icono"><svg class="i"><use href="#i-escaner"/></svg></span><h3>{{servicio5|Cirugía guiada}}</h3><p>{{servicio5_texto|Implantes planificados en 3D y colocados con una guía a medida: más precisión y menos tiempo.}}</p><button type="button" class="enlace" data-consultar-servicio>Consultar <svg class="i"><use href="#i-flecha"/></svg></button></article>
+        <article class="servicio aparecer" data-radar-si="servicio6"><span class="icono"><svg class="i"><use href="#i-sol"/></svg></span><h3>{{servicio6|Rehabilitación oral completa}}</h3><p>{{servicio6_texto|Un plan integral cuando hay muchos dientes para tratar: función, estética y mordida.}}</p><button type="button" class="enlace" data-consultar-servicio>Consultar <svg class="i"><use href="#i-flecha"/></svg></button></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="seccion blanca" aria-labelledby="t-preguntas">
+    <div class="contenedor dos-columnas">
+      <div>
+        <span class="etiqueta">Preguntas frecuentes</span>
+        <h2 class="titulo-seccion" id="t-preguntas">Lo que se pregunta <em class="acento">antes de empezar</em></h2>
+        <p class="bajada-seccion">Y si queda alguna duda, se responde por mensaje antes de la consulta.</p>
+        <div class="acciones" style="margin-top:1.6rem">
+          <a class="boton boton-marca" data-solo-whatsapp href="https://wa.me/5491100000000?text=Hola%2C%20tengo%20una%20consulta%20sobre%20implantes." target="_blank" rel="noopener"><svg class="i"><use href="#i-chat"/></svg>Hacer una consulta</a>
+          <a class="boton boton-marca" data-sin-whatsapp hidden href="tel:+5491100000000"><svg class="i"><use href="#i-tel"/></svg>Llamar ahora</a>
+        </div>
+      </div>
+      <div class="preguntas">
+        <details><summary>{{pregunta1|¿Duele ponerse un implante?}}</summary><p>{{respuesta1|La cirugía se hace con anestesia local y suele ser más tranquila de lo que se espera. Para quienes sienten miedo existe la sedación consciente, y después pueden indicarse analgésicos por unos días.}}</p></details>
+        <details><summary>{{pregunta2|¿Cuánto tiempo lleva tener los dientes definitivos?}}</summary><p>{{respuesta2|En general, entre 3 y 6 meses: el tiempo que el implante necesita para unirse al hueso. Con carga inmediata se usan dientes fijos provisorios mientras tanto.}}</p></details>
+        <details><summary>{{pregunta3|¿Cualquier persona puede tener implantes?}}</summary><p>{{respuesta3|La mayoría de los adultos, sí. Se evalúan el hueso, las encías y la salud general; algunas condiciones piden un tratamiento previo. Lo define la evaluación con tomografía.}}</p></details>
+        <details data-radar-si="pregunta4"><summary>{{pregunta4|¿Cuánto duran los implantes?}}</summary><p>{{respuesta4|Con buena higiene y controles periódicos pueden durar muchos años. Fumar y no controlar las encías son los principales riesgos.}}</p></details>
+        <details data-radar-si="pregunta5"><summary>{{pregunta5|¿Se puede pagar en cuotas?}}</summary><p>{{respuesta5|Sí. El presupuesto se entrega por escrito con las opciones de pago, y el tratamiento puede dividirse por etapas.}}</p></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="seccion" aria-labelledby="t-cierre">
+    <div class="contenedor">
+      <div class="cierre aparecer">
+        <img src="https://images.unsplash.com/photo-1606811841689-23dfddce3e95?auto=format&fit=crop&w=1600&q=70" alt="Odontólogo explicando una tomografía a una paciente" loading="lazy">
+        <h2 id="t-cierre">Una evaluación aclara todo: qué hace falta, cuánto cuesta y cuánto lleva</h2>
+        <p>Con la tomografía y el plan por escrito, se decide con información y sin apuro.</p>
+        <div class="acciones">
+          <a class="boton boton-blanco" href="#turnos" data-ir="turnos"><svg class="i"><use href="#i-calendario"/></svg>Reservar evaluación</a>
+          <a class="boton boton-transparente" data-solo-whatsapp href="https://wa.me/5491100000000?text=Hola%2C%20quiero%20pedir%20una%20evaluaci%C3%B3n%20para%20implantes." target="_blank" rel="noopener"><svg class="i"><use href="#i-chat"/></svg>Escribir por WhatsApp</a>
+          <a class="boton boton-transparente" data-sin-whatsapp hidden href="tel:+5491100000000"><svg class="i"><use href="#i-tel"/></svg>Llamar</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</section>
+
+<!-- ============ SOLUCIONES ============ -->
+<section data-pagina="soluciones" aria-labelledby="t-soluciones" hidden>
+  <div class="encabezado">
+    <div class="contenedor">
+      <p class="migas"><a href="#inicio" data-ir="inicio">Inicio</a> / Soluciones</p>
+      <h1 id="t-soluciones" tabindex="-1">Una solución <em class="acento">para cada caso</em></h1>
+      <p class="bajada-seccion">De un diente a la boca completa. Cada una con en qué consiste, cuánto lleva, cuántas visitas y desde cuánto cuesta.</p>
+    </div>
+  </div>
+  <section class="seccion" style="padding-top:0">
+    <div class="contenedor">
+      <div class="chips" id="filtro-soluciones" role="group" aria-label="Filtrar soluciones">
+        <button type="button" class="chip" data-v="todas" aria-pressed="true">Todas</button>
+        <button type="button" class="chip" data-v="uno" aria-pressed="false">Un diente</button>
+        <button type="button" class="chip" data-v="varios" aria-pressed="false">Varios dientes</button>
+        <button type="button" class="chip" data-v="completa" aria-pressed="false">Boca completa</button>
+        <button type="button" class="chip" data-v="hueso" aria-pressed="false">Hueso y preparación</button>
+      </div>
+      <div class="soluciones" id="lista-soluciones"></div>
+      <p class="nota-ejemplo"><svg class="i"><use href="#i-foto"/></svg><span>Valores de referencia de ejemplo e imágenes ilustrativas para esta propuesta: acá van los de {{nombre}}. El presupuesto final se define en la evaluación.</span></p>
+    </div>
+  </section>
+  <section class="seccion blanca">
+    <div class="contenedor dos-columnas">
+      <div>
+        <span class="etiqueta">¿Cuál corresponde?</span>
+        <h2 class="titulo-seccion">Un test de un minuto <em class="acento">lo orienta</em></h2>
+      </div>
+      <div>
+        <p class="bajada-seccion">Se marcan los dientes que faltan en un dibujo de la boca, se responden cuatro preguntas y aparece la solución que suele indicarse, con su tiempo y su costo de referencia. El resultado se puede mandar para que lo vea el equipo.</p>
+        <div class="acciones" style="margin-top:1.4rem"><a class="boton boton-marca" href="#evaluacion" data-ir="evaluacion"><svg class="i"><use href="#i-dientes"/></svg>Hacer el test</a><a class="boton boton-borde" href="#costos" data-ir="costos"><svg class="i"><use href="#i-precio"/></svg>Calcular costos</a></div>
+      </div>
+    </div>
+  </section>
+</section>
+
+<!-- ============ TEST DE UN MINUTO ============ -->
+<section data-pagina="evaluacion" aria-labelledby="t-evaluacion" hidden>
+  <div class="encabezado">
+    <div class="contenedor">
+      <p class="migas"><a href="#inicio" data-ir="inicio">Inicio</a> / Test de 1 minuto</p>
+      <h1 id="t-evaluacion" tabindex="-1">Un minuto para saber <em class="acento">qué solución corresponde</em></h1>
+      <p class="bajada-seccion">Marcar los dientes que faltan y responder cuatro preguntas. Al final aparece una orientación con tiempos y costos de referencia, para mandarla al equipo si se quiere.</p>
+    </div>
+  </div>
+  <section class="seccion" style="padding-top:0">
+    <div class="contenedor">
+      <div class="test" id="test">
+        <div class="test-progreso"><div class="barra" aria-hidden="true"><span id="test-barra"></span></div><p id="test-paso-texto" aria-live="polite">Paso 1 de 5</p></div>
+
+        <div class="test-paso" data-paso="1">
+          <h2>Los dientes que faltan</h2>
+          <p class="ayuda">Tocar cada diente que falta o que hay que sacar. Si no se sabe con certeza, se puede seguir sin marcar nada.</p>
+          <div class="boca-grilla">
+            <svg class="boca" id="boca" viewBox="0 18 340 384" role="group" aria-label="Dibujo de la boca: tocar los dientes que faltan"></svg>
+            <div class="boca-lado">
+              <div class="contador"><div><b id="c-arriba">0</b><small>Faltan arriba</small></div><div><b id="c-abajo">0</b><small>Faltan abajo</small></div></div>
+              <div class="chips">
+                <button type="button" class="chip" id="todos-arriba" aria-pressed="false">Faltan todos los de arriba</button>
+                <button type="button" class="chip" id="todos-abajo" aria-pressed="false">Faltan todos los de abajo</button>
+                <button type="button" class="chip" id="borrar-boca" aria-pressed="false">Borrar</button>
+              </div>
+              <div class="leyenda"><span><i></i>Diente propio</span><span><i class="falta"></i>Falta o hay que sacarlo</span></div>
+              <p class="aviso-salud" style="margin-top:0"><svg class="i"><use href="#i-info"/></svg>El dibujo se ve de frente: la derecha del paciente queda a la izquierda.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="test-paso" data-paso="2" hidden>
+          <h2>Lo que uso hoy</h2>
+          <p class="ayuda">Para saber de dónde se parte.</p>
+          <div class="opciones" id="t-usa">
+            <button type="button" class="opcion" data-v="nada" aria-pressed="true"><span class="marca-opcion"></span>Nada: tengo el espacio vacío</button>
+            <button type="button" class="opcion" data-v="parcial" aria-pressed="false"><span class="marca-opcion"></span>Una prótesis parcial que se saca</button>
+            <button type="button" class="opcion" data-v="puente" aria-pressed="false"><span class="marca-opcion"></span>Un puente o una corona que se mueve</button>
+            <button type="button" class="opcion" data-v="completa" aria-pressed="false"><span class="marca-opcion"></span>Una dentadura completa</button>
+          </div>
+        </div>
+
+        <div class="test-paso" data-paso="3" hidden>
+          <h2>Hueso y encías</h2>
+          <p class="ayuda">Se pueden marcar varias. No cambia si se puede o no: cambia cómo se planifica.</p>
+          <div class="opciones multiple" id="t-hueso">
+            <button type="button" class="opcion" data-v="hueso" aria-pressed="false"><span class="marca-opcion"></span>Me dijeron que me falta hueso</button>
+            <button type="button" class="opcion" data-v="encias" aria-pressed="false"><span class="marca-opcion"></span>Me sangran las encías o se me mueven dientes</button>
+            <button type="button" class="opcion" data-v="fumo" aria-pressed="false"><span class="marca-opcion"></span>Fumo</button>
+            <button type="button" class="opcion" data-v="anos" aria-pressed="false"><span class="marca-opcion"></span>Hace años que me falta el diente</button>
+          </div>
+        </div>
+
+        <div class="test-paso" data-paso="4" hidden>
+          <h2>Lo más importante para mí</h2>
+          <p class="ayuda">Una sola opción: ayuda a elegir entre soluciones posibles.</p>
+          <div class="opciones" id="t-prioridad">
+            <button type="button" class="opcion" data-v="rapido" aria-pressed="true"><span class="marca-opcion"></span>Tener dientes fijos rápido</button>
+            <button type="button" class="opcion" data-v="precio" aria-pressed="false"><span class="marca-opcion"></span>Cuidar el presupuesto</button>
+            <button type="button" class="opcion" data-v="natural" aria-pressed="false"><span class="marca-opcion"></span>Que se vea lo más natural posible</button>
+            <button type="button" class="opcion" data-v="miedo" aria-pressed="false"><span class="marca-opcion"></span>No pasarla mal: me da miedo</button>
+          </div>
+        </div>
+
+        <div class="test-paso" data-paso="5" hidden>
+          <h2>Para cuándo y desde dónde</h2>
+          <h3 class="grupo">Para cuándo</h3>
+          <div class="opciones" id="t-cuando">
+            <button type="button" class="opcion" data-v="ya" aria-pressed="true"><span class="marca-opcion"></span>Lo antes posible</button>
+            <button type="button" class="opcion" data-v="meses" aria-pressed="false"><span class="marca-opcion"></span>En los próximos meses</button>
+            <button type="button" class="opcion" data-v="averiguando" aria-pressed="false"><span class="marca-opcion"></span>Estoy averiguando</button>
+          </div>
+          <h3 class="grupo">Desde dónde</h3>
+          <div class="opciones" id="t-donde">
+            <button type="button" class="opcion" data-v="cerca" aria-pressed="true"><span class="marca-opcion"></span>Vivo cerca</button>
+            <button type="button" class="opcion" data-v="lejos" aria-pressed="false"><span class="marca-opcion"></span>Vengo de otra ciudad</button>
+          </div>
+        </div>
+
+        <div class="test-paso" data-paso="6" hidden>
+          <div class="resultado">
+            <div class="resultado-principal">
+              <span class="etiqueta">Orientación según tus respuestas</span>
+              <h3 id="r-titulo"></h3>
+              <p id="r-texto" style="color:rgba(255,255,255,.8)"></p>
+              <ul class="plan" id="r-plan"></ul>
+              <div class="tiempos" id="r-tiempos"></div>
+              <div>
+                <p class="rotulo-chico">Inversión de referencia</p>
+                <p class="monto-grande" id="r-monto"></p>
+                <small id="r-cuota" style="color:rgba(255,255,255,.7)"></small>
+              </div>
+              <div class="acciones">
+                <button type="button" class="boton boton-blanco" id="r-enviar"><svg class="i"><use href="#i-chat"/></svg>Enviar mi resultado</button>
+                <a class="boton boton-transparente" href="#turnos" data-ir="turnos" data-motivo="evaluacion"><svg class="i"><use href="#i-calendario"/></svg>Reservar evaluación</a>
+              </div>
+            </div>
+            <div class="notas">
+              <h3 style="font-size:1.4rem">A tener en cuenta</h3>
+              <div id="r-notas" class="notas"></div>
+              <p class="aviso-salud"><svg class="i"><use href="#i-info"/></svg>Es una orientación general, no un diagnóstico. El tratamiento y el presupuesto se definen en la evaluación, con tomografía.</p>
+              <div class="acciones"><a class="enlace" href="#costos" data-ir="costos" id="r-costos">Ver el detalle de costos <svg class="i"><use href="#i-flecha"/></svg></a></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="test-nav">
+          <button type="button" class="boton boton-borde" id="test-atras" disabled>Atrás</button>
+          <button type="button" class="boton boton-marca" id="test-siguiente">Siguiente<svg class="i"><use href="#i-flecha"/></svg></button>
+        </div>
+      </div>
+      <p class="nota-ejemplo"><svg class="i"><use href="#i-foto"/></svg><span>Valores de referencia de ejemplo para esta propuesta: en el sitio de {{nombre}} van sus precios y sus planes.</span></p>
+    </div>
+  </section>
+</section>
+
+<!-- ============ COSTOS Y CUOTAS ============ -->
+<section data-pagina="costos" aria-labelledby="t-costos" hidden>
+  <div class="encabezado">
+    <div class="contenedor">
+      <p class="migas"><a href="#inicio" data-ir="inicio">Inicio</a> / Costos y cuotas</p>
+      <h1 id="t-costos" tabindex="-1">Costos claros <em class="acento">y en cuotas</em></h1>
+      <p class="bajada-seccion">Un cálculo de referencia en un minuto, con lo que incluye cada etapa. El presupuesto final se entrega por escrito después de la evaluación.</p>
+    </div>
+  </div>
+  <section class="seccion" style="padding-top:0">
+    <div class="contenedor presupuestador">
+      <div class="panel">
+        <div class="bloque-paso">
+          <h2><span class="num">1</span>La solución</h2>
+          <div class="opciones" id="p-solucion"></div>
+        </div>
+        <div class="bloque-paso">
+          <h2><span class="num">2</span>Cuántos</h2>
+          <div class="rango-cabeza"><label for="p-cantidad" id="p-cantidad-rotulo">Implantes</label><output id="p-cantidad-txt" for="p-cantidad">1</output></div>
+          <input type="range" id="p-cantidad" min="1" max="8" value="1">
+          <small id="p-cantidad-ayuda" style="color:var(--tinta-3)"></small>
+        </div>
+        <div class="bloque-paso">
+          <h2><span class="num">3</span>Si hace falta</h2>
+          <div class="opciones multiple" id="p-extras">
+            <button type="button" class="opcion" data-v="injerto" aria-pressed="false"><span class="marca-opcion"></span>Injerto de hueso</button>
+            <button type="button" class="opcion" data-v="seno" aria-pressed="false"><span class="marca-opcion"></span>Elevación de seno</button>
+            <button type="button" class="opcion" data-v="sedacion" aria-pressed="false"><span class="marca-opcion"></span>Sedación consciente</button>
+            <button type="button" class="opcion" data-v="provisorio" aria-pressed="false"><span class="marca-opcion"></span>Provisorio inmediato</button>
+          </div>
+        </div>
+      </div>
+      <aside class="total" aria-live="polite">
+        <div><span class="rotulo-chico">Inversión estimada</span><p class="monto-grande" id="p-total"></p><small id="p-detalle"></small></div>
+        <ul class="desglose" id="p-desglose"></ul>
+        <div class="cuotas-caja">
+          <div class="rango-cabeza"><label for="p-anticipo">Anticipo</label><output id="p-anticipo-txt" for="p-anticipo">20 %</output></div>
+          <input type="range" id="p-anticipo" min="0" max="50" step="10" value="20">
+          <div class="chips" id="p-cuotas" role="group" aria-label="Cantidad de cuotas">
+            <button type="button" class="chip" data-v="1" aria-pressed="false">1</button>
+            <button type="button" class="chip" data-v="3" aria-pressed="false">3</button>
+            <button type="button" class="chip" data-v="6" aria-pressed="false">6</button>
+            <button type="button" class="chip" data-v="9" aria-pressed="false">9</button>
+            <button type="button" class="chip" data-v="12" aria-pressed="true">12</button>
+          </div>
+          <p class="cuota-grande" id="p-cuota"></p>
+          <small>Cuotas sin interés: condiciones de ejemplo, según el medio de pago.</small>
+        </div>
+        <div class="acciones">
+          <button type="button" class="boton boton-blanco" data-solo-whatsapp id="p-enviar"><svg class="i"><use href="#i-chat"/></svg>Pedir el presupuesto formal</button>
+          <a class="boton boton-blanco" data-sin-whatsapp hidden href="tel:+5491100000000"><svg class="i"><use href="#i-tel"/></svg>Llamar para el presupuesto</a>
+        </div>
+      </aside>
+    </div>
+    <div class="contenedor"><p class="nota-ejemplo"><svg class="i"><use href="#i-foto"/></svg><span>Valores de referencia de ejemplo para esta propuesta: acá van los precios y las condiciones de pago de {{nombre}}.</span></p></div>
+  </section>
+  <section class="seccion blanca" aria-labelledby="t-pagos">
+    <div class="contenedor">
+      <div class="cabeza-seccion"><div><span class="etiqueta">Formas de pago</span><h2 class="titulo-seccion" id="t-pagos">Pagar a medida que <em class="acento">avanza</em></h2></div></div>
+      <div class="grilla-4">
+        <article class="tarjeta aparecer"><span class="icono"><svg class="i"><use href="#i-calendario"/></svg></span><h3>Por etapas</h3><p>Una parte en la cirugía y el resto con los dientes definitivos. Nada por adelantado de lo que todavía no se hizo.</p></article>
+        <article class="tarjeta aparecer"><span class="icono"><svg class="i"><use href="#i-tarjeta"/></svg></span><h3>Cuotas con tarjeta</h3><p>Planes de cuotas según el banco y la promoción vigente, informados en el presupuesto.</p></article>
+        <article class="tarjeta aparecer"><span class="icono"><svg class="i"><use href="#i-precio"/></svg></span><h3>Transferencia o efectivo</h3><p>Con las condiciones por escrito y un comprobante por cada pago.</p></article>
+        <article class="tarjeta aparecer"><span class="icono"><svg class="i"><use href="#i-escudo"/></svg></span><h3>Con cobertura</h3><p>Si hay <span data-p="cobertura">obra social o prepaga</span>, se consulta qué parte reconoce antes de empezar.</p></article>
+      </div>
+      <div class="grilla-2" style="margin-top:1.4rem">
+        <article class="tarjeta aparecer"><h3>El presupuesto incluye</h3><ul class="lista-check"><li><svg class="i"><use href="#i-check"/></svg>Tomografía y planificación digital</li><li><svg class="i"><use href="#i-check"/></svg>Cirugía, implantes y pilares</li><li><svg class="i"><use href="#i-check"/></svg>Provisorios, si el plan los lleva</li><li><svg class="i"><use href="#i-check"/></svg>Dientes definitivos a medida</li><li><svg class="i"><use href="#i-check"/></svg>Controles del primer año</li></ul></article>
+        <article class="tarjeta aparecer"><h3>Se avisa antes, si hace falta</h3><ul class="lista-check"><li><svg class="i"><use href="#i-info"/></svg>Tratamientos previos de encías o caries</li><li><svg class="i"><use href="#i-info"/></svg>Injertos que se deciden durante la cirugía</li><li><svg class="i"><use href="#i-info"/></svg>Medicación indicada por el profesional</li><li><svg class="i"><use href="#i-info"/></svg>Cambios en el plan: siempre por escrito y antes de hacerlos</li></ul></article>
+      </div>
+    </div>
+  </section>
+</section>
+
+<!-- ============ EL PROCESO ============ -->
+<section data-pagina="proceso" aria-labelledby="t-proceso" hidden>
+  <div class="encabezado">
+    <div class="contenedor">
+      <p class="migas"><a href="#inicio" data-ir="inicio">Inicio</a> / El proceso</p>
+      <h1 id="t-proceso" tabindex="-1">El tratamiento, <em class="acento">paso a paso</em></h1>
+      <p class="bajada-seccion">Qué pasa en cada etapa, cuánto dura y qué hace falta hacer. Con carga inmediata (dientes provisorios enseguida) o con el método convencional.</p>
+    </div>
+  </div>
+  <section class="seccion" style="padding-top:0">
+    <div class="contenedor">
+      <div class="chips" id="modo-proceso" role="group" aria-label="Método" style="margin-bottom:1.2rem">
+        <button type="button" class="chip" data-v="inmediata" aria-pressed="true">Con carga inmediata</button>
+        <button type="button" class="chip" data-v="convencional" aria-pressed="false">Convencional</button>
+      </div>
+      <div class="gantt aparecer"><div class="gantt-interior" id="gantt"></div>
+        <div class="gantt-leyenda"><span><i></i>En la clínica</span><span><i class="suave"></i>En casa, con controles</span><span><i class="provisorio"></i>Con dientes provisorios</span></div>
+      </div>
+      <div class="linea-pasos">
+        <div class="lista-pasos-proceso" id="pasos-proceso" role="tablist" aria-label="Etapas"></div>
+        <article class="paso-detalle" id="paso-detalle" role="tabpanel" aria-live="polite"></article>
+      </div>
+    </div>
+  </section>
+  <section class="seccion blanca" aria-labelledby="t-recuperacion">
+    <div class="contenedor">
+      <div class="cabeza-seccion"><div><span class="etiqueta">Después de la cirugía</span><h2 class="titulo-seccion" id="t-recuperacion">Guía de <em class="acento">recuperación</em></h2><p class="bajada-seccion">Indicaciones generales: en cada caso se entregan por escrito las del profesional.</p></div></div>
+      <div class="pestanas chips" id="pestanas-recuperacion" role="tablist" aria-label="Momentos">
+        <button type="button" class="chip" data-v="24h" aria-pressed="true">Primeras 24 h</button>
+        <button type="button" class="chip" data-v="semana" aria-pressed="false">Primera semana</button>
+        <button type="button" class="chip" data-v="mes" aria-pressed="false">Primer mes</button>
+        <button type="button" class="chip" data-v="siempre" aria-pressed="false">Para siempre</button>
+      </div>
+      <div class="recuperacion" id="recuperacion"></div>
+    </div>
+  </section>
+  <section class="seccion" aria-labelledby="t-seguridad">
+    <div class="contenedor">
+      <div class="cabeza-seccion"><div><span class="etiqueta">Seguridad</span><h2 class="titulo-seccion" id="t-seguridad">Lo que no se ve <em class="acento">también importa</em></h2></div></div>
+      <div class="grilla-3">
+        <article class="tarjeta aparecer"><span class="icono"><svg class="i"><use href="#i-escudo"/></svg></span><h3>Bioseguridad</h3><p>Instrumental esterilizado y controlado en cada cirugía, con material descartable.</p></article>
+        <article class="tarjeta aparecer"><span class="icono"><svg class="i"><use href="#i-documento"/></svg></span><h3>Consentimiento informado</h3><p>Cada procedimiento explicado, con sus alternativas y riesgos, y firmado antes de hacerlo.</p></article>
+        <article class="tarjeta aparecer"><span class="icono"><svg class="i"><use href="#i-diente"/></svg></span><h3>Tarjeta del implante</h3><p>La marca, el modelo y el lote de cada implante colocado, para tenerlos siempre.</p></article>
+        <article class="tarjeta aparecer"><span class="icono"><svg class="i"><use href="#i-escaner"/></svg></span><h3>Estudios antes de decidir</h3><p>Tomografía y análisis cuando corresponden, para planificar con precisión.</p></article>
+        <article class="tarjeta aparecer"><span class="icono"><svg class="i"><use href="#i-corazon"/></svg></span><h3>Salud general</h3><p>Antecedentes, medicación y estudios médicos revisados antes de la cirugía.</p></article>
+        <article class="tarjeta aparecer"><span class="icono"><svg class="i"><use href="#i-chat"/></svg></span><h3>Contacto después</h3><p>Un canal directo para dudas durante la recuperación, también el fin de semana.</p></article>
+      </div>
+    </div>
+  </section>
+</section>
+
+<!-- ============ LA CLÍNICA ============ -->
+<section data-pagina="clinica" aria-labelledby="t-clinica" hidden>
+  <div class="encabezado">
+    <div class="contenedor">
+      <p class="migas"><a href="#inicio" data-ir="inicio">Inicio</a> / La clínica</p>
+      <h1 id="t-clinica" tabindex="-1">Un equipo dedicado <em class="acento">a los implantes</em></h1>
+    </div>
+  </div>
+  <section class="seccion" style="padding-top:0">
+    <div class="contenedor media">
+      <img class="aparecer" src="https://images.unsplash.com/photo-1629909613654-28e377c37b09?auto=format&fit=crop&w=1200&q=70" alt="Consultorio odontológico luminoso" loading="lazy">
+      <div>
+        <span class="etiqueta">Quiénes somos</span>
+        <p class="bajada-seccion" style="margin-top:1rem;font-size:1.15rem;color:var(--tinta)">{{sobre|Somos un equipo dedicado a la implantología y la rehabilitación oral: diagnóstico en 3D, planificación digital y un plan por escrito para que cada paciente sepa qué se le va a hacer, cuánto cuesta y cuánto lleva.}}</p>
+        <ul class="lista-check" style="margin-top:1.4rem">
+          <li><svg class="i"><use href="#i-check"/></svg>Un profesional a cargo de cada tratamiento, de la evaluación a los controles</li>
+          <li><svg class="i"><use href="#i-check"/></svg>Tomografía y planificación en la misma clínica</li>
+          <li><svg class="i"><use href="#i-check"/></svg>Presupuesto por escrito y cuotas</li>
+        </ul>
+        <p class="google" data-radar-si="puntaje"><svg class="i"><use href="#i-estrella"/></svg>{{puntaje}} en Google · {{resenas}} reseñas</p>
+      </div>
+    </div>
+  </section>
+  <section class="seccion blanca" aria-labelledby="t-equipo">
+    <div class="contenedor">
+      <div class="cabeza-seccion"><div><span class="etiqueta">Equipo</span><h2 class="titulo-seccion" id="t-equipo">Profesionales que <em class="acento">explican y acompañan</em></h2></div></div>
+      <div class="grilla-3">
+        <article class="persona aparecer"><img src="https://images.unsplash.com/photo-1588776813677-77aaf5595b83?auto=format&fit=crop&w=800&q=70" alt="Cirujano con lupas de aumento" loading="lazy"><div class="cuerpo"><h3>Nombre del profesional</h3><p class="rol">Implantología y cirugía</p><p class="registro"><span data-p="matricula">Matrícula</span>: a completar</p></div></article>
+        <article class="persona aparecer"><img src="https://images.unsplash.com/photo-1683520701349-3475cc3044c8?auto=format&fit=crop&w=800&q=70" alt="Odontóloga mostrando un espejo a una paciente" loading="lazy"><div class="cuerpo"><h3>Nombre del profesional</h3><p class="rol">Prótesis y estética</p><p class="registro"><span data-p="matricula">Matrícula</span>: a completar</p></div></article>
+        <article class="persona aparecer"><img src="https://images.unsplash.com/photo-1758691462651-611d730c5272?auto=format&fit=crop&w=800&q=70" alt="Profesional de la salud en su escritorio" loading="lazy"><div class="cuerpo"><h3>Nombre del profesional</h3><p class="rol">Atención al paciente y presupuestos</p><p class="registro">Coordinación de agenda y pagos</p></div></article>
+      </div>
+      <p class="nota-ejemplo"><svg class="i"><use href="#i-foto"/></svg><span>Equipo de ejemplo: acá van los profesionales de {{nombre}}, con su especialidad y su registro.</span></p>
+    </div>
+  </section>
+  <section class="seccion" aria-labelledby="t-tecnologia">
+    <div class="contenedor media">
+      <div>
+        <span class="etiqueta">Tecnología</span>
+        <h2 class="titulo-seccion" id="t-tecnologia">Planificar en 3D <em class="acento">antes de operar</em></h2>
+        <div class="tecno-lista">
+          <div class="tecno-item aparecer"><span class="icono"><svg class="i"><use href="#i-escaner"/></svg></span><b>Tomografía 3D</b><p>Muestra el hueso, los nervios y los senos en tres dimensiones.</p></div>
+          <div class="tecno-item aparecer"><span class="icono"><svg class="i"><use href="#i-dientes"/></svg></span><b>Escáner intraoral</b><p>Las medidas de la boca sin pastas, en pocos minutos.</p></div>
+          <div class="tecno-item aparecer"><span class="icono"><svg class="i"><use href="#i-check"/></svg></span><b>Cirugía guiada</b><p>Una guía a medida lleva cada implante al lugar planificado.</p></div>
+          <div class="tecno-item aparecer"><span class="icono"><svg class="i"><use href="#i-corazon"/></svg></span><b>Sedación consciente</b><p>Para atravesar la cirugía tranquilo, con control médico.</p></div>
+        </div>
+      </div>
+      <img class="aparecer" src="https://images.unsplash.com/photo-1600170311833-c2cf5280ce49?auto=format&fit=crop&w=1200&q=70" alt="Tomografía dental en una tableta" loading="lazy">
+    </div>
+  </section>
+  <section class="seccion oscura" aria-labelledby="t-viaje">
+    <div class="contenedor viaje">
+      <div>
+        <span class="etiqueta"><svg class="i"><use href="#i-avion"/></svg>Pacientes de otras ciudades</span>
+        <h2 class="titulo-seccion" id="t-viaje">Cuántos viajes <em class="acento">hacen falta</em></h2>
+        <p class="bajada-seccion">Con los estudios previos se puede hacer una pre-evaluación a distancia y organizar el tratamiento en pocos viajes.</p>
+        <div class="chips" id="viaje-solucion" role="group" aria-label="Solución" style="margin-top:1.4rem">
+          <button type="button" class="chip" data-v="unitario" aria-pressed="true">Uno o varios implantes</button>
+          <button type="button" class="chip" data-v="arcada" aria-pressed="false">Arcada fija</button>
+          <button type="button" class="chip" data-v="injerto" aria-pressed="false">Con injerto</button>
+        </div>
+        <div class="acciones" style="margin-top:1.6rem">
+          <a class="boton boton-blanco" data-solo-whatsapp href="https://wa.me/5491100000000?text=Hola%2C%20vivo%20en%20otra%20ciudad%20y%20quiero%20mandar%20mis%20estudios%20para%20una%20pre-evaluaci%C3%B3n." target="_blank" rel="noopener"><svg class="i"><use href="#i-chat"/></svg>Mandar mis estudios</a>
+          <a class="boton boton-blanco" data-sin-whatsapp hidden href="tel:+5491100000000"><svg class="i"><use href="#i-tel"/></svg>Llamar</a>
+        </div>
+      </div>
+      <div class="viaje-plan" id="viaje-plan" aria-live="polite"></div>
+    </div>
+  </section>
+  <section class="seccion" aria-labelledby="t-ubicacion">
+    <div class="contenedor media" style="align-items:stretch">
+      <div>
+        <span class="etiqueta">Dónde estamos</span>
+        <h2 class="titulo-seccion" id="t-ubicacion">Cómo <em class="acento">llegar</em></h2>
+        <div class="canales" style="margin-top:1.4rem">
+          <a class="canal" data-radar-si="direccion" href="https://www.google.com/maps" target="_blank" rel="noopener"><span class="icono"><svg class="i"><use href="#i-pin"/></svg></span><span><b>{{direccion}}</b><small>Abrir en el mapa</small></span></a>
+          <a class="canal" data-solo-whatsapp href="https://wa.me/5491100000000?text=Hola%2C%20quiero%20hacer%20una%20consulta." target="_blank" rel="noopener"><span class="icono"><svg class="i"><use href="#i-chat"/></svg></span><span><b>WhatsApp</b><small>Respondemos en el día</small></span></a>
+          <a class="canal" href="tel:+5491100000000"><span class="icono"><svg class="i"><use href="#i-tel"/></svg></span><span><b>{{telefono|Llamar}}</b><small>Atención por teléfono</small></span></a>
+          <div class="canal"><span class="icono"><svg class="i"><use href="#i-reloj"/></svg></span><span><b>Lunes a viernes de 9 a 19 h · Sábados de 9 a 13 h</b><small>Horarios de ejemplo</small></span></div>
+        </div>
+      </div>
+      <iframe class="mapa aparecer" title="Mapa de la clínica" src="https://maps.google.com/maps?q=Buenos%20Aires&z=13&output=embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+    </div>
+  </section>
+</section>
+
+<!-- ============ TURNOS ============ -->
+<section data-pagina="turnos" aria-labelledby="t-turnos" hidden>
+  <div class="encabezado">
+    <div class="contenedor">
+      <p class="migas"><a href="#inicio" data-ir="inicio">Inicio</a> / Pedir <span data-p="turno">turno</span></p>
+      <h1 id="t-turnos" tabindex="-1">Pedir <span data-p="turno">turno</span> <em class="acento">online</em></h1>
+      <p class="bajada-seccion">Elegir el motivo, el día y el horario. La clínica confirma por mensaje en el día.</p>
+    </div>
+  </div>
+  <section class="seccion" style="padding-top:0">
+    <div class="contenedor reserva">
+      <div class="panel">
+        <div class="bloque-paso">
+          <h2><span class="num">1</span>Motivo</h2>
+          <div class="opciones" id="r-motivo">
+            <button type="button" class="opcion" data-v="evaluacion" aria-pressed="true"><span class="marca-opcion"></span>Primera evaluación para implantes</button>
+            <button type="button" class="opcion" data-v="opinion" aria-pressed="false"><span class="marca-opcion"></span>Segunda opinión sobre un presupuesto</button>
+            <button type="button" class="opcion" data-v="arcada" aria-pressed="false"><span class="marca-opcion"></span>Dientes fijos en el día (arcada completa)</button>
+            <button type="button" class="opcion" data-v="control" aria-pressed="false"><span class="marca-opcion"></span>Control o urgencia de un paciente</button>
+          </div>
+        </div>
+        <div class="bloque-paso">
+          <h2><span class="num">2</span>Modalidad</h2>
+          <div class="chips" id="r-modalidad" role="group" aria-label="Modalidad">
+            <button type="button" class="chip" data-v="presencial" aria-pressed="true">En la clínica</button>
+            <button type="button" class="chip" data-v="video" aria-pressed="false"><svg class="i"><use href="#i-video"/></svg>Videollamada previa</button>
+          </div>
+        </div>
+        <div class="bloque-paso">
+          <h2><span class="num">3</span>Día</h2>
+          <div class="dias" id="r-dias" role="group" aria-label="Días disponibles"></div>
+        </div>
+        <div class="bloque-paso">
+          <h2><span class="num">4</span>Horario</h2>
+          <div class="horarios" id="r-horas" role="group" aria-label="Horarios"></div>
+        </div>
+        <div class="bloque-paso">
+          <h2><span class="num">5</span>Datos</h2>
+          <div class="grilla-2">
+            <div class="campo"><label for="r-nombre">Nombre y apellido</label><input id="r-nombre" autocomplete="name" placeholder="Por ejemplo: Ana Pérez"></div>
+            <div class="campo"><label for="r-primera">¿Primera vez en la clínica?</label><select id="r-primera"><option value="si">Sí, primera vez</option><option value="no">No, ya soy paciente</option></select></div>
+          </div>
+          <div class="campo"><label for="r-comentario">Algo para contar antes <span style="font-weight:500;color:var(--tinta-3)">(opcional)</span></label><textarea id="r-comentario" placeholder="Por ejemplo: tengo una tomografía de hace un año"></textarea></div>
+        </div>
+      </div>
+      <aside class="turno-resumen" aria-live="polite">
+        <span class="rotulo-chico">Tu pedido</span>
+        <h2 id="r-titulo-resumen">Primera evaluación</h2>
+        <dl id="r-resumen"></dl>
+        <button type="button" class="boton boton-blanco" data-solo-whatsapp id="r-confirmar"><svg class="i"><use href="#i-chat"/></svg>Reservar este horario</button>
+        <a class="boton boton-blanco" data-sin-whatsapp hidden href="tel:+5491100000000"><svg class="i"><use href="#i-tel"/></svg>Llamar para confirmarlo</a>
+        <small>Agenda de ejemplo: en el sitio de {{nombre}} se conecta con su agenda real y la reserva queda confirmada al instante.</small>
+      </aside>
+    </div>
+  </section>
+  <section class="seccion blanca" aria-labelledby="t-llevar">
+    <div class="contenedor dos-columnas">
+      <div>
+        <span class="etiqueta">Antes de venir</span>
+        <h2 class="titulo-seccion" id="t-llevar">Qué llevar a la <em class="acento">primera consulta</em></h2>
+        <p class="bajada-seccion">La evaluación dura entre 45 y 60 minutos e incluye el examen, las fotos y, si hace falta, la tomografía.</p>
+      </div>
+      <ul class="lista-check" style="font-size:1.05rem;gap:.8rem">
+        <li><svg class="i"><use href="#i-check"/></svg>Documento y, si hay, los datos de la <span data-p="cobertura">obra social o prepaga</span></li>
+        <li><svg class="i"><use href="#i-check"/></svg>Radiografías, tomografías o presupuestos anteriores</li>
+        <li><svg class="i"><use href="#i-check"/></svg>La lista de medicamentos que se toman</li>
+        <li><svg class="i"><use href="#i-check"/></svg>Estudios médicos recientes, si hay alguna condición de salud</li>
+        <li><svg class="i"><use href="#i-check"/></svg>La prótesis que se usa hoy, si se usa una</li>
+      </ul>
+    </div>
+  </section>
+</section>
+
+</main>
+
+<dialog class="ventana" id="ventana-solucion" aria-labelledby="vs-titulo">
+  <div class="ventana-foto"><img id="vs-foto" src="" alt=""><button type="button" class="ventana-cerrar" data-cerrar aria-label="Cerrar"><svg class="i"><use href="#i-x"/></svg></button></div>
+  <div class="ventana-cuerpo">
+    <div><span class="etiqueta" id="vs-etiqueta"></span><h2 id="vs-titulo" style="margin-top:.7rem"></h2><p id="vs-texto" style="margin-top:.6rem;color:var(--tinta-2)"></p></div>
+    <div class="tiempos" id="vs-tiempos"></div>
+    <div class="ficha-grilla">
+      <div><h4>Para quién es</h4><p id="vs-quien"></p></div>
+      <div><h4>Cómo es</h4><ol class="lista-pasos" id="vs-pasos"></ol></div>
+      <div><h4>El presupuesto incluye</h4><ul class="lista-check" id="vs-incluye"></ul></div>
+      <div><h4>Después</h4><p id="vs-despues"></p></div>
+    </div>
+    <p class="aviso-salud"><svg class="i"><use href="#i-info"/></svg>Información orientativa: la indicación, los tiempos y el costo final se definen en la evaluación.</p>
+    <div class="pie-ventana">
+      <div class="precio"><small>Desde</small><b id="vs-precio"></b><small>(valor de ejemplo)</small></div>
+      <div class="acciones">
+        <button type="button" class="boton boton-borde boton-chico" id="vs-calcular"><svg class="i"><use href="#i-precio"/></svg>Calcular con cuotas</button>
+        <a class="boton boton-marca boton-chico" data-solo-whatsapp id="vs-consultar" href="https://wa.me/5491100000000" target="_blank" rel="noopener"><svg class="i"><use href="#i-chat"/></svg>Consultar</a>
+        <a class="boton boton-marca boton-chico" data-sin-whatsapp hidden href="tel:+5491100000000"><svg class="i"><use href="#i-tel"/></svg>Llamar</a>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<footer class="pie">
+  <div class="contenedor">
+    <div class="pie-grilla">
+      <div>
+        <a class="logo" href="#inicio" data-ir="inicio"><span class="logo-marca" aria-hidden="true"><svg class="i"><use href="#i-diente"/></svg></span><span data-radar="logo">{{nombre}}</span></a>
+        <p style="margin-top:1rem;max-width:36ch">Implantes, carga inmediata y prótesis fijas<span data-radar-si="ciudad"> en {{ciudad}}</span>, con diagnóstico en 3D y presupuesto por escrito.</p>
+        <p class="google" data-radar-si="puntaje" style="color:#fff"><svg class="i"><use href="#i-estrella"/></svg>{{puntaje}} en Google · {{resenas}} reseñas</p>
+      </div>
+      <div>
+        <h3>Páginas</h3>
+        <ul>
+          <li><a href="#soluciones" data-ir="soluciones">Soluciones</a></li>
+          <li><a href="#evaluacion" data-ir="evaluacion">Test de 1 minuto</a></li>
+          <li><a href="#costos" data-ir="costos">Costos y cuotas</a></li>
+          <li><a href="#proceso" data-ir="proceso">El proceso</a></li>
+          <li><a href="#clinica" data-ir="clinica">La clínica</a></li>
+          <li><a href="#turnos" data-ir="turnos">Pedir <span data-p="turno">turno</span></a></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Contacto</h3>
+        <ul>
+          <li data-solo-whatsapp><a href="https://wa.me/5491100000000" target="_blank" rel="noopener">WhatsApp</a></li>
+          <li><a href="tel:+5491100000000">{{telefono|Llamar}}</a></li>
+          <li data-radar-si="direccion"><a href="https://www.google.com/maps" target="_blank" rel="noopener">{{direccion}}</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Horarios</h3>
+        <ul>
+          <li>Lunes a viernes, de 9 a 19 h</li>
+          <li>Sábados, de 9 a 13 h</li>
+          <li style="color:rgba(255,255,255,.5)">Horarios de ejemplo</li>
+        </ul>
+      </div>
+    </div>
+    <div class="pie-legal">
+      <p>La información de este sitio es orientativa y no reemplaza la consulta con un profesional. Cada tratamiento se indica después de una evaluación individual y sus resultados dependen de cada paciente. Dirección odontológica: nombre y <span data-p="matricula">matrícula</span> del profesional a cargo.</p>
+      <div class="fila">
+        <span>© {{año}} {{nombre}}. Imágenes, profesionales y precios de ejemplo para esta propuesta.</span>
+        <span data-radar-si="marca">Sitio diseñado por {{marca}}</span>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<nav class="barra-movil" aria-label="Contacto rápido">
+  <a class="boton boton-marca" data-solo-whatsapp href="https://wa.me/5491100000000?text=Hola%2C%20quiero%20pedir%20una%20evaluaci%C3%B3n%20para%20implantes." target="_blank" rel="noopener"><svg class="i"><use href="#i-chat"/></svg>WhatsApp</a>
+  <a class="boton boton-borde" href="#turnos" data-ir="turnos"><svg class="i"><use href="#i-calendario"/></svg>Pedir <span data-p="turno">turno</span></a>
+</nav>
+
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const raiz = document.documentElement;
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const NOMBRE = (document.querySelector('.logo [data-radar="logo"]')?.textContent || '').trim();
+
+  // País y moneda: precios de referencia (de ejemplo) y palabras de cada país.
+  const PAIS = /^[A-Z]{2}$/.test(raiz.dataset.pais || '') ? raiz.dataset.pais : 'AR';
+  const MONEDA = /^[A-Z]{3}$/.test(raiz.dataset.moneda || '') ? raiz.dataset.moneda : 'USD';
+  const LOCALE = { AR: 'es-AR', ES: 'es-ES', MX: 'es-MX', US: 'es-US', CA: 'es-US' }[PAIS] || 'es-AR';
+  const PRECIOS = {
+    AR: { estudios: 90, unitario: 1100, puente: 2900, arcada: 6500, sobredentadura: 3200, postextraccion: 1300, injerto: 350, seno: 700, sedacion: 250, provisorio: 120 },
+    ES: { estudios: 120, unitario: 1300, puente: 3400, arcada: 8500, sobredentadura: 4200, postextraccion: 1500, injerto: 500, seno: 950, sedacion: 350, provisorio: 150 },
+    MX: { estudios: 2500, unitario: 22000, puente: 55000, arcada: 140000, sobredentadura: 65000, postextraccion: 25000, injerto: 8000, seno: 15000, sedacion: 5500, provisorio: 2500 },
+    US: { estudios: 350, unitario: 4200, puente: 10500, arcada: 22000, sobredentadura: 11000, postextraccion: 4700, injerto: 1200, seno: 2500, sedacion: 700, provisorio: 450 },
+    CA: { estudios: 450, unitario: 5000, puente: 12500, arcada: 26000, sobredentadura: 13000, postextraccion: 5600, injerto: 1500, seno: 3000, sedacion: 850, provisorio: 550 },
+  }[PAIS] || {};
+  const PALABRAS = {
+    turno: { ES: 'cita', MX: 'cita', US: 'cita', CA: 'cita' },
+    Turno: { ES: 'Cita', MX: 'Cita', US: 'Cita', CA: 'Cita' },
+    turnos: { ES: 'citas', MX: 'citas', US: 'citas', CA: 'citas' },
+    matricula: { ES: 'número de colegiado', MX: 'cédula profesional', US: 'licencia', CA: 'licencia' },
+    cobertura: { ES: 'seguro dental o mutua', MX: 'aseguradora', US: 'seguro dental', CA: 'seguro dental' },
+  };
+  const palabra = (k, defecto) => PALABRAS[k]?.[PAIS] || defecto;
+  $$('[data-p]').forEach((el) => { const p = PALABRAS[el.dataset.p]?.[PAIS]; if (p) el.textContent = p; });
+  const TURNO = palabra('turno', 'turno');
+  const dinero = (n) => new Intl.NumberFormat(LOCALE, { style: 'currency', currency: MONEDA, maximumFractionDigits: 0 }).format(n);
+  const paso = (PRECIOS.unitario || 1000) > 15000 ? 500 : 10;
+  const redondo = (n) => Math.round(n / paso) * paso;
+
+  // Sin WhatsApp, lo que solo sirve con WhatsApp se saca y aparece la opción de llamar.
+  const principal = $('#whatsapp-principal');
+  const conWhatsapp = /wa\.me|whatsapp\.com|^whatsapp:/i.test(principal.getAttribute('href') || '');
+  if (!conWhatsapp) {
+    $$('[data-solo-whatsapp]').forEach((el) => el.remove());
+    $$('[data-sin-whatsapp]').forEach((el) => { el.hidden = false; });
+    $$('a[href^="tel:"] use[href="#i-chat"]').forEach((u) => u.setAttribute('href', '#i-tel'));
+  }
+  const linkWhatsapp = (texto) => `${(principal.getAttribute('href') || '').split('?')[0]}?text=${encodeURIComponent(texto)}`;
+  const abrir = (texto) => {
+    let destino = principal.getAttribute('href') || '';
+    if (!destino || destino === '#') return;
+    const web = /^https?:/i.test(destino);
+    if (web) destino = linkWhatsapp(texto);
+    const a = document.createElement('a');
+    a.href = destino;
+    a.target = web ? '_blank' : '_self';
+    a.rel = 'noopener';
+    document.body.append(a);
+    a.click();
+    a.remove();
+  };
+  const saludo = () => `Hola${NOMBRE ? ` ${NOMBRE}` : ''},`;
+
+  // Navegación entre páginas, sin tocar la dirección (la demo se ve dentro de un iframe).
+  const paginas = $$('[data-pagina]');
+  const menu = $('#menu');
+  const botonMenu = $('#boton-menu');
+  const cerrarMenu = () => { menu.classList.remove('abierto'); botonMenu.setAttribute('aria-expanded', 'false'); };
+  const io = 'IntersectionObserver' in window ? new IntersectionObserver((entradas) => entradas.forEach((e) => {
+    if (e.isIntersecting) { e.target.classList.add('visible'); io.unobserve(e.target); }
+  }), { rootMargin: '0px 0px -6% 0px' }) : null;
+  const alMostrar = {};
+  function ir(nombre, { foco = true } = {}) {
+    const destino = paginas.find((p) => p.dataset.pagina === nombre) || paginas[0];
+    paginas.forEach((p) => { p.hidden = p !== destino; });
+    $$('.menu [data-ir]').forEach((a) => { if (a.dataset.ir === destino.dataset.pagina) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    cerrarMenu();
+    window.scrollTo(0, 0);
+    if (foco) destino.querySelector('h1')?.focus({ preventScroll: true });
+    $$('.aparecer:not(.visible)', destino).forEach((el) => (io ? io.observe(el) : el.classList.add('visible')));
+    alMostrar[destino.dataset.pagina]?.();
+  }
+  const antesDeIr = [];
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('[data-ir]');
+    if (!a) return;
+    e.preventDefault();
+    antesDeIr.forEach((fn) => fn(a));
+    ir(a.dataset.ir);
+  });
+  botonMenu.addEventListener('click', () => botonMenu.setAttribute('aria-expanded', String(menu.classList.toggle('abierto'))));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') cerrarMenu(); });
+  const cabecera = $('.cabecera');
+  window.addEventListener('scroll', () => cabecera.classList.toggle('con-borde', window.scrollY > 8), { passive: true });
+
+  // Grupos de botones de una sola opción (aria-pressed).
+  const valor = (grupo) => $(`${grupo} [aria-pressed="true"]`)?.dataset.v;
+  const elegidos = (grupo) => $$(`${grupo} [aria-pressed="true"]`).map((b) => b.dataset.v);
+  function elegir(grupo, v) { $$(`${grupo} [data-v]`).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === String(v)))); }
+  const alElegir = (grupo, fn, { multiple = false } = {}) => $$(`${grupo} [data-v]`).forEach((b) => b.addEventListener('click', () => {
+    if (multiple) b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true'));
+    else elegir(grupo, b.dataset.v);
+    fn?.(b.dataset.v, b);
+  }));
+  const cerrarVentana = (v) => (v.close ? v.close() : v.removeAttribute('open'));
+  const abrirVentana = (v) => (v.showModal ? v.showModal() : v.setAttribute('open', ''));
+  $$('dialog.ventana').forEach((v) => v.addEventListener('click', (e) => { if (e.target === v || e.target.closest('[data-cerrar]')) cerrarVentana(v); }));
+  const FOTO = (id, w = 900) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${w}&q=70`;
+  const animar = (el) => { el.classList.remove('cambia'); void el.offsetWidth; el.classList.add('cambia'); };
+
+  // Soluciones de ejemplo (de un diente a la boca completa).
+  const SOLUCIONES = [
+    { id: 'unitario', grupo: 'uno', nombre: 'Implante unitario', etiqueta: 'Falta un diente', foto: '1593022356769-11f762e25ed9',
+      texto: 'Un implante, un pilar y una corona a medida: reemplaza un diente sin tocar los vecinos.',
+      quien: 'Para quien perdió un diente o va a perderlo, con hueso suficiente o que se puede recuperar con un injerto.',
+      pasos: ['Evaluación con tomografía', 'Colocación del implante (30 a 60 minutos)', 'Osteointegración, con un provisorio si es un diente que se ve', 'Toma de medidas y corona definitiva'],
+      tiempos: [['Duración total', '3 a 6 meses'], ['Visitas', '4 o 5'], ['Cirugía', '30 a 60 min']],
+      incluye: ['Tomografía y planificación', 'Implante y pilar', 'Corona definitiva', 'Controles del primer año'],
+      despues: 'Molestias leves por dos o tres días, comida blanda y control a la semana.', precio: 'unitario' },
+    { id: 'postextraccion', grupo: 'uno', nombre: 'Extracción e implante en el mismo día', etiqueta: 'Diente que hay que sacar', foto: '1588776814546-daab30f310ce',
+      texto: 'Cuando un diente no se puede salvar, se saca y se coloca el implante en la misma cirugía, a veces con un provisorio.',
+      quien: 'Para dientes rotos, con infecciones tratadas o que se mueven, cuando el hueso alrededor está sano.',
+      pasos: ['Evaluación con tomografía', 'Extracción cuidadosa y colocación del implante', 'Provisorio inmediato si es un diente que se ve', 'Corona definitiva a los 3 o 4 meses'],
+      tiempos: [['Duración total', '3 a 5 meses'], ['Visitas', '4'], ['Cirugía', '45 a 90 min']],
+      incluye: ['Tomografía y planificación', 'Extracción', 'Implante y pilar', 'Provisorio y corona definitiva'],
+      despues: 'Una cirugía menos y menos tiempo total que hacerlo en dos etapas.', precio: 'postextraccion' },
+    { id: 'puente', grupo: 'varios', nombre: 'Puente sobre implantes', etiqueta: 'Faltan varios dientes', foto: '1664529845836-433c172142ca',
+      texto: 'Dos implantes sostienen tres o cuatro dientes fijos: menos cirugía y menos costo que un implante por diente.',
+      quien: 'Para quien perdió varios dientes seguidos o usa una prótesis parcial que se mueve.',
+      pasos: ['Evaluación con tomografía', 'Colocación de dos implantes', 'Osteointegración con provisorio', 'Puente definitivo atornillado'],
+      tiempos: [['Duración total', '3 a 6 meses'], ['Visitas', '5 o 6'], ['Cirugía', '1 a 2 h']],
+      incluye: ['Tomografía y planificación', 'Dos implantes y pilares', 'Puente definitivo de 3 piezas', 'Controles del primer año'],
+      despues: 'Se limpia con cepillo e hilos especiales; los controles cuidan los implantes y las encías.', precio: 'puente' },
+    { id: 'arcada', grupo: 'completa', nombre: 'Arcada fija sobre 4 o 6 implantes', etiqueta: 'Dientes fijos en el día', foto: '1758691031410-13bd745df928',
+      texto: 'Una arcada completa fija, sostenida por 4 a 6 implantes, que no se saca para comer ni para dormir.',
+      quien: 'Para quien usa dentadura completa, tiene muchos dientes perdidos o dientes que no se pueden salvar.',
+      pasos: ['Evaluación, tomografía y fotos', 'Planificación digital de la sonrisa', 'Cirugía y dientes fijos provisorios en 24 a 72 h', 'Prótesis definitiva a los 3 o 4 meses'],
+      tiempos: [['Dientes fijos', '24 a 72 h'], ['Definitiva', '3 a 4 meses'], ['Cirugía', '2 a 4 h']],
+      incluye: ['Tomografía y planificación digital', '4 a 6 implantes', 'Prótesis provisoria fija', 'Prótesis definitiva y controles'],
+      despues: 'Las primeras semanas, comida blanda. Después se come de todo, con controles programados.', precio: 'arcada' },
+    { id: 'sobredentadura', grupo: 'completa', nombre: 'Dentadura que se engancha a implantes', etiqueta: 'Más económica', foto: '1468493858157-0da44aaf1d13',
+      texto: 'Una dentadura removible que se ajusta a 2 o 4 implantes: deja de moverse y no necesita adhesivos.',
+      quien: 'Para quien usa dentadura completa y quiere firmeza al comer con una inversión menor que la arcada fija.',
+      pasos: ['Evaluación con tomografía', 'Colocación de 2 a 4 implantes', 'Osteointegración, con la dentadura adaptada', 'Dentadura nueva con sus enganches'],
+      tiempos: [['Duración total', '3 a 5 meses'], ['Visitas', '5'], ['Cirugía', '1 a 2 h']],
+      incluye: ['Tomografía y planificación', '2 a 4 implantes', 'Dentadura nueva con enganches', 'Controles del primer año'],
+      despues: 'Se saca para limpiarla y para dormir. Los enganches se renuevan cada tanto.', precio: 'sobredentadura' },
+    { id: 'injerto', grupo: 'hueso', nombre: 'Injerto óseo y elevación de seno', etiqueta: 'Cuando falta hueso', foto: '1600170311833-c2cf5280ce49',
+      texto: 'Suma hueso donde falta para poder colocar implantes. Muchas veces se hace en la misma cirugía.',
+      quien: 'Para quien escuchó "no tenés hueso para implantes", o lleva años sin un diente o con dentadura.',
+      pasos: ['Tomografía para medir el hueso', 'Injerto o elevación de seno (o implantes de otra medida)', 'Cicatrización de 4 a 6 meses', 'Colocación de los implantes, si no se hicieron juntos'],
+      tiempos: [['Cicatrización', '4 a 6 meses'], ['Visitas', '3 o 4'], ['Cirugía', '45 a 90 min']],
+      incluye: ['Tomografía y planificación', 'Material de injerto', 'Cirugía', 'Controles'],
+      despues: 'Indicaciones de cuidado y controles hasta que el hueso está listo para el implante.', precio: 'injerto' },
+  ];
+  const precioSolucion = (s) => PRECIOS[s.precio] + (s.id === 'arcada' || s.id === 'injerto' ? 0 : PRECIOS.estudios);
+  const tarjetaSolucion = (s) => `
+    <article class="solucion">
+      <div class="solucion-foto"><img src="${FOTO(s.foto)}" alt="" loading="lazy"><span class="etiqueta">${esc(s.etiqueta)}</span></div>
+      <div class="solucion-cuerpo">
+        <h3>${esc(s.nombre)}</h3>
+        <p>${esc(s.texto)}</p>
+        <ul class="datos-chicos"><li><svg class="i"><use href="#i-reloj"/></svg>${esc(s.tiempos[0][1])}</li><li><svg class="i"><use href="#i-calendario"/></svg>${esc(s.tiempos[1][0])}: ${esc(s.tiempos[1][1])}</li></ul>
+        <div class="precio"><small>Desde</small><b>${dinero(redondo(precioSolucion(s)))}</b></div>
+        <div class="acciones"><button type="button" class="boton boton-marca boton-chico" data-ver-solucion="${s.id}">Ver detalle</button><a class="boton boton-borde boton-chico" href="#costos" data-ir="costos" data-calcular="${s.id}">Calcular</a></div>
+      </div>
+    </article>`;
+  function pintarSoluciones() {
+    const filtro = valor('#filtro-soluciones') || 'todas';
+    const lista = SOLUCIONES.filter((s) => filtro === 'todas' || s.grupo === filtro);
+    const contenedor = $('#lista-soluciones');
+    contenedor.innerHTML = lista.map(tarjetaSolucion).join('') || '<p class="sin-resultados">No hay soluciones con ese filtro.</p>';
+    animar(contenedor);
+  }
+  alElegir('#filtro-soluciones', pintarSoluciones);
+  pintarSoluciones();
+
+  const ventanaSolucion = $('#ventana-solucion');
+  let solucionAbierta = null;
+  function abrirSolucion(s) {
+    solucionAbierta = s;
+    $('#vs-foto').src = FOTO(s.foto, 1200);
+    $('#vs-foto').alt = s.nombre;
+    $('#vs-etiqueta').textContent = s.etiqueta;
+    $('#vs-titulo').textContent = s.nombre;
+    $('#vs-texto').textContent = s.texto;
+    $('#vs-tiempos').innerHTML = s.tiempos.map(([k, v]) => `<div class="tiempo"><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join('');
+    $('#vs-quien').textContent = s.quien;
+    $('#vs-pasos').innerHTML = s.pasos.map((p) => `<li>${esc(p)}</li>`).join('');
+    $('#vs-incluye').innerHTML = s.incluye.map((x) => `<li><svg class="i"><use href="#i-check"/></svg>${esc(x)}</li>`).join('');
+    $('#vs-despues').textContent = s.despues;
+    $('#vs-precio').textContent = dinero(redondo(precioSolucion(s)));
+    const consultar = $('#vs-consultar');
+    if (consultar) consultar.href = linkWhatsapp(`${saludo()} quiero consultar por: ${s.nombre}.`);
+    abrirVentana(ventanaSolucion);
+  }
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-ver-solucion]');
+    if (b) abrirSolucion(SOLUCIONES.find((s) => s.id === b.dataset.verSolucion));
+  });
+
+  // Situaciones de la portada: cada una con su solución.
+  const SITUACIONES = [
+    { id: 'uno', icono: 'i-diente', titulo: 'Me falta un diente', solucion: 'unitario', foto: '1593022356769-11f762e25ed9',
+      texto: 'Un implante y una corona, sin tocar los dientes vecinos. Si es un diente que se ve, se puede usar un provisorio mientras el implante se une al hueso.' },
+    { id: 'varios', icono: 'i-dientes', titulo: 'Me faltan varios dientes', solucion: 'puente', foto: '1664529845836-433c172142ca',
+      texto: 'Dos implantes pueden sostener tres o cuatro dientes fijos: menos cirugía y menos costo que un implante por cada diente.' },
+    { id: 'completa', icono: 'i-sol', titulo: 'Uso dentadura o me quedan pocos dientes', solucion: 'arcada', foto: '1758686253692-2d6921de12dd',
+      texto: 'Una arcada completa fija sobre 4 a 6 implantes. Con carga inmediata se sale con dientes fijos provisorios en 24 a 72 horas.' },
+    { id: 'hueso', icono: 'i-hueso', titulo: 'Me dijeron que no tengo hueso', solucion: 'injerto', foto: '1600170311833-c2cf5280ce49',
+      texto: 'La tomografía muestra cuánto hueso hay. Muchas veces se resuelve con un injerto, una elevación de seno o implantes de otra medida.' },
+  ];
+  function pintarSituacion(id, desplazar = false) {
+    const s = SITUACIONES.find((x) => x.id === id) || SITUACIONES[0];
+    const sol = SOLUCIONES.find((x) => x.id === s.solucion);
+    $$('#situaciones .situacion').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.id === s.id)));
+    const panel = $('#situacion-panel');
+    panel.innerHTML = `
+      <img src="${FOTO(s.foto, 1100)}" alt="" loading="lazy">
+      <div class="situacion-cuerpo">
+        <span class="etiqueta">Suele indicarse</span>
+        <h3>${esc(sol.nombre)}</h3>
+        <p style="color:var(--tinta-2)">${esc(s.texto)}</p>
+        <ul class="datos-chicos">${sol.tiempos.map(([k, v]) => `<li><svg class="i"><use href="#i-reloj"/></svg>${esc(k)}: ${esc(v)}</li>`).join('')}</ul>
+        <div class="precio"><small>Desde</small><b>${dinero(redondo(precioSolucion(sol)))}</b><small>(ejemplo)</small></div>
+        <div class="acciones">
+          <button type="button" class="boton boton-marca boton-chico" data-ver-solucion="${sol.id}">Ver la solución</button>
+          <button type="button" class="boton boton-borde boton-chico" data-consultar-caso="${esc(s.titulo)}"><svg class="i"><use href="#i-${conWhatsapp ? 'chat' : 'tel'}"/></svg>${conWhatsapp ? 'Consultar este caso' : 'Llamar'}</button>
+        </div>
+      </div>`;
+    animar(panel);
+    if (desplazar && window.innerWidth < 900 && panel.getBoundingClientRect().top > window.innerHeight * .6) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  $('#situaciones').innerHTML = SITUACIONES.map((s, i) => `<button type="button" class="situacion" role="tab" data-id="${s.id}" aria-selected="${i === 0}"><span class="icono"><svg class="i"><use href="#${s.icono}"/></svg></span>${esc(s.titulo)}<svg class="i flecha"><use href="#i-flecha"/></svg></button>`).join('');
+  $$('#situaciones .situacion').forEach((b) => b.addEventListener('click', () => pintarSituacion(b.dataset.id, true)));
+  pintarSituacion('uno');
+  document.addEventListener('click', (e) => {
+    const caso = e.target.closest('[data-consultar-caso]');
+    if (caso) abrir(`${saludo()} quiero hacer una consulta. Mi caso: ${caso.dataset.consultarCaso.toLowerCase()}.`);
+    const servicio = e.target.closest('[data-consultar-servicio]');
+    if (servicio) abrir(`${saludo()} quiero consultar por: ${servicio.closest('article').querySelector('h3').textContent.trim()}.`);
+  });
+
+  // El implante, en tres piezas.
+  const anatomia = $('#anatomia');
+  const marcarPieza = (p) => {
+    if (anatomia.dataset.activa === p) { delete anatomia.dataset.activa; p = ''; } else anatomia.dataset.activa = p;
+    $$('#partes .parte').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pieza === p)));
+  };
+  $$('#partes .parte').forEach((b) => b.addEventListener('click', () => marcarPieza(b.dataset.pieza)));
+  $$('#anatomia .pieza').forEach((g) => g.addEventListener('click', () => marcarPieza(g.dataset.pieza)));
+
+  // Test de un minuto: el dibujo de la boca (numeración dental de dos dígitos) y cuatro preguntas.
+  const ARRIBA = [17, 16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26, 27];
+  const ABAJO = [47, 46, 45, 44, 43, 42, 41, 31, 32, 33, 34, 35, 36, 37];
+  const ANCHO = [0, 9, 7.5, 8, 7.5, 7.5, 10.5, 10];
+  const TIPO = ['', 'incisivo central', 'incisivo lateral', 'canino', 'primer premolar', 'segundo premolar', 'primer molar', 'segundo molar'];
+  const LADO = { 1: 'superior derecho', 2: 'superior izquierdo', 3: 'inferior izquierdo', 4: 'inferior derecho' };
+  const faltan = new Set();
+  function dibujarArco(lista, arriba) {
+    const total = lista.reduce((a, n) => a + ANCHO[n % 10], 0) + (lista.length - 1) * 1.1;
+    let acumulado = 0;
+    const [desde, hasta] = arriba ? [192, 348] : [168, 12];
+    return lista.map((n) => {
+      const w = ANCHO[n % 10];
+      const centro = (acumulado + w / 2) / total;
+      acumulado += w + 1.1;
+      const grados = desde + (hasta - desde) * centro;
+      const rad = (grados * Math.PI) / 180;
+      const x = 170 + 134 * Math.cos(rad);
+      const y = (arriba ? 190 : 210) + 150 * Math.sin(rad);
+      const ancho = w * 2.75;
+      const alto = n % 10 >= 6 ? 33 : n % 10 >= 4 ? 30 : 28;
+      return `<g class="diente" data-n="${n}" tabindex="0" role="checkbox" aria-checked="false" aria-label="Diente ${n}, ${TIPO[n % 10]} ${LADO[Math.floor(n / 10)]}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(grados + 90).toFixed(1)})">
+        <rect x="${(-ancho / 2).toFixed(1)}" y="${(-alto / 2).toFixed(1)}" width="${ancho.toFixed(1)}" height="${alto}" rx="${Math.min(9, ancho / 2.6).toFixed(1)}"/>
+        <text text-anchor="middle" dominant-baseline="central" transform="rotate(${-(grados + 90).toFixed(1)})">${n}</text></g>`;
+    }).join('');
+  }
+  const boca = $('#boca');
+  boca.innerHTML = `${dibujarArco(ARRIBA, true)}${dibujarArco(ABAJO, false)}
+    <text class="rotulo-boca" x="170" y="192" text-anchor="middle">ARRIBA</text>
+    <text class="rotulo-boca" x="170" y="216" text-anchor="middle">ABAJO</text>
+    <text class="rotulo-boca" x="4" y="394" text-anchor="start" style="font-size:8.5px">← DERECHA DEL PACIENTE</text>
+    <text class="rotulo-boca" x="336" y="394" text-anchor="end" style="font-size:8.5px">IZQUIERDA →</text>`;
+  function pintarBoca() {
+    $$('.diente', boca).forEach((g) => { const f = faltan.has(Number(g.dataset.n)); g.classList.toggle('falta', f); g.setAttribute('aria-checked', String(f)); });
+    $('#c-arriba').textContent = ARRIBA.filter((n) => faltan.has(n)).length;
+    $('#c-abajo').textContent = ABAJO.filter((n) => faltan.has(n)).length;
+    $('#todos-arriba').setAttribute('aria-pressed', String(ARRIBA.every((n) => faltan.has(n))));
+    $('#todos-abajo').setAttribute('aria-pressed', String(ABAJO.every((n) => faltan.has(n))));
+  }
+  const alternarDiente = (g) => { const n = Number(g.dataset.n); if (faltan.has(n)) faltan.delete(n); else faltan.add(n); pintarBoca(); };
+  boca.addEventListener('click', (e) => { const g = e.target.closest('.diente'); if (g) alternarDiente(g); });
+  boca.addEventListener('keydown', (e) => { const g = e.target.closest('.diente'); if (g && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); alternarDiente(g); } });
+  const todos = (lista) => { const ya = lista.every((n) => faltan.has(n)); lista.forEach((n) => (ya ? faltan.delete(n) : faltan.add(n))); pintarBoca(); };
+  $('#todos-arriba').addEventListener('click', () => todos(ARRIBA));
+  $('#todos-abajo').addEventListener('click', () => todos(ABAJO));
+  $('#borrar-boca').addEventListener('click', () => { faltan.clear(); pintarBoca(); });
+
+  ['#t-usa', '#t-prioridad', '#t-cuando', '#t-donde'].forEach((g) => alElegir(g));
+  alElegir('#t-hueso', null, { multiple: true });
+
+  // Grupos de dientes seguidos que faltan en un arco (el 11 y el 21 son vecinos).
+  const grupos = (lista) => {
+    const salida = [];
+    let actual = [];
+    lista.forEach((n) => { if (faltan.has(n)) actual.push(n); else if (actual.length) { salida.push(actual); actual = []; } });
+    if (actual.length) salida.push(actual);
+    return salida;
+  };
+  function planDelTest() {
+    const usa = valor('#t-usa');
+    const hueso = elegidos('#t-hueso');
+    const prioridad = valor('#t-prioridad');
+    const items = [];
+    const sumar = (tipo, cantidad, texto) => { const x = items.find((i) => i.tipo === tipo); if (x) { x.cantidad += cantidad; x.texto = texto(x.cantidad); } else items.push({ tipo, cantidad, texto: texto(cantidad) }); };
+    const completa = (donde) => (prioridad === 'precio'
+      ? sumar('sobredentadura', 1, () => `Dentadura con enganches ${donde}`)
+      : sumar('arcada', 1, (c) => (c === 2 ? 'Arcadas fijas arriba y abajo' : `Arcada fija ${donde}`)));
+    for (const [lista, donde] of [[ARRIBA, 'arriba'], [ABAJO, 'abajo']]) {
+      const cuantos = lista.filter((n) => faltan.has(n)).length;
+      if (cuantos >= 10 || (usa === 'completa' && cuantos >= 6)) { completa(donde); continue; }
+      for (const g of grupos(lista)) {
+        if (g.length <= 2) sumar('unitario', g.length, (c) => (c === 1 ? 'Un implante con su corona' : `${c} implantes con sus coronas`));
+        else if (g.length <= 4) sumar('puente', 1, (c) => (c === 1 ? 'Un puente sobre dos implantes' : `${c} puentes sobre implantes`));
+        else if (g.length <= 7) sumar('puente', 2, (c) => `${c} puentes sobre implantes`);
+        else completa(donde);
+      }
+    }
+    if (!faltan.size) {
+      if (usa === 'completa') completa('(a confirmar cuál)');
+      else if (usa === 'parcial') sumar('puente', 1, () => 'Puente sobre implantes (a confirmar)');
+      else if (usa === 'puente') sumar('unitario', 1, () => 'Implante con corona (a confirmar)');
+    }
+    if (hueso.includes('hueso') || hueso.includes('anos')) sumar('injerto', 1, () => 'Injerto de hueso, si la tomografía lo confirma');
+    if (prioridad === 'miedo') sumar('sedacion', 1, () => 'Sedación consciente en la cirugía');
+    return { items, usa, hueso, prioridad };
+  }
+  const NOMBRE_PLAN = { arcada: 'Arcada fija sobre implantes', sobredentadura: 'Dentadura que se engancha a implantes', puente: 'Puente sobre implantes', unitario: 'Implantes con corona' };
+  function resultadoDelTest() {
+    const { items, usa, hueso, prioridad } = planDelTest();
+    const principal = items.find((i) => NOMBRE_PLAN[i.tipo]);
+    const conArcada = items.some((i) => i.tipo === 'arcada');
+    const conInjerto = items.some((i) => i.tipo === 'injerto');
+    const base = items.reduce((a, i) => a + (PRECIOS[i.tipo] || 0) * i.cantidad, 0);
+    const total = base ? base + PRECIOS.estudios : 0;
+    $('#r-titulo').textContent = principal ? (items.filter((i) => NOMBRE_PLAN[i.tipo]).length > 1 ? 'Un plan combinado con implantes' : NOMBRE_PLAN[principal.tipo]) : 'Una evaluación para definirlo';
+    $('#r-texto').textContent = principal
+      ? (conArcada ? 'Una arcada completa fija que no se saca. Con carga inmediata, los dientes fijos provisorios pueden estar en 24 a 72 horas.' : 'Reemplazar lo que falta sin tocar los dientes sanos, con dientes fijos a medida.')
+      : 'Sin dientes marcados, lo mejor es una evaluación con tomografía: en una visita queda claro qué hace falta y cuánto cuesta.';
+    $('#r-plan').innerHTML = (items.length ? items : [{ texto: 'Evaluación con tomografía 3D', tipo: 'estudios', cantidad: 1 }])
+      .map((i) => `<li><span>${esc(i.texto)}</span><span>${PRECIOS[i.tipo] ? dinero(redondo(PRECIOS[i.tipo] * i.cantidad)) : ''}</span></li>`).join('');
+    const meses = conInjerto ? '6 a 9 meses' : conArcada ? '3 a 4 meses' : '3 a 6 meses';
+    $('#r-tiempos').innerHTML = [['Duración', meses], ['Dientes fijos', conArcada && prioridad !== 'precio' ? '24 a 72 h' : conInjerto ? 'Después del injerto' : 'Con el definitivo'], ['Visitas', conArcada ? '5 o 6' : '4 o 5']]
+      .map(([k, v]) => `<div class="tiempo"><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join('');
+    $('#r-monto').textContent = total ? `${dinero(redondo(total * 0.92))} a ${dinero(redondo(total * 1.25))}` : `Evaluación desde ${dinero(PRECIOS.estudios)}`;
+    $('#r-cuota').textContent = total ? `O en 12 cuotas desde ${dinero(Math.round((total * 0.92 * 0.8) / 12))} con un anticipo del 20 % (ejemplo).` : '';
+    const notas = [];
+    if (hueso.includes('encias')) notas.push(['i-corazon', 'Primero, las encías: un tratamiento previo cuida los implantes a largo plazo.']);
+    if (hueso.includes('fumo')) notas.push(['i-info', 'Fumar demora la cicatrización: conviene dejar o reducir antes y después de la cirugía.']);
+    if (hueso.includes('hueso') || hueso.includes('anos')) notas.push(['i-hueso', 'Con los años sin un diente el hueso se reduce: la tomografía muestra si hace falta un injerto.']);
+    if (prioridad === 'miedo') notas.push(['i-corazon', 'Se puede hacer con sedación consciente: tranquilo y sin recuerdos incómodos.']);
+    if (prioridad === 'precio') notas.push(['i-tarjeta', 'Hay opciones más económicas y el tratamiento se puede dividir por etapas, en cuotas.']);
+    if (valor('#t-donde') === 'lejos') notas.push(['i-avion', conArcada ? 'Se organiza en dos viajes: uno de 3 o 4 días y otro a los 3 o 4 meses.' : 'Se organiza en dos viajes cortos, y la pre-evaluación se hace a distancia con los estudios.']);
+    if (usa === 'completa') notas.push(['i-sol', 'Con dentadura completa, la arcada fija o la dentadura con enganches cambian por completo la firmeza al comer.']);
+    if (!notas.length) notas.push(['i-check', 'Con la evaluación se confirma el plan, los tiempos y el presupuesto por escrito.']);
+    $('#r-notas').innerHTML = notas.map(([i, t]) => `<div class="nota"><svg class="i"><use href="#${i}"/></svg><span>${esc(t)}</span></div>`).join('');
+    const sol = conArcada ? 'arcada' : items.find((i) => i.tipo === 'sobredentadura') ? 'sobredentadura' : items.find((i) => i.tipo === 'puente') ? 'puente' : 'unitario';
+    $('#r-costos').dataset.calcular = sol;
+    const cantidad = items.find((i) => i.tipo === sol)?.cantidad || 1;
+    $('#r-costos').dataset.cantidad = String(cantidad);
+  }
+  function textoDelTest() {
+    const arriba = ARRIBA.filter((n) => faltan.has(n));
+    const abajo = ABAJO.filter((n) => faltan.has(n));
+    const texto = (g) => $(`${g} [aria-pressed="true"]`)?.textContent.trim().toLowerCase() || '';
+    const hueso = $$('#t-hueso [aria-pressed="true"]').map((b) => b.textContent.trim().toLowerCase());
+    return [
+      `${saludo()} hice el test de la web.`,
+      `Dientes que faltan: ${faltan.size ? `arriba ${arriba.length}${arriba.length ? ` (${arriba.join(', ')})` : ''}, abajo ${abajo.length}${abajo.length ? ` (${abajo.join(', ')})` : ''}` : 'no los marqué'}.`,
+      `Hoy uso: ${texto('#t-usa')}.`,
+      hueso.length ? `Hueso y encías: ${hueso.join('; ')}.` : '',
+      `Lo más importante: ${texto('#t-prioridad')}.`,
+      `Para cuándo: ${texto('#t-cuando')}. ${valor('#t-donde') === 'lejos' ? 'Vengo de otra ciudad.' : 'Vivo cerca.'}`,
+      `Orientación: ${$('#r-titulo').textContent}. Referencia: ${$('#r-monto').textContent}.`,
+      `Quiero ${TURNO === 'turno' ? 'un turno' : 'una cita'} para la evaluación.`,
+    ].filter(Boolean).join('\n');
+  }
+  let pasoTest = 1;
+  const PASOS_TEST = 6;
+  function mostrarPaso(n) {
+    pasoTest = Math.max(1, Math.min(PASOS_TEST, n));
+    $$('#test .test-paso').forEach((p) => { const es = Number(p.dataset.paso) === pasoTest; p.hidden = !es; if (es) animar(p); });
+    if (pasoTest === PASOS_TEST) resultadoDelTest();
+    $('#test-barra').style.width = `${(pasoTest / PASOS_TEST) * 100}%`;
+    $('#test-paso-texto').textContent = pasoTest === PASOS_TEST ? 'Resultado' : `Paso ${pasoTest} de ${PASOS_TEST - 1}`;
+    $('#test-atras').disabled = pasoTest === 1;
+    const sig = $('#test-siguiente');
+    sig.innerHTML = pasoTest === PASOS_TEST ? 'Volver a empezar' : pasoTest === PASOS_TEST - 1 ? 'Ver el resultado<svg class="i"><use href="#i-flecha"/></svg>' : 'Siguiente<svg class="i"><use href="#i-flecha"/></svg>';
+  }
+  $('#test-siguiente').addEventListener('click', () => {
+    if (pasoTest === PASOS_TEST) { faltan.clear(); pintarBoca(); mostrarPaso(1); } else mostrarPaso(pasoTest + 1);
+    $('#test').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  $('#test-atras').addEventListener('click', () => mostrarPaso(pasoTest - 1));
+  $('#r-enviar').addEventListener('click', () => abrir(textoDelTest()));
+  if (!conWhatsapp) $('#r-enviar').innerHTML = '<svg class="i"><use href="#i-tel"/></svg>Llamar para contarlo';
+  mostrarPaso(1);
+
+  // Presupuestador con cuotas.
+  const OPCIONES_COSTO = [
+    { id: 'unitario', nombre: 'Implante con corona', unidad: ['Implantes', 'implante', 'implantes'], max: 8, partes: [['Cirugía, implante y pilar', 0.55], ['Corona definitiva', 0.45]] },
+    { id: 'postextraccion', nombre: 'Extracción e implante', unidad: ['Dientes', 'diente', 'dientes'], max: 6, partes: [['Extracción, implante y pilar', 0.55], ['Provisorio y corona definitiva', 0.45]] },
+    { id: 'puente', nombre: 'Puente sobre implantes', unidad: ['Puentes', 'puente', 'puentes'], max: 4, partes: [['Cirugía y dos implantes por puente', 0.5], ['Puente definitivo', 0.5]] },
+    { id: 'arcada', nombre: 'Arcada fija', unidad: ['Arcadas', 'arcada', 'arcadas'], max: 2, partes: [['Cirugía y 4 a 6 implantes', 0.5], ['Prótesis provisoria fija', 0.15], ['Prótesis definitiva', 0.35]] },
+    { id: 'sobredentadura', nombre: 'Dentadura con enganches', unidad: ['Arcadas', 'arcada', 'arcadas'], max: 2, partes: [['Cirugía y 2 a 4 implantes', 0.45], ['Dentadura nueva con enganches', 0.55]] },
+    { id: 'injerto', nombre: 'Solo injerto', unidad: ['Zonas', 'zona', 'zonas'], max: 4, partes: [['Injerto y cirugía', 1]] },
+  ];
+  const EXTRA_NOMBRE = { injerto: 'Injerto de hueso', seno: 'Elevación de seno', sedacion: 'Sedación consciente', provisorio: 'Provisorio inmediato' };
+  $('#p-solucion').innerHTML = OPCIONES_COSTO.map((o, i) => `<button type="button" class="opcion" data-v="${o.id}" aria-pressed="${i === 0}"><span class="marca-opcion"></span>${esc(o.nombre)}</button>`).join('');
+  let ultimoCalculo = null;
+  function calcularCosto() {
+    const o = OPCIONES_COSTO.find((x) => x.id === valor('#p-solucion')) || OPCIONES_COSTO[0];
+    const rango = $('#p-cantidad');
+    rango.max = o.max;
+    if (Number(rango.value) > o.max) rango.value = o.max;
+    const n = Number(rango.value);
+    $('#p-cantidad-rotulo').textContent = o.unidad[0];
+    $('#p-cantidad-txt').textContent = `${n} ${n === 1 ? o.unidad[1] : o.unidad[2]}`;
+    $('#p-cantidad-ayuda').textContent = o.id === 'puente' ? 'Cada puente reemplaza 3 o 4 dientes seguidos con 2 implantes.' : o.id === 'arcada' || o.id === 'sobredentadura' ? '1: arriba o abajo. 2: las dos.' : '';
+    const extras = elegidos('#p-extras').filter((x) => !(x === 'provisorio' && (o.id === 'arcada' || o.id === 'injerto')) && !(x === 'injerto' && o.id === 'injerto'));
+    $$('#p-extras [data-v="provisorio"]')[0].disabled = o.id === 'arcada' || o.id === 'injerto';
+    $$('#p-extras [data-v="injerto"]')[0].disabled = o.id === 'injerto';
+    const principal = PRECIOS[o.id] * n;
+    const filas = [['Tomografía y planificación', PRECIOS.estudios], ...o.partes.map(([t, p]) => [t, principal * p])];
+    for (const x of extras) filas.push([EXTRA_NOMBRE[x], PRECIOS[x] * (x === 'provisorio' || x === 'injerto' ? n : 1)]);
+    filas.push(['Controles del primer año', 0]);
+    const total = filas.reduce((a, [, v]) => a + v, 0);
+    $('#p-total').textContent = `${dinero(redondo(total * 0.92))} a ${dinero(redondo(total * 1.2))}`;
+    $('#p-detalle').textContent = `${o.nombre}: ${n} ${n === 1 ? o.unidad[1] : o.unidad[2]}${extras.length ? `, con ${extras.map((x) => EXTRA_NOMBRE[x].toLowerCase()).join(', ')}` : ''}.`;
+    $('#p-desglose').innerHTML = filas.map(([t, v]) => `<li><span>${esc(t)}</span><b>${v ? dinero(redondo(v)) : 'Incluidos'}</b></li>`).join('');
+    const anticipo = Number($('#p-anticipo').value);
+    const cuotas = Number(valor('#p-cuotas') || 12);
+    $('#p-anticipo-txt').textContent = `${anticipo} %`;
+    const resto = total * (1 - anticipo / 100);
+    $('#p-cuota').textContent = cuotas === 1 ? `Un pago de ${dinero(redondo(total))}` : `${anticipo ? `${dinero(redondo(total * anticipo / 100))} de anticipo y ` : ''}${cuotas} cuotas de ${dinero(Math.round(resto / cuotas))}`;
+    ultimoCalculo = { o, n, extras, total, anticipo, cuotas };
+  }
+  alElegir('#p-solucion', calcularCosto);
+  alElegir('#p-extras', calcularCosto, { multiple: true });
+  alElegir('#p-cuotas', calcularCosto);
+  $('#p-cantidad').addEventListener('input', calcularCosto);
+  $('#p-anticipo').addEventListener('input', calcularCosto);
+  $('#p-enviar')?.addEventListener('click', () => {
+    const c = ultimoCalculo;
+    abrir(`${saludo()} quiero un presupuesto formal.\nSolución: ${c.o.nombre} (${c.n} ${c.n === 1 ? c.o.unidad[1] : c.o.unidad[2]}).${c.extras.length ? `\nExtras: ${c.extras.map((x) => EXTRA_NOMBRE[x].toLowerCase()).join(', ')}.` : ''}\nReferencia de la web: ${$('#p-total').textContent}, en ${c.cuotas === 1 ? 'un pago' : `${c.cuotas} cuotas con ${c.anticipo} % de anticipo`}.`);
+  });
+  function presupuestar(id, cantidad = 1) {
+    if (!OPCIONES_COSTO.some((o) => o.id === id)) return;
+    elegir('#p-solucion', id);
+    $('#p-cantidad').value = cantidad;
+    calcularCosto();
+  }
+  calcularCosto();
+  $('#vs-calcular').addEventListener('click', () => { cerrarVentana(ventanaSolucion); presupuestar(solucionAbierta.id); ir('costos'); });
+
+  // El proceso: cronograma según el método y el detalle de cada etapa.
+  const ETAPAS = {
+    inmediata: [
+      { nombre: 'Evaluación y tomografía', desde: 0, dura: 1, tipo: '', cuando: 'Día 1', duracion: '45 a 60 minutos', foto: '1606811841689-23dfddce3e95', texto: 'Examen completo, fotos y tomografía 3D. Se escucha lo que se busca y se revisan la salud general y la medicación.', hacer: ['Llevar estudios y presupuestos anteriores', 'Contar qué medicamentos se toman', 'Preguntar todo: no hay preguntas de más'] },
+      { nombre: 'Plan y presupuesto', desde: 1, dura: 1, tipo: '', cuando: 'Semana 1 o 2', duracion: 'Una visita o una videollamada', foto: '1600170311833-c2cf5280ce49', texto: 'La planificación digital muestra dónde va cada implante y cómo quedan los dientes. El presupuesto llega por escrito, con las cuotas.', hacer: ['Revisar el plan con calma', 'Elegir la forma de pago', 'Hacer los estudios médicos pedidos'] },
+      { nombre: 'Cirugía y provisorio fijo', desde: 2, dura: 0.6, tipo: '', cuando: 'Semana 2 o 3', duracion: '1 a 4 horas, según el caso', foto: '1588776814546-daab30f310ce', texto: 'Con anestesia local y, si se elige, sedación. En 24 a 72 horas se colocan dientes fijos provisorios.', hacer: ['Venir con un acompañante si hay sedación', 'Comer liviano antes', 'Seguir las indicaciones escritas'] },
+      { nombre: 'Osteointegración', desde: 2.6, dura: 13, tipo: 'provisorio', cuando: 'Meses 1 a 4', duracion: '3 a 4 meses, con controles', foto: '1758691031410-13bd745df928', texto: 'El implante se une al hueso mientras se usan los provisorios. Hay controles para revisar la cicatrización.', hacer: ['Comida blanda las primeras semanas', 'Higiene suave con los elementos indicados', 'Ir a los controles'] },
+      { nombre: 'Dientes definitivos', desde: 15.6, dura: 2.5, tipo: '', cuando: 'Mes 4', duracion: '2 o 3 visitas', foto: '1677026010083-78ec7f1b84ed', texto: 'Se toman las medidas con escáner, se prueba la forma y el color, y se colocan los dientes definitivos.', hacer: ['Opinar sobre el color y la forma', 'Aprender la higiene de los implantes', 'Llevarse la tarjeta del implante'] },
+      { nombre: 'Controles', desde: 18.1, dura: 12, tipo: 'suave', cuando: 'Para siempre', duracion: 'Cada 6 a 12 meses', foto: '1758686253692-2d6921de12dd', texto: 'Limpieza profesional y revisión de los implantes, las encías y la mordida.', hacer: ['Cepillo, hilo o irrigador todos los días', 'Un control al año como mínimo', 'Avisar si algo se mueve o molesta'] },
+    ],
+    convencional: [
+      { nombre: 'Evaluación y tomografía', desde: 0, dura: 1, tipo: '', cuando: 'Día 1', duracion: '45 a 60 minutos', foto: '1606811841689-23dfddce3e95', texto: 'Examen completo, fotos y tomografía 3D. Se escucha lo que se busca y se revisan la salud general y la medicación.', hacer: ['Llevar estudios y presupuestos anteriores', 'Contar qué medicamentos se toman', 'Preguntar todo: no hay preguntas de más'] },
+      { nombre: 'Plan y presupuesto', desde: 1, dura: 2, tipo: '', cuando: 'Semanas 1 a 3', duracion: 'Una visita o una videollamada', foto: '1600170311833-c2cf5280ce49', texto: 'La planificación digital muestra dónde va cada implante. El presupuesto llega por escrito, con las cuotas.', hacer: ['Revisar el plan con calma', 'Elegir la forma de pago', 'Hacer los estudios médicos pedidos'] },
+      { nombre: 'Cirugía', desde: 3, dura: 0.5, tipo: '', cuando: 'Semana 3 o 4', duracion: '30 minutos a 2 horas', foto: '1588776814546-daab30f310ce', texto: 'Con anestesia local y, si se elige, sedación. Si es un diente que se ve, se usa un provisorio.', hacer: ['Venir con un acompañante si hay sedación', 'Comer liviano antes', 'Seguir las indicaciones escritas'] },
+      { nombre: 'Osteointegración', desde: 3.5, dura: 16, tipo: 'suave', cuando: 'Meses 1 a 5', duracion: '3 a 6 meses, con controles', foto: '1758691031410-13bd745df928', texto: 'El implante se une al hueso debajo de la encía. Hay controles para revisar la cicatrización.', hacer: ['Comida blanda los primeros días', 'Higiene suave con los elementos indicados', 'Ir a los controles'] },
+      { nombre: 'Dientes definitivos', desde: 19.5, dura: 3, tipo: '', cuando: 'Mes 5', duracion: '2 o 3 visitas', foto: '1677026010083-78ec7f1b84ed', texto: 'Se toman las medidas con escáner, se prueba la forma y el color, y se colocan los dientes definitivos.', hacer: ['Opinar sobre el color y la forma', 'Aprender la higiene de los implantes', 'Llevarse la tarjeta del implante'] },
+      { nombre: 'Controles', desde: 22.5, dura: 8, tipo: 'suave', cuando: 'Para siempre', duracion: 'Cada 6 a 12 meses', foto: '1758686253692-2d6921de12dd', texto: 'Limpieza profesional y revisión de los implantes, las encías y la mordida.', hacer: ['Cepillo, hilo o irrigador todos los días', 'Un control al año como mínimo', 'Avisar si algo se mueve o molesta'] },
+    ],
+  };
+  const SEMANAS = 30;
+  let etapaElegida = 0;
+  function pintarProceso() {
+    const modo = valor('#modo-proceso') || 'inmediata';
+    const etapas = ETAPAS[modo];
+    const filas = $$('#gantt .gantt-fila');
+    if (filas.length !== etapas.length) {
+      $('#gantt').innerHTML = etapas.map((e, i) => `<div class="gantt-fila"><b>${esc(e.nombre)}</b><div class="gantt-pista"><span class="gantt-barra" data-i="${i}"></span></div></div>`).join('')
+        + `<div class="gantt-eje"><span></span><div>${Array.from({ length: 8 }, (_, m) => `<span>${m ? `Mes ${m}` : 'Inicio'}</span>`).join('')}</div></div>`;
+    }
+    $$('#gantt .gantt-fila').forEach((f, i) => {
+      const e = etapas[i];
+      f.querySelector('b').textContent = e.nombre;
+      const barra = f.querySelector('.gantt-barra');
+      barra.className = `gantt-barra ${e.tipo}`;
+      barra.style.left = `${(e.desde / SEMANAS) * 100}%`;
+      barra.style.width = `${(Math.min(e.dura, SEMANAS - e.desde) / SEMANAS) * 100}%`;
+      barra.textContent = e.dura >= 3 ? e.duracion : '';
+      barra.title = `${e.nombre}: ${e.duracion}`;
+    });
+    $('#pasos-proceso').innerHTML = etapas.map((e, i) => `<button type="button" class="paso-btn" role="tab" data-i="${i}" aria-selected="${i === etapaElegida}"><span class="num">${i + 1}</span><span><b>${esc(e.nombre)}</b><small>${esc(e.cuando)}</small></span><svg class="i"><use href="#i-flecha"/></svg></button>`).join('');
+    pintarEtapa(etapaElegida);
+  }
+  function pintarEtapa(i) {
+    etapaElegida = i;
+    const e = ETAPAS[valor('#modo-proceso') || 'inmediata'][i];
+    $$('#pasos-proceso .paso-btn').forEach((b) => b.setAttribute('aria-selected', String(Number(b.dataset.i) === i)));
+    const d = $('#paso-detalle');
+    d.innerHTML = `<img src="${FOTO(e.foto, 1000)}" alt="" loading="lazy"><div class="cuerpo"><span class="etiqueta">${esc(e.cuando)} · ${esc(e.duracion)}</span><h3>${esc(e.nombre)}</h3><p style="color:var(--tinta-2)">${esc(e.texto)}</p><h4 style="font:800 .78rem/1.2 var(--texto);letter-spacing:.1em;text-transform:uppercase;color:var(--tinta-3)">Qué hacer</h4><ul class="lista-check">${e.hacer.map((h) => `<li><svg class="i"><use href="#i-check"/></svg>${esc(h)}</li>`).join('')}</ul></div>`;
+    animar(d);
+  }
+  $('#pasos-proceso').addEventListener('click', (e) => { const b = e.target.closest('.paso-btn'); if (b) pintarEtapa(Number(b.dataset.i)); });
+  alElegir('#modo-proceso', pintarProceso);
+  pintarProceso();
+
+  const RECUPERACION = {
+    '24h': [['i-sol', 'Frío local por intervalos de 15 minutos las primeras horas.'], ['i-corazon', 'Reposo relativo y la cabeza un poco elevada para dormir.'], ['i-info', 'Comidas frías o tibias y blandas, sin succionar ni usar pajitas.'], ['i-x', 'No fumar ni tomar alcohol, y no enjuagarse con fuerza.']],
+    semana: [['i-check', 'La medicación indicada, en los horarios indicados.'], ['i-dientes', 'Cepillado suave en la zona y los enjuagues recetados.'], ['i-info', 'Una leve inflamación es esperable y baja sola en pocos días.'], ['i-calendario', 'Control a los 7 o 10 días para revisar la cicatrización.']],
+    mes: [['i-check', 'Volver de a poco a la comida habitual, según indicación.'], ['i-escudo', 'Si hay provisorios, evitar morder cosas muy duras con ellos.'], ['i-calendario', 'Controles para seguir la osteointegración.'], ['i-chat', 'Ante cualquier duda, escribir: mejor preguntar que esperar.']],
+    siempre: [['i-dientes', 'Higiene diaria con cepillo, hilo o irrigador.'], ['i-calendario', 'Control y limpieza profesional una o dos veces por año.'], ['i-x', 'No fumar: es el principal enemigo de los implantes.'], ['i-escudo', 'Placa de descanso si se aprietan o rechinan los dientes.']],
+  };
+  const pintarRecuperacion = () => {
+    const r = $('#recuperacion');
+    r.innerHTML = RECUPERACION[valor('#pestanas-recuperacion') || '24h'].map(([i, t]) => `<div class="nota"><svg class="i"><use href="#${i}"/></svg><span>${esc(t)}</span></div>`).join('');
+    animar(r);
+  };
+  alElegir('#pestanas-recuperacion', pintarRecuperacion);
+  pintarRecuperacion();
+
+  // Pacientes de otras ciudades: cuántos viajes hacen falta.
+  const VIAJES = {
+    unitario: [['i-lupa', 'Antes de viajar', 'Pre-evaluación a distancia con radiografías o tomografía y fotos. Se arma el plan y el presupuesto.'], ['i-avion', 'Viaje 1 · 1 o 2 días', 'Evaluación, tomografía si falta y colocación de los implantes. Provisorio si es un diente que se ve.'], ['i-calendario', 'En casa · 3 a 4 meses', 'Osteointegración, con controles por mensaje y fotos.'], ['i-avion', 'Viaje 2 · 2 o 3 días', 'Medidas con escáner, prueba y coronas definitivas.']],
+    arcada: [['i-lupa', 'Antes de viajar', 'Pre-evaluación a distancia con tomografía y fotos. Plan, presupuesto y fechas.'], ['i-avion', 'Viaje 1 · 3 o 4 días', 'Evaluación final, cirugía y dientes fijos provisorios en 24 a 72 horas.'], ['i-calendario', 'En casa · 3 a 4 meses', 'Con los provisorios fijos, controles por mensaje y fotos.'], ['i-avion', 'Viaje 2 · 3 a 5 días', 'Prótesis definitiva: medidas, pruebas y colocación.']],
+    injerto: [['i-lupa', 'Antes de viajar', 'Pre-evaluación a distancia con tomografía: se mide el hueso disponible.'], ['i-avion', 'Viaje 1 · 1 o 2 días', 'Injerto o elevación de seno; a veces, implantes en la misma cirugía.'], ['i-calendario', 'En casa · 4 a 6 meses', 'Cicatrización del injerto, con controles a distancia.'], ['i-avion', 'Viajes 2 y 3 · 2 días cada uno', 'Implantes (si no se pusieron antes) y dientes definitivos.']],
+  };
+  const pintarViaje = () => {
+    const p = $('#viaje-plan');
+    p.innerHTML = VIAJES[valor('#viaje-solucion') || 'unitario'].map(([i, t, x]) => `<div class="viaje-etapa"><span class="icono"><svg class="i"><use href="#${i}"/></svg></span><b>${esc(t)}</b><p>${esc(x)}</p></div>`).join('');
+    animar(p);
+  };
+  alElegir('#viaje-solucion', pintarViaje);
+  pintarViaje();
+
+  // Turnos: agenda de ejemplo con días y horarios libres.
+  const MOTIVOS = { evaluacion: 'Primera evaluación', opinion: 'Segunda opinión', arcada: 'Dientes fijos en el día', control: 'Control o urgencia' };
+  const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+  const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  const huella = (t) => { let h = 2166136261; for (const c of t) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0) % 100; };
+  const clave = (d) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+  function horasDe(d) {
+    const sabado = d.getDay() === 6;
+    const lista = [];
+    for (let m = 9 * 60; m < (sabado ? 13 * 60 : 19 * 60); m += 30) if (sabado || m < 13 * 60 || m >= 14 * 60) lista.push(m);
+    const ahora = new Date();
+    const hoy = clave(d) === clave(ahora);
+    return lista.filter((m) => !hoy || m > ahora.getHours() * 60 + ahora.getMinutes() + 120)
+      .map((m) => ({ m, txt: `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`, libre: huella(`${clave(d)}-${m}`) > 42 }));
+  }
+  const diasAgenda = [];
+  for (let i = 0, d = new Date(); diasAgenda.length < 14 && i < 30; i++) {
+    const x = new Date(d.getFullYear(), d.getMonth(), d.getDate() + i);
+    if (x.getDay() !== 0 && horasDe(x).some((h) => h.libre)) diasAgenda.push(x);
+  }
+  const turno = { dia: null, hora: null };
+  function pintarDias() {
+    const hoy = clave(new Date());
+    const manana = clave(new Date(Date.now() + 864e5));
+    $('#r-dias').innerHTML = diasAgenda.map((d, i) => {
+      const libres = horasDe(d).filter((h) => h.libre).length;
+      const nombre = clave(d) === hoy ? 'Hoy' : clave(d) === manana ? 'Mañana' : DIAS[d.getDay()].slice(0, 3);
+      return `<button type="button" class="dia" data-i="${i}" aria-pressed="${turno.dia === i}" aria-label="${DIAS[d.getDay()]} ${d.getDate()} de ${MESES[d.getMonth()]}, ${libres} horarios libres"><small>${nombre}</small><b>${d.getDate()}</b><span>${libres} libres</span></button>`;
+    }).join('');
+  }
+  function pintarHoras() {
+    const caja = $('#r-horas');
+    if (turno.dia === null) { caja.innerHTML = '<p class="sin-horarios">Elegir un día para ver los horarios.</p>'; return; }
+    caja.innerHTML = horasDe(diasAgenda[turno.dia]).map((h) => `<button type="button" class="hora" data-m="${h.m}" aria-pressed="${turno.hora === h.m}"${h.libre ? '' : ' disabled aria-label="' + h.txt + ' ocupado"'}>${h.txt}</button>`).join('');
+    animar(caja);
+  }
+  const fechaLarga = (d) => `${DIAS[d.getDay()]} ${d.getDate()} de ${MESES[d.getMonth()]}`;
+  const horaTxt = (m) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
+  function pintarResumen() {
+    const motivo = MOTIVOS[valor('#r-motivo')];
+    const modalidad = valor('#r-modalidad') === 'video' ? 'Videollamada' : 'En la clínica';
+    const nombre = $('#r-nombre').value.trim();
+    $('#r-titulo-resumen').textContent = motivo;
+    const falta = (t) => `<span class="falta-dato">${t}</span>`;
+    $('#r-resumen').innerHTML = [
+      ['Modalidad', esc(modalidad)],
+      ['Día', turno.dia === null ? falta('Elegir') : esc(fechaLarga(diasAgenda[turno.dia]))],
+      ['Hora', turno.hora === null ? falta('Elegir') : `${horaTxt(turno.hora)} h`],
+      ['Nombre', nombre ? esc(nombre) : falta('Completar')],
+    ].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
+    const listo = turno.dia !== null && turno.hora !== null && nombre;
+    const boton = $('#r-confirmar');
+    if (boton) boton.disabled = !listo;
+  }
+  $('#r-dias').addEventListener('click', (e) => {
+    const b = e.target.closest('.dia');
+    if (!b) return;
+    turno.dia = Number(b.dataset.i);
+    turno.hora = null;
+    $$('#r-dias .dia').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    pintarHoras();
+    pintarResumen();
+  });
+  $('#r-horas').addEventListener('click', (e) => {
+    const b = e.target.closest('.hora');
+    if (!b || b.disabled) return;
+    turno.hora = Number(b.dataset.m);
+    $$('#r-horas .hora').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    pintarResumen();
+  });
+  alElegir('#r-motivo', pintarResumen);
+  alElegir('#r-modalidad', pintarResumen);
+  $('#r-nombre').addEventListener('input', pintarResumen);
+  $('#r-confirmar')?.addEventListener('click', () => {
+    const comentario = $('#r-comentario').value.trim();
+    abrir(`${saludo()} quiero pedir ${TURNO === 'turno' ? 'un turno' : 'una cita'}.\nMotivo: ${MOTIVOS[valor('#r-motivo')].toLowerCase()}${valor('#r-modalidad') === 'video' ? ' (por videollamada)' : ''}.\nDía: ${fechaLarga(diasAgenda[turno.dia])} a las ${horaTxt(turno.hora)} h.\nNombre: ${$('#r-nombre').value.trim()}. ${$('#r-primera').value === 'si' ? 'Es mi primera vez.' : 'Ya soy paciente.'}${comentario ? `\n${comentario}` : ''}\n¿Me lo confirman?`);
+  });
+  pintarDias();
+  pintarHoras();
+  pintarResumen();
+
+  // Links que preparan la página a la que llevan.
+  antesDeIr.push((a) => {
+    if (a.dataset.calcular) presupuestar(a.dataset.calcular, Number(a.dataset.cantidad || 1));
+    if (a.dataset.motivo) { elegir('#r-motivo', a.dataset.motivo); pintarResumen(); }
+  });
+
+  ir('inicio', { foco: false });
+})();
+</script>
+</body>
+</html>

@@ -544,8 +544,9 @@ function asignarPlantillas(lista, { mantener = false } = {}) {
   return asignadas;
 }
 
-// Versión de cómo se preparan el mensaje y la demo. Los preparados antes, con una plantilla que ya no se usa o sin
-// plantilla cuando ahora su rubro tiene, se rehacen con "Limpiar y rehacer" (abrirLimpieza). Solo los no contactados.
+// Versión de cómo se preparan el mensaje y la demo. Los preparados antes, con una plantilla que ya no se usa o que ya no
+// les toca (hay otras más a su medida) o sin plantilla cuando ahora su rubro tiene, se rehacen con "Limpiar y rehacer"
+// (abrirLimpieza). Solo los no contactados.
 const VERSION_DEMO = 2;
 function esViejo(l) {
   const an = l.analisis;
@@ -555,7 +556,9 @@ function esViejo(l) {
   if (l.demo?.plantilla && l.demo.plantilla !== 'basica' && !PLANTILLAS.lista.some((p) => p.id === l.demo.plantilla)) return true;
   if (l.demo?.plantilla) return false;
   const asignada = an.plantilla && PLANTILLAS.lista.find((p) => p.id === an.plantilla);
-  return asignada ? !asignada.activa && mejoresPara(l).length > 0 : mejoresPara(l).length > 0;
+  const mejores = mejoresPara(l);
+  // Con una plantilla que ya no se usa o que dejó de ser de las que le tocan (llegaron otras más a su medida).
+  return mejores.length > 0 && (!asignada || !asignada.activa || !mejores.some((p) => p.id === asignada.id));
 }
 // Color de su marca: el elegido a mano, el que vio Claude en la captura o el de su web.
 function colorDetectado(lead) {
@@ -1366,7 +1369,7 @@ function vistaInicio() {
     <section class="bloque" id="tablero-demos" aria-labelledby="t-demos"><h2 id="t-demos">Demos</h2>
       ${t.viejos.length ? `<div class="limpieza"><p><b>${cuenta(t.viejos.length, 'mensaje y demo hechos', 'mensajes y demos hechos')} antes de las plantillas nuevas.</b> Ninguno se mandó todavía: conviene rehacerlos para que salgan con su plantilla.</p><button type="button" class="boton primario" data-limpieza>Limpiar y rehacer</button></div>` : '<p class="tenue">Todos los mensajes sin mandar están hechos con las plantillas actuales.</p>'}
       ${CONF?.claves.anthropic && t.base.length ? `<div class="limpieza"><p><b>${cuenta(t.base.length, 'mensaje sin mandar tiene', 'mensajes sin mandar tienen')} textos base.</b> Se prepararon sin Claude: rehacelos para que el mensaje y la demo hablen de cada negocio.</p><a class="boton" href="#analizar" data-ir-bloque="bloque-rehacer">Rehacer con Claude</a></div>` : ''}
-      ${filasPlantillas.length ? `<h3>Qué plantilla usa cada demo</h3>${barras(filasPlantillas)}<p class="tenue">Las del mismo rubro se turnan: a cada negocio le toca la de su tipo (desarrolladora, viviendas, obras para empresas) y entre las que empatan, la que menos tiene. <a href="#plantillas">Ver plantillas</a></p>` : ''}
+      ${filasPlantillas.length ? `<h3>Qué plantilla usa cada demo</h3>${barras(filasPlantillas)}<p class="tenue">Las del mismo rubro se turnan: a cada negocio le toca la de su tipo (en constructoras: desarrolladora, viviendas u obras para empresas; en salud: implantes, estética dental o centro integral) y entre las que empatan, la que menos tiene. <a href="#plantillas">Ver plantillas</a></p>` : ''}
       <h3>Rubros sin plantilla propia</h3>
       ${t.faltan.length ? `<ul class="lista-vistas">${t.faltan.slice(0, 6).map((g) => `<li><span><b>${esc(nombreRubroIdioma(g))}</b> ${botonArmar(g.nicho)}</span><span class="tenue">${cuenta(g.n, 'negocio para contactar', 'negocios para contactar')}${g.conMensaje ? ` (${num(g.conMensaje)} ya con mensaje)` : ''}: hoy salen con ${esc([...g.usan].join(' o '))}.</span></li>`).join('')}</ul>
         ${t.faltan.length > 6 ? `<p class="tenue">Y ${cuenta(t.faltan.length - 6, 'rubro más', 'rubros más')}: la lista completa está en <a href="#plantillas" data-ir-bloque="faltan-plantilla">Plantillas</a>.</p>` : ''}`

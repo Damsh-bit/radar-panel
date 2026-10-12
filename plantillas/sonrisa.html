@@ -1,0 +1,1743 @@
+<!doctype html>
+<html lang="es" data-pais="{{pais|AR}}" data-moneda="{{moneda|USD}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!--
+  Plantilla de Radar: Salud privada, enfoque estética dental y ortodoncia (diseño de sonrisa, carillas, blanqueamiento,
+  alineadores invisibles). Sitio de varias páginas en un solo archivo: cada página es <section data-pagina="..."> y los
+  links con data-ir la muestran (sin location.hash: la demo se ve dentro de un iframe). Campos de Radar entre llaves
+  dobles: nombre, ciudad, direccion, telefono, titulo, bajada, boton, sobre, servicio1 a 6, diferencial1 a 4, pregunta1
+  a 5, puntaje, resenas, pais, moneda, año y marca. Precios y palabras de cada país (data-pais) en su moneda.
+  Lo que se elige arma un mensaje y lo abre en el WhatsApp del botón #whatsapp-principal. Sin WhatsApp, se saca lo
+  marcado con data-solo-whatsapp y se muestra lo marcado con data-sin-whatsapp.
+-->
+<title>{{nombre}} | Estética dental y ortodoncia invisible</title>
+<meta name="description" content="{{nombre}}: diseño de sonrisa, carillas, blanqueamiento y alineadores invisibles. Test de sonrisa, planificador para tu evento, precios y reservas online.">
+<meta name="theme-color" content="#9b2f55">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://images.unsplash.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script>document.documentElement.classList.add('js');</script>
+<style>
+  :root {
+    --color-marca: #9b2f55;
+    --marca-oscuro: #7c2444;
+    --marca-profundo: #3a1221;
+    --marca-luz: #f0a3bd;
+    --marca-claro: #fbe0e9;
+    --marca-tenue: #fdf1f5;
+    --champan: #b8956a;
+    --champan-claro: #f4ebdf;
+    --verde: #2f7a57;
+    --tinta: #241a1e;
+    --tinta-2: #5e5257;
+    --tinta-3: #93868b;
+    --fondo: #fbf7f3;
+    --papel: #ffffff;
+    --linea: #ece2dd;
+    --radio: 24px;
+    --sombra: 0 1px 2px rgba(36, 26, 30, .05), 0 24px 52px -28px rgba(58, 18, 33, .38);
+    --ancho: 1220px;
+    --alto-cabecera: 70px;
+    --display: 'Instrument Serif', 'Times New Roman', Georgia, serif;
+    --texto: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--fondo); color: var(--tinta); font: 400 1.02rem/1.68 var(--texto); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+  img { max-width: 100%; display: block; }
+  a { color: inherit; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  svg.i { width: 1.2em; height: 1.2em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  :focus-visible { outline: 3px solid var(--color-marca); outline-offset: 3px; border-radius: 8px; }
+  h1, h2, h3, h4 { margin: 0; font-family: var(--display); font-weight: 400; line-height: 1; letter-spacing: -.01em; text-wrap: balance; }
+  h1:focus { outline: none; }
+  h3 { font-size: 1.7rem; line-height: 1.05; }
+  p { margin: 0; }
+  em { font-style: italic; }
+  .marca-txt { color: var(--color-marca); font-style: italic; }
+  [hidden] { display: none !important; }
+  [data-p] { display: contents; }
+  .oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .contenedor { width: min(100% - 2.5rem, var(--ancho)); margin-inline: auto; }
+  .etiqueta { display: inline-flex; align-items: center; gap: .5rem; font: 800 .74rem/1.2 var(--texto); letter-spacing: .16em; text-transform: uppercase; color: var(--color-marca); }
+  .etiqueta::before { content: ""; width: 1.6rem; height: 1.5px; background: currentColor; }
+  .titulo-seccion { font-size: clamp(2.6rem, 6vw, 4.6rem); margin: .8rem 0 1rem; max-width: 16ch; }
+  .bajada-seccion { color: var(--tinta-2); max-width: 58ch; font-size: 1.08rem; }
+  .seccion { padding: clamp(4rem, 9vw, 7.5rem) 0; }
+  .seccion.blanca { background: var(--papel); }
+  .seccion.vino { background: var(--marca-profundo); color: #fff; }
+  .seccion.vino .bajada-seccion { color: rgba(255, 255, 255, .75); }
+  .seccion.vino .etiqueta { color: var(--marca-luz); }
+  .seccion.vino .marca-txt { color: var(--marca-luz); }
+  .cabeza-seccion { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1.5rem; margin-bottom: 2.8rem; }
+  .nota-ejemplo { display: flex; gap: .6rem; align-items: flex-start; margin-top: 1.6rem; padding: .85rem 1rem; border-radius: 14px; background: var(--champan-claro); color: #6a4f2c; font-size: .9rem; }
+  .nota-ejemplo .i { margin-top: .15rem; }
+  .aviso-salud { display: flex; gap: .55rem; align-items: flex-start; margin-top: 1.3rem; font-size: .88rem; color: var(--tinta-3); }
+  .aviso-salud .i { margin-top: .2rem; }
+  .seccion.vino .aviso-salud { color: rgba(255, 255, 255, .55); }
+
+  .boton { display: inline-flex; align-items: center; justify-content: center; gap: .55rem; min-height: 3.2rem; padding: .85rem 1.6rem; border: 1.5px solid transparent; border-radius: 999px;
+    font: 700 .98rem/1.1 var(--texto); text-decoration: none; cursor: pointer; white-space: nowrap; transition: background-color .25s, border-color .25s, color .25s, transform .15s; }
+  .boton:active { transform: scale(.98); }
+  @media (max-width: 480px) { .boton { white-space: normal; text-align: center; } }
+  .boton-marca { background: var(--color-marca); color: #fff; }
+  .boton-marca:hover { background: var(--marca-oscuro); }
+  .boton-oscuro { background: var(--tinta); color: #fff; }
+  .boton-oscuro:hover { background: #000; }
+  .boton-borde { border-color: var(--tinta); background: transparent; color: var(--tinta); }
+  .boton-borde:hover { background: var(--tinta); color: #fff; }
+  .boton-blanco { background: #fff; color: var(--marca-profundo); }
+  .boton-blanco:hover { background: var(--marca-claro); }
+  .boton-claro { border-color: rgba(255, 255, 255, .5); color: #fff; background: transparent; }
+  .boton-claro:hover { border-color: #fff; background: rgba(255, 255, 255, .08); }
+  .boton-chico { min-height: 2.6rem; padding: .5rem 1.1rem; font-size: .9rem; }
+  .boton[disabled] { opacity: .45; cursor: not-allowed; }
+  .enlace { display: inline-flex; align-items: center; gap: .4rem; padding: 0; border: 0; background: none; font-weight: 700; color: var(--color-marca); text-decoration: none; cursor: pointer; }
+  .enlace .i { transition: transform .2s; }
+  .enlace:hover .i { transform: translateX(4px); }
+
+  /* Cabecera flotante */
+  .cabecera { position: sticky; top: .7rem; z-index: 50; width: min(100% - 1.4rem, 1260px); margin: .7rem auto 0; border-radius: 999px; background: rgba(255, 255, 255, .82); backdrop-filter: saturate(1.5) blur(14px); -webkit-backdrop-filter: saturate(1.5) blur(14px); box-shadow: 0 10px 34px -20px rgba(58, 18, 33, .45); border: 1px solid rgba(236, 226, 221, .8); }
+  .cabecera .fila-cabecera { display: flex; align-items: center; gap: 1rem; height: var(--alto-cabecera); padding: 0 .7rem 0 1.4rem; }
+  .logo { display: flex; align-items: center; gap: .55rem; min-width: 0; margin-right: auto; text-decoration: none; }
+  .logo [data-radar="logo"] { font: 400 clamp(1.35rem, 4vw, 1.65rem)/1 var(--display); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .logo-punto { width: .7rem; height: .7rem; border-radius: 50%; background: var(--color-marca); flex: none; box-shadow: 0 0 0 4px var(--marca-claro); }
+  .logo img { max-height: 2.6rem; width: auto; }
+  .menu { display: flex; align-items: center; gap: .1rem; }
+  .menu a { padding: .5rem .75rem; border-radius: 999px; font-weight: 600; font-size: .93rem; text-decoration: none; color: var(--tinta-2); transition: background-color .2s, color .2s; }
+  .menu a:hover, .menu a[aria-current="page"] { color: var(--tinta); background: var(--marca-tenue); }
+  .menu .boton { color: #fff; margin-left: .4rem; }
+  .menu .boton:hover, .menu .boton[aria-current="page"] { color: #fff; background: var(--marca-oscuro); }
+  .boton-menu { display: none; align-items: center; justify-content: center; gap: .4rem; height: 2.9rem; padding: 0 1.1rem; border: 0; border-radius: 999px; background: var(--tinta); color: #fff; font-weight: 700; cursor: pointer; }
+  @media (max-width: 1120px) {
+    .boton-menu { display: inline-flex; }
+    .menu { position: absolute; top: calc(100% + .5rem); left: 0; right: 0; flex-direction: column; align-items: stretch; gap: 0; padding: .6rem 1.2rem 1.2rem; border-radius: 26px; background: var(--papel);
+      box-shadow: 0 30px 50px -24px rgba(58, 18, 33, .45); visibility: hidden; opacity: 0; transform: translateY(-8px); transition: opacity .2s, transform .2s, visibility .2s; }
+    .menu.abierto { visibility: visible; opacity: 1; transform: none; }
+    .menu a { padding: .9rem .3rem; border-radius: 0; border-bottom: 1px solid var(--linea); font-size: 1.05rem; color: var(--tinta); }
+    .menu a[aria-current="page"] { background: none; color: var(--color-marca); }
+    .menu .boton { margin: 1rem 0 0; border-bottom: 0; justify-content: center; border-radius: 999px; }
+  }
+
+  /* Portada */
+  .hero { padding: clamp(2.5rem, 6vw, 5rem) 0 clamp(2.5rem, 5vw, 4rem); overflow: hidden; }
+  .hero-grilla { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: clamp(2rem, 5vw, 4rem); align-items: center; }
+  @media (max-width: 900px) { .hero-grilla { grid-template-columns: minmax(0, 1fr); } }
+  .hero h1 { font-size: clamp(3.4rem, 9vw, 7.2rem); line-height: .92; letter-spacing: -.025em; margin: 1.2rem 0 1.4rem; }
+  .hero .bajada { font-size: clamp(1.05rem, 2vw, 1.2rem); color: var(--tinta-2); max-width: 46ch; }
+  .hero-acciones { display: flex; flex-wrap: wrap; gap: .7rem; margin-top: 2rem; }
+  .google { display: inline-flex; align-items: center; gap: .45rem; margin-top: 1.5rem; font-weight: 700; font-size: .93rem; }
+  .google .i { color: #e3a008; fill: #e3a008; stroke: none; }
+  .hero-fotos { position: relative; min-height: 520px; }
+  @media (max-width: 900px) { .hero-fotos { min-height: 0; } }
+  .hero-fotos .principal { width: 86%; height: min(76vh, 640px); min-height: 440px; margin-left: auto; object-fit: cover; object-position: center 30%; border-radius: 300px 300px 30px 30px; box-shadow: var(--sombra); background: var(--marca-tenue); }
+  @media (max-width: 900px) { .hero-fotos .principal { width: 100%; height: auto; min-height: 0; aspect-ratio: 5 / 4; object-position: center 62%; border-radius: 200px 200px 26px 26px; } }
+  .hero-fotos .secundaria { position: absolute; left: 0; bottom: 8%; width: 38%; aspect-ratio: 1; object-fit: cover; object-position: 64% 60%; border-radius: 50%; border: 8px solid var(--fondo); box-shadow: var(--sombra); }
+  @media (max-width: 900px) { .hero-fotos .secundaria { width: 32%; bottom: -10%; left: 4%; } }
+  .sello-giratorio { position: absolute; right: -1rem; top: 6%; width: 136px; height: 136px; display: grid; place-items: center; border-radius: 50%; background: var(--papel); box-shadow: var(--sombra); }
+  .sello-giratorio svg.texto { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .sello-giratorio text { font: 700 10.5px var(--texto); letter-spacing: .26em; fill: var(--tinta); }
+  .sello-giratorio .centro { width: 3rem; height: 3rem; border-radius: 50%; background: var(--color-marca); color: #fff; display: grid; place-items: center; }
+  @media (max-width: 900px) { .sello-giratorio { right: .5rem; top: auto; bottom: -8%; width: 112px; height: 112px; } }
+  .js .gira { animation: gira 22s linear infinite; transform-origin: 50% 50%; }
+  @keyframes gira { to { transform: rotate(360deg); } }
+  .js .entrar { opacity: 0; transform: translateY(26px); animation: entrar 1s cubic-bezier(.2, .7, .2, 1) forwards; }
+  .js .entrar.d1 { animation-delay: .1s; } .js .entrar.d2 { animation-delay: .22s; } .js .entrar.d3 { animation-delay: .36s; } .js .entrar.d4 { animation-delay: .5s; }
+  @keyframes entrar { to { opacity: 1; transform: none; } }
+  .js .linea-titulo { display: block; overflow: hidden; padding-bottom: .14em; margin-bottom: -.14em; }
+  .js .linea-titulo > span { display: inline-block; transform: translateY(105%); animation: subir 1.1s cubic-bezier(.2, .8, .2, 1) forwards; }
+  .js .linea-titulo:nth-child(2) > span { animation-delay: .12s; }
+  @keyframes subir { to { transform: none; } }
+
+  /* Cinta */
+  .cinta { overflow: hidden; border-block: 1px solid var(--linea); background: var(--papel); padding: 1.1rem 0; }
+  .cinta-pista { display: flex; width: max-content; gap: 2.6rem; font: 400 clamp(1.5rem, 3.5vw, 2.2rem)/1 var(--display); white-space: nowrap; }
+  .cinta-pista span { display: inline-flex; align-items: center; gap: 2.6rem; }
+  .cinta-pista span::after { content: "✦"; font-size: .7em; color: var(--color-marca); }
+  .js .cinta-pista { animation: cinta 38s linear infinite; }
+  @keyframes cinta { to { transform: translateX(-50%); } }
+
+  /* Objetivos */
+  .objetivos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
+  @media (max-width: 1000px) { .objetivos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 560px) { .objetivos { grid-template-columns: minmax(0, 1fr); } }
+  .objetivo { position: relative; display: grid; align-content: space-between; gap: 2.5rem; min-height: 300px; padding: 1.6rem; border-radius: var(--radio); background: var(--papel); border: 1px solid var(--linea); text-decoration: none; overflow: hidden; isolation: isolate; transition: color .35s, border-color .35s, transform .35s; }
+  .objetivo::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--marca-profundo); transform: translateY(101%); transition: transform .5s cubic-bezier(.2, .8, .2, 1); }
+  .objetivo:hover, .objetivo:focus-visible { color: #fff; border-color: var(--marca-profundo); transform: translateY(-4px); }
+  .objetivo:hover::before, .objetivo:focus-visible::before { transform: none; }
+  .objetivo .num { font: 400 1.1rem/1 var(--display); color: var(--tinta-3); }
+  .objetivo h3 { font-size: 2.2rem; }
+  .objetivo p { color: var(--tinta-2); font-size: .95rem; margin-top: .5rem; transition: color .35s; }
+  .objetivo:hover p, .objetivo:hover .num, .objetivo:focus-visible p { color: rgba(255, 255, 255, .75); }
+  .objetivo .ir { display: inline-grid; place-items: center; width: 2.8rem; height: 2.8rem; border-radius: 50%; border: 1.5px solid currentColor; transition: transform .35s; }
+  .objetivo:hover .ir { transform: rotate(-45deg); }
+
+  /* Comparador antes y después */
+  .simulador { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: clamp(2rem, 5vw, 4rem); align-items: center; }
+  @media (max-width: 900px) { .simulador { grid-template-columns: minmax(0, 1fr); } }
+  .comparador { --pos: 50%; position: relative; aspect-ratio: 4 / 3; border-radius: 30px; overflow: hidden; box-shadow: var(--sombra); user-select: none; -webkit-user-select: none; touch-action: pan-y; background: var(--marca-tenue); }
+  .comparador img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+  .comparador .antes { clip-path: inset(0 calc(100% - var(--pos)) 0 0); transition: filter .5s; }
+  .comparador .manija { position: absolute; top: 0; bottom: 0; left: var(--pos); width: 2px; background: #fff; transform: translateX(-1px); pointer-events: none; }
+  .comparador .manija::after { content: "‹ ›"; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); display: grid; place-items: center; width: 3.2rem; height: 3.2rem; border-radius: 50%; background: #fff; color: var(--tinta); font: 700 1.1rem/1 var(--texto); letter-spacing: .1em; box-shadow: 0 8px 22px rgba(0, 0, 0, .25); }
+  .comparador .rotulo { position: absolute; top: 1rem; padding: .35rem .8rem; border-radius: 999px; background: rgba(36, 26, 30, .7); color: #fff; font-weight: 700; font-size: .8rem; letter-spacing: .06em; pointer-events: none; }
+  .comparador .rotulo.izq { left: 1rem; } .comparador .rotulo.der { right: 1rem; }
+  .comparador input[type="range"] { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; }
+  .comparador:focus-within { outline: 3px solid var(--color-marca); outline-offset: 4px; }
+  .tonos { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1.4rem 0 .6rem; }
+  .tono { display: grid; justify-items: center; gap: .35rem; padding: .35rem; border: 1.5px solid transparent; border-radius: 16px; background: none; cursor: pointer; font-weight: 700; font-size: .8rem; transition: border-color .2s; }
+  .tono i { display: block; width: 2.4rem; height: 3rem; border-radius: 1.2rem 1.2rem 1rem 1rem; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .08); }
+  .tono[aria-pressed="true"] { border-color: var(--color-marca); }
+
+  /* Pasos del diseño digital */
+  .carrusel { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(250px, 1fr); gap: 1rem; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: .8rem; -webkit-overflow-scrolling: touch; }
+  .carrusel > * { scroll-snap-align: start; }
+  .paso-diseno { padding: 1.6rem; border-radius: var(--radio); background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .12); display: grid; gap: .8rem; align-content: start; min-height: 260px; }
+  .paso-diseno .num { font: 400 3.2rem/1 var(--display); color: var(--marca-luz); }
+  .paso-diseno h3 { font-size: 1.9rem; }
+  .paso-diseno p { color: rgba(255, 255, 255, .72); font-size: .95rem; }
+
+  /* Servicios en lista */
+  .lista-servicios { border-top: 1px solid var(--linea); }
+  .fila-servicio { display: grid; grid-template-columns: 4rem minmax(0, 1fr) minmax(0, 1.2fr) auto; gap: 1.5rem; align-items: center; padding: 1.6rem .2rem; border-bottom: 1px solid var(--linea); transition: background-color .3s, padding .3s; }
+  .fila-servicio:hover { background: var(--marca-tenue); padding-inline: 1rem; }
+  @media (max-width: 760px) { .fila-servicio { grid-template-columns: 3rem minmax(0, 1fr); } .fila-servicio p, .fila-servicio .enlace { grid-column: 2; } }
+  .fila-servicio .num { font: 400 1.4rem/1 var(--display); color: var(--tinta-3); }
+  .fila-servicio h3 { font-size: clamp(1.7rem, 3vw, 2.2rem); }
+  .fila-servicio p { color: var(--tinta-2); }
+
+  /* Tarjetas */
+  .grilla-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.1rem; }
+  .grilla-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.2rem; }
+  .grilla-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2rem; }
+  @media (max-width: 1000px) { .grilla-4, .grilla-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 640px) { .grilla-4, .grilla-3, .grilla-2 { grid-template-columns: minmax(0, 1fr); } }
+  .valor { padding: 1.7rem; border-radius: var(--radio); background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .12); display: grid; gap: .7rem; align-content: start; }
+  .valor .icono { display: inline-grid; place-items: center; width: 3rem; height: 3rem; border-radius: 50%; background: rgba(255, 255, 255, .1); color: var(--marca-luz); }
+  .valor h3 { font-size: 1.9rem; }
+  .valor p { color: rgba(255, 255, 255, .72); }
+  .tarjeta { padding: 1.6rem; border-radius: var(--radio); background: var(--papel); border: 1px solid var(--linea); display: grid; gap: .6rem; align-content: start; }
+  .tarjeta .icono { display: inline-grid; place-items: center; width: 3rem; height: 3rem; border-radius: 50%; background: var(--marca-tenue); color: var(--color-marca); }
+  .tarjeta p { color: var(--tinta-2); }
+
+  /* Preguntas */
+  .preguntas details { border-bottom: 1px solid var(--linea); }
+  .preguntas summary { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1.4rem 0; font: 400 clamp(1.4rem, 2.6vw, 1.8rem)/1.15 var(--display); cursor: pointer; list-style: none; }
+  .preguntas summary::-webkit-details-marker { display: none; }
+  .preguntas summary::after { content: ""; flex: none; width: 1.1rem; height: 1.1rem; background: linear-gradient(currentColor, currentColor) center / 100% 1.5px no-repeat, linear-gradient(currentColor, currentColor) center / 1.5px 100% no-repeat; transition: transform .3s; }
+  .preguntas details[open] summary::after { transform: rotate(45deg); }
+  .preguntas details p { padding: 0 0 1.4rem; color: var(--tinta-2); max-width: 64ch; }
+  .dos-columnas { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: clamp(2rem, 5vw, 4.5rem); align-items: start; }
+  @media (max-width: 900px) { .dos-columnas { grid-template-columns: minmax(0, 1fr); } }
+
+  /* Cierre */
+  .cierre { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); border-radius: 36px; overflow: hidden; background: var(--marca-profundo); color: #fff; }
+  @media (max-width: 860px) { .cierre { grid-template-columns: minmax(0, 1fr); } }
+  .cierre img { width: 100%; height: 100%; min-height: 320px; object-fit: cover; }
+  .cierre .texto { padding: clamp(2rem, 5vw, 4rem); display: grid; gap: 1.2rem; align-content: center; }
+  .cierre h2 { font-size: clamp(2.5rem, 5vw, 4rem); }
+  .cierre p { color: rgba(255, 255, 255, .8); }
+
+  /* Encabezados internos */
+  .encabezado { padding: clamp(3rem, 7vw, 5.5rem) 0 clamp(1.5rem, 4vw, 2.5rem); }
+  .encabezado h1 { font-size: clamp(3rem, 8vw, 6rem); line-height: .95; margin: 1rem 0 1.2rem; max-width: 15ch; }
+  .encabezado .bajada-seccion { font-size: 1.12rem; }
+
+  /* Chips y opciones */
+  .chips { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .chip { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.6rem; padding: .45rem 1.05rem; border: 1.5px solid var(--linea); border-radius: 999px; background: var(--papel); font-weight: 700; font-size: .9rem; cursor: pointer; transition: border-color .2s, background-color .2s, color .2s; }
+  .chip:hover { border-color: var(--tinta); }
+  .chip[aria-pressed="true"] { border-color: var(--tinta); background: var(--tinta); color: #fff; }
+  .seccion.vino .chip { background: transparent; color: #fff; border-color: rgba(255, 255, 255, .3); }
+  .seccion.vino .chip[aria-pressed="true"] { background: #fff; color: var(--marca-profundo); border-color: #fff; }
+  .opciones { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: .6rem; }
+  .opcion { display: flex; align-items: center; gap: .75rem; width: 100%; min-height: 3.6rem; padding: .8rem 1rem; border: 1.5px solid var(--linea); border-radius: 18px; background: var(--papel); text-align: left; font-weight: 600; cursor: pointer; transition: border-color .2s, background-color .2s; }
+  .opcion:hover { border-color: var(--marca-luz); }
+  .opcion[aria-pressed="true"] { border-color: var(--color-marca); background: var(--marca-tenue); }
+  .opcion .marca-opcion { display: inline-grid; place-items: center; width: 1.35rem; height: 1.35rem; border: 1.5px solid var(--tinta-3); border-radius: 50%; flex: none; transition: background-color .2s, border-color .2s; }
+  .opcion[aria-pressed="true"] .marca-opcion { border-color: var(--color-marca); background: var(--color-marca); box-shadow: inset 0 0 0 3px #fff; }
+  .opciones.multiple .marca-opcion { border-radius: 6px; }
+  .opcion .emoji { font-size: 1.4rem; }
+  .campo { display: grid; gap: .4rem; }
+  .campo label { font-weight: 700; font-size: .93rem; }
+  .campo input, .campo select, .campo textarea { width: 100%; min-height: 3.1rem; padding: .75rem .95rem; border: 1.5px solid var(--linea); border-radius: 14px; background: var(--papel); transition: border-color .2s; }
+  .campo textarea { min-height: 5.5rem; resize: vertical; }
+  .campo input:focus, .campo select:focus, .campo textarea:focus { outline: none; border-color: var(--color-marca); }
+  .rango-cabeza { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; font-weight: 700; }
+  .rango-cabeza output { font: 400 1.6rem/1 var(--display); color: var(--color-marca); }
+  input[type="range"] { width: 100%; accent-color: var(--color-marca); min-height: 2rem; }
+  .js .cambia { animation: cambia .5s ease; }
+  @keyframes cambia { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+  /* Tratamientos */
+  .tratamientos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.2rem; margin-top: 1.8rem; }
+  @media (max-width: 1100px) { .tratamientos { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 820px) { .tratamientos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 540px) { .tratamientos { grid-template-columns: minmax(0, 1fr); } }
+  .tratamiento { display: grid; grid-template-rows: auto 1fr; border-radius: var(--radio); overflow: hidden; background: var(--papel); border: 1px solid var(--linea); transition: transform .35s, box-shadow .35s; }
+  .tratamiento:hover { transform: translateY(-6px); box-shadow: var(--sombra); }
+  .tratamiento .foto { aspect-ratio: 4 / 3.3; overflow: hidden; }
+  .tratamiento .foto img { width: 100%; height: 100%; object-fit: cover; transition: transform .7s; }
+  .tratamiento:hover .foto img { transform: scale(1.06); }
+  .tratamiento .cuerpo { padding: 1.3rem; display: grid; gap: .65rem; align-content: start; }
+  .tratamiento h3 { font-size: 1.75rem; }
+  .tratamiento p { color: var(--tinta-2); font-size: .94rem; }
+  .datos { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0; padding: 0; list-style: none; }
+  .datos li { padding: .25rem .65rem; border-radius: 999px; background: var(--fondo); font-size: .8rem; font-weight: 700; color: var(--tinta-2); }
+  .precio { display: flex; align-items: baseline; gap: .4rem; flex-wrap: wrap; }
+  .precio small { color: var(--tinta-3); font-weight: 600; font-size: .85rem; }
+  .precio b { font: 400 1.75rem/1 var(--display); color: var(--marca-oscuro); }
+  .acciones { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+  .tabla-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: var(--radio); border: 1px solid var(--linea); background: var(--papel); }
+  table.comparar { width: 100%; min-width: 600px; border-collapse: collapse; }
+  .comparar th, .comparar td { padding: 1rem 1.2rem; text-align: left; border-bottom: 1px solid var(--linea); vertical-align: top; }
+  .comparar thead th { font: 400 1.5rem/1.1 var(--display); background: var(--fondo); }
+  .comparar tbody th { font-weight: 700; color: var(--tinta-2); width: 26%; }
+  .comparar tr:last-child th, .comparar tr:last-child td { border-bottom: 0; }
+
+  /* Ventana */
+  dialog.ventana { width: min(100% - 1.5rem, 900px); max-height: calc(100svh - 2rem); padding: 0; border: 0; border-radius: 30px; background: var(--papel); color: var(--tinta); box-shadow: 0 40px 90px -30px rgba(58, 18, 33, .6); overflow: auto; }
+  dialog.ventana::backdrop { background: rgba(36, 18, 26, .55); backdrop-filter: blur(5px); }
+  dialog.ventana[open] { animation: ventana .4s cubic-bezier(.2, .8, .2, 1); }
+  @keyframes ventana { from { opacity: 0; transform: translateY(20px) scale(.98); } }
+  .ventana-grilla { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); }
+  @media (max-width: 760px) { .ventana-grilla { grid-template-columns: minmax(0, 1fr); } }
+  .ventana-grilla > img { width: 100%; height: 100%; min-height: 240px; max-height: 640px; object-fit: cover; }
+  .ventana-cuerpo { position: relative; padding: clamp(1.4rem, 4vw, 2.4rem); display: grid; gap: 1.1rem; align-content: start; }
+  .ventana-cuerpo h2 { font-size: clamp(2.2rem, 5vw, 3.2rem); padding-right: 3rem; }
+  .ventana-cerrar { position: absolute; top: 1rem; right: 1rem; display: inline-grid; place-items: center; width: 2.8rem; height: 2.8rem; border: 1.5px solid var(--linea); border-radius: 50%; background: var(--papel); cursor: pointer; z-index: 2; }
+  .ficha { display: grid; gap: 1rem; }
+  .ficha h4 { font: 800 .74rem/1.2 var(--texto); letter-spacing: .14em; text-transform: uppercase; color: var(--tinta-3); margin-bottom: .35rem; }
+  .ficha p { color: var(--tinta-2); }
+  .lista-check { list-style: none; margin: 0; padding: 0; display: grid; gap: .45rem; }
+  .lista-check li { display: flex; gap: .55rem; align-items: flex-start; }
+  .lista-check .i { color: var(--color-marca); margin-top: .22rem; width: 1.05em; height: 1.05em; }
+  .medidores { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; }
+  .medidor { padding: .8rem .9rem; border-radius: 16px; background: var(--fondo); }
+  .medidor small { display: block; font-weight: 800; font-size: .7rem; letter-spacing: .1em; text-transform: uppercase; color: var(--tinta-3); }
+  .medidor b { font: 400 1.25rem/1.25 var(--display); }
+
+  /* Test de sonrisa */
+  .test { display: grid; grid-template-columns: minmax(0, .72fr) minmax(0, 1.28fr); border-radius: 34px; overflow: hidden; background: var(--papel); box-shadow: var(--sombra); }
+  @media (max-width: 900px) { .test { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 900px) { .test-lado { min-height: 170px; padding: 1.4rem; gap: 1rem; } }
+  .test-lado { position: relative; padding: 2rem; color: #fff; background: var(--marca-profundo); display: grid; align-content: space-between; gap: 2rem; min-height: 280px; isolation: isolate; overflow: hidden; }
+  .test-lado img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; opacity: .55; }
+  .test-lado::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(58, 18, 33, .3), rgba(58, 18, 33, .92)); }
+  .test-lado h2 { font-size: clamp(2.2rem, 4vw, 3rem); }
+  .puntos { display: flex; gap: .45rem; }
+  .puntos span { width: 2.2rem; height: 4px; border-radius: 999px; background: rgba(255, 255, 255, .25); transition: background-color .3s; }
+  .puntos span.hecho { background: #fff; }
+  .test-cuerpo { padding: clamp(1.4rem, 4vw, 2.6rem); display: grid; gap: 1.2rem; align-content: start; }
+  .test-paso h3 { font-size: clamp(2rem, 4vw, 2.6rem); margin-bottom: .4rem; }
+  .test-paso .ayuda { color: var(--tinta-2); margin-bottom: 1.2rem; }
+  .test-nav { display: flex; justify-content: space-between; gap: 1rem; padding-top: 1.2rem; border-top: 1px solid var(--linea); }
+  .plan-sonrisa { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; counter-reset: plan; }
+  .plan-sonrisa li { position: relative; display: grid; grid-template-columns: auto 1fr auto; gap: 1rem; align-items: center; padding: 1rem 0; border-bottom: 1px solid var(--linea); }
+  .plan-sonrisa li::before { counter-increment: plan; content: counter(plan); display: inline-grid; place-items: center; width: 2.2rem; height: 2.2rem; border-radius: 50%; background: var(--color-marca); color: #fff; font-weight: 800; font-size: .9rem; }
+  .plan-sonrisa b { display: block; font: 400 1.4rem/1.1 var(--display); }
+  .plan-sonrisa small { color: var(--tinta-3); font-weight: 600; }
+  .plan-sonrisa .monto { font-weight: 800; white-space: nowrap; }
+  .fotos-guia { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; }
+  .foto-guia { display: grid; justify-items: center; gap: .4rem; padding: 1rem .5rem; border-radius: 18px; background: var(--fondo); text-align: center; font-size: .85rem; font-weight: 700; }
+  .foto-guia svg { width: 3.4rem; height: 3.4rem; color: var(--color-marca); }
+
+  /* Alineadores */
+  .media { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(1.8rem, 5vw, 4rem); align-items: center; }
+  @media (max-width: 860px) { .media { grid-template-columns: minmax(0, 1fr); } }
+  .media > img { width: 100%; aspect-ratio: 4 / 4.2; object-fit: cover; border-radius: 30px; }
+  .pasos-numerados { display: grid; gap: 1.2rem; counter-reset: pn; margin: 1.8rem 0 0; padding: 0; list-style: none; }
+  .pasos-numerados li { display: grid; grid-template-columns: auto 1fr; gap: .2rem 1.1rem; }
+  .pasos-numerados li::before { counter-increment: pn; content: "0" counter(pn); grid-row: span 2; font: 400 2.2rem/1 var(--display); color: var(--color-marca); }
+  .pasos-numerados b { font-size: 1.05rem; }
+  .pasos-numerados p { color: var(--tinta-2); }
+  .reloj { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: clamp(1.5rem, 4vw, 3rem); align-items: center; }
+  @media (max-width: 860px) { .reloj { grid-template-columns: minmax(0, 1fr); } }
+  .reloj svg { width: min(100%, 360px); margin-inline: auto; display: block; }
+  .reloj .arco { fill: none; stroke-width: 26; cursor: pointer; transition: stroke-width .25s, opacity .25s; }
+  .reloj .arco:hover, .reloj .arco.activo { stroke-width: 34; }
+  .reloj .centro-num { font: 400 64px var(--display); fill: #fff; }
+  .reloj .centro-txt { font: 700 12px var(--texto); letter-spacing: .18em; fill: rgba(255, 255, 255, .7); }
+  .reloj .marca-hora { font: 700 10px var(--texto); fill: rgba(255, 255, 255, .55); }
+  .js #reloj-caja .segmentos { opacity: 0; transform: rotate(-50deg); transform-origin: 150px 150px; transition: opacity 1s ease .2s, transform 1.4s cubic-bezier(.2, .8, .2, 1) .2s; }
+  .js #reloj-caja.visible .segmentos { opacity: 1; transform: none; }
+  .momentos { display: grid; gap: .6rem; }
+  .momento { display: grid; grid-template-columns: auto 1fr; gap: .2rem 1rem; padding: 1rem 1.1rem; border-radius: 18px; border: 1px solid rgba(255, 255, 255, .14); background: rgba(255, 255, 255, .05); cursor: pointer; text-align: left; color: #fff; transition: background-color .2s, border-color .2s; }
+  .momento:hover, .momento[aria-pressed="true"] { background: rgba(255, 255, 255, .12); border-color: rgba(255, 255, 255, .35); }
+  .momento .hora { grid-row: span 2; font: 400 1.6rem/1 var(--display); color: var(--marca-luz); min-width: 4.2rem; }
+  .momento small { color: rgba(255, 255, 255, .7); }
+  .calculadora { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 1.5rem; align-items: stretch; }
+  @media (max-width: 900px) { .calculadora { grid-template-columns: minmax(0, 1fr); } }
+  .panel { padding: clamp(1.3rem, 3.5vw, 2rem); border-radius: 28px; background: var(--papel); box-shadow: var(--sombra); display: grid; gap: 1.5rem; align-content: start; }
+  .panel h3 { font-size: 1.9rem; }
+  .resultado-vino { padding: clamp(1.3rem, 3.5vw, 2rem); border-radius: 28px; background: var(--marca-profundo); color: #fff; display: grid; gap: 1.1rem; align-content: start; }
+  .resultado-vino .rotulo { font-weight: 800; font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; color: rgba(255, 255, 255, .6); }
+  .resultado-vino .grande { font: 400 clamp(2.4rem, 5vw, 3.4rem)/1 var(--display); }
+  .resultado-vino small { color: rgba(255, 255, 255, .65); }
+  .resultado-vino .chip { background: transparent; color: #fff; border-color: rgba(255, 255, 255, .3); }
+  .resultado-vino .chip[aria-pressed="true"] { background: #fff; color: var(--marca-profundo); border-color: #fff; }
+  .resultado-vino input[type="range"] { accent-color: #fff; }
+  .resultado-vino .rango-cabeza output { color: #fff; }
+
+  /* Planificador de evento */
+  .planificador { display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); gap: 1.6rem; align-items: start; }
+  @media (max-width: 920px) { .planificador { grid-template-columns: minmax(0, 1fr); } }
+  .estado-evento { display: flex; gap: .8rem; align-items: center; padding: 1rem 1.1rem; border-radius: 18px; font-weight: 700; }
+  .estado-evento.bien { background: #e3f2ea; color: #1f5c40; }
+  .estado-evento.justo { background: #fbf0d9; color: #6b4b14; }
+  .estado-evento.mal { background: #fbe4e1; color: #8a2c1d; }
+  .estado-evento .i { width: 1.6em; height: 1.6em; }
+  .cronograma { list-style: none; margin: 0; padding: 0 0 0 1.4rem; position: relative; display: grid; gap: 1rem; }
+  .cronograma::before { content: ""; position: absolute; left: .45rem; top: .6rem; bottom: .6rem; width: 2px; background: linear-gradient(var(--color-marca), var(--marca-luz)); }
+  .cronograma li { position: relative; padding: 1rem 1.1rem; border-radius: 18px; background: var(--fondo); }
+  .cronograma li::before { content: ""; position: absolute; left: -1.38rem; top: 1.25rem; width: 14px; height: 14px; border-radius: 50%; background: var(--papel); border: 3px solid var(--color-marca); }
+  .cronograma li.evento { background: var(--marca-profundo); color: #fff; }
+  .cronograma li.evento::before { background: var(--color-marca); border-color: var(--marca-luz); }
+  .cronograma small { display: block; font-weight: 800; font-size: .74rem; letter-spacing: .1em; text-transform: uppercase; color: var(--color-marca); }
+  .cronograma li.evento small { color: var(--marca-luz); }
+  .cronograma b { font: 400 1.35rem/1.2 var(--display); }
+  .cronograma p { color: var(--tinta-2); font-size: .93rem; }
+  .cronograma li.evento p { color: rgba(255, 255, 255, .75); }
+
+  /* Precios */
+  .tabla-precios { width: 100%; border-collapse: collapse; }
+  .tabla-precios th, .tabla-precios td { padding: 1.05rem .6rem; border-bottom: 1px solid var(--linea); text-align: left; }
+  .tabla-precios thead th { font: 800 .72rem/1.2 var(--texto); letter-spacing: .14em; text-transform: uppercase; color: var(--tinta-3); }
+  .tabla-precios td:first-child { font: 400 1.35rem/1.2 var(--display); }
+  .tabla-precios td small { display: block; font: 600 .82rem/1.3 var(--texto); color: var(--tinta-3); }
+  .tabla-precios td.num { text-align: right; font-weight: 800; white-space: nowrap; }
+  .tabla-precios th.num { text-align: right; }
+  .paquetes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.2rem; }
+  @media (max-width: 960px) { .paquetes { grid-template-columns: minmax(0, 1fr); } }
+  .paquete { position: relative; padding: 1.8rem; border-radius: 28px; background: var(--papel); border: 1px solid var(--linea); display: grid; gap: 1rem; align-content: start; transition: transform .3s, box-shadow .3s; }
+  .paquete:hover { transform: translateY(-5px); box-shadow: var(--sombra); }
+  .paquete.destacado { background: var(--marca-profundo); color: #fff; border-color: var(--marca-profundo); }
+  .paquete.destacado p, .paquete.destacado .lista-check li { color: rgba(255, 255, 255, .8); }
+  .paquete.destacado .lista-check .i { color: var(--marca-luz); }
+  .paquete .cinta-chica { position: absolute; top: 1.2rem; right: 1.2rem; padding: .3rem .7rem; border-radius: 999px; background: var(--marca-luz); color: var(--marca-profundo); font-weight: 800; font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; }
+  .paquete h3 { font-size: 2.1rem; }
+  .paquete .monto { font: 400 2.6rem/1 var(--display); }
+  .paquete .monto small { font: 600 .9rem var(--texto); opacity: .7; }
+  .paquete.destacado .precio b { color: #fff; }
+
+  /* Reservar */
+  .reserva { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr); gap: 1.6rem; align-items: start; }
+  @media (max-width: 920px) { .reserva { grid-template-columns: minmax(0, 1fr); } }
+  .bloque { display: grid; gap: .9rem; }
+  .bloque > h2 { font-size: 1.9rem; display: flex; gap: .8rem; align-items: baseline; }
+  .bloque > h2 .num { font: 400 1.1rem/1 var(--display); color: var(--color-marca); }
+  .profesionales { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; }
+  @media (max-width: 640px) { .profesionales { grid-template-columns: minmax(0, 1fr); } }
+  .profesional { display: grid; justify-items: center; gap: .4rem; padding: 1rem .7rem; border: 1.5px solid var(--linea); border-radius: 20px; background: var(--papel); cursor: pointer; text-align: center; transition: border-color .2s, background-color .2s; }
+  .profesional img, .profesional .avatar { width: 3.6rem; height: 3.6rem; border-radius: 50%; object-fit: cover; }
+  .profesional .avatar { display: grid; place-items: center; background: var(--marca-tenue); color: var(--color-marca); }
+  .profesional b { font-size: .93rem; }
+  .profesional small { color: var(--tinta-3); font-size: .8rem; font-weight: 600; }
+  .profesional[aria-pressed="true"] { border-color: var(--color-marca); background: var(--marca-tenue); }
+  .calendario { border: 1.5px solid var(--linea); border-radius: 22px; padding: 1rem; background: var(--papel); }
+  .calendario-cabeza { display: flex; justify-content: space-between; align-items: center; margin-bottom: .7rem; }
+  .calendario-cabeza b { font: 400 1.5rem/1 var(--display); text-transform: capitalize; }
+  .calendario-cabeza button { width: 2.5rem; height: 2.5rem; border: 1.5px solid var(--linea); border-radius: 50%; background: var(--papel); cursor: pointer; display: inline-grid; place-items: center; }
+  .calendario-cabeza button:disabled { opacity: .35; cursor: not-allowed; }
+  .semana, .dias-mes { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .3rem; text-align: center; }
+  .semana span { font-size: .72rem; font-weight: 800; letter-spacing: .08em; color: var(--tinta-3); padding: .3rem 0; }
+  .dia-mes { aspect-ratio: 1; min-height: 2.5rem; border: 0; border-radius: 50%; background: transparent; font-weight: 700; cursor: pointer; position: relative; transition: background-color .2s, color .2s; }
+  .dia-mes:hover:not(:disabled) { background: var(--marca-tenue); }
+  .dia-mes.con-lugar::after { content: ""; position: absolute; left: 50%; bottom: 14%; width: 5px; height: 5px; border-radius: 50%; background: var(--verde); transform: translateX(-50%); }
+  .dia-mes[aria-pressed="true"] { background: var(--color-marca); color: #fff; }
+  .dia-mes[aria-pressed="true"]::after { background: #fff; }
+  .dia-mes:disabled { color: #c9bfc2; cursor: not-allowed; }
+  .horarios { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.2rem, 1fr)); gap: .5rem; }
+  .hora { min-height: 2.8rem; border: 1.5px solid var(--linea); border-radius: 999px; background: var(--papel); font-weight: 700; cursor: pointer; transition: border-color .2s, background-color .2s, color .2s; }
+  .hora:hover:not(:disabled) { border-color: var(--tinta); }
+  .hora[aria-pressed="true"] { border-color: var(--tinta); background: var(--tinta); color: #fff; }
+  .hora:disabled { text-decoration: line-through; color: var(--tinta-3); background: var(--fondo); border-color: transparent; cursor: not-allowed; }
+  .franjas { display: grid; gap: .8rem; }
+  .franjas h4 { font: 800 .72rem/1.2 var(--texto); letter-spacing: .14em; text-transform: uppercase; color: var(--tinta-3); margin-bottom: .45rem; }
+  .sin-horarios { color: var(--tinta-2); padding: 1rem; border-radius: 14px; background: var(--fondo); }
+  .resumen { position: sticky; top: calc(var(--alto-cabecera) + 1.6rem); padding: clamp(1.3rem, 3.5vw, 1.9rem); border-radius: 28px; background: var(--marca-profundo); color: #fff; display: grid; gap: 1rem; }
+  .resumen h2 { font-size: 2.2rem; }
+  .resumen dl { margin: 0; display: grid; }
+  .resumen dl div { display: flex; justify-content: space-between; gap: 1rem; padding: .65rem 0; border-bottom: 1px solid rgba(255, 255, 255, .12); }
+  .resumen dt { color: rgba(255, 255, 255, .62); }
+  .resumen dd { margin: 0; font-weight: 700; text-align: right; }
+  .resumen .falta-dato { color: var(--marca-luz); font-weight: 600; }
+  .resumen small { color: rgba(255, 255, 255, .6); }
+  .persona { border-radius: var(--radio); overflow: hidden; background: var(--papel); border: 1px solid var(--linea); }
+  .persona img { width: 100%; aspect-ratio: 1 / 1.05; object-fit: cover; object-position: center 25%; }
+  .persona .cuerpo { padding: 1.3rem; display: grid; gap: .25rem; }
+  .persona h3 { font-size: 1.7rem; }
+  .persona .rol { color: var(--color-marca); font-weight: 700; font-size: .92rem; }
+  .persona .registro { font-size: .86rem; color: var(--tinta-3); }
+  .mapa { display: block; border: 0; width: 100%; min-height: 360px; height: 100%; border-radius: 28px; background: var(--marca-tenue); }
+  .canales { display: grid; gap: .7rem; }
+  .canal { display: flex; align-items: center; gap: .9rem; padding: 1rem 1.1rem; border-radius: 20px; background: var(--papel); border: 1px solid var(--linea); text-decoration: none; transition: border-color .2s, transform .2s; }
+  .canal:hover { border-color: var(--color-marca); transform: translateX(3px); }
+  .canal .icono { display: inline-grid; place-items: center; width: 2.8rem; height: 2.8rem; border-radius: 50%; background: var(--marca-tenue); color: var(--color-marca); flex: none; }
+  .canal small { display: block; color: var(--tinta-3); font-weight: 500; }
+
+  /* Pie */
+  .pie { background: var(--marca-profundo); color: rgba(255, 255, 255, .72); padding: 5rem 0 6rem; font-size: .95rem; }
+  .pie-grande { font: 400 clamp(3rem, 10vw, 8rem)/.9 var(--display); color: #fff; margin-bottom: 3rem; }
+  .pie-grande em { color: var(--marca-luz); }
+  .pie-grilla { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 2rem; }
+  @media (max-width: 900px) { .pie-grilla { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 560px) { .pie-grilla { grid-template-columns: minmax(0, 1fr); } }
+  .pie .logo [data-radar="logo"] { color: #fff; }
+  .pie .logo-punto { box-shadow: 0 0 0 4px rgba(255, 255, 255, .15); background: var(--marca-luz); }
+  .pie h3 { font: 800 .74rem/1.3 var(--texto); letter-spacing: .14em; text-transform: uppercase; color: #fff; margin-bottom: .9rem; }
+  .pie ul { list-style: none; padding: 0; margin: 0; display: grid; gap: .5rem; }
+  .pie a { text-decoration: none; }
+  .pie a:hover { color: #fff; }
+  .pie-legal { margin-top: 3rem; padding-top: 1.4rem; border-top: 1px solid rgba(255, 255, 255, .12); font-size: .84rem; color: rgba(255, 255, 255, .5); display: grid; gap: .8rem; }
+  .pie-legal .fila { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .8rem; }
+  .barra-movil { display: none; }
+  @media (max-width: 720px) {
+    .barra-movil { position: fixed; left: .6rem; right: .6rem; bottom: calc(.6rem + env(safe-area-inset-bottom)); z-index: 60; display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; padding: .4rem; border-radius: 999px;
+      background: rgba(255, 255, 255, .94); backdrop-filter: blur(10px); box-shadow: 0 16px 40px -14px rgba(58, 18, 33, .5); }
+    .barra-movil .boton { min-height: 2.9rem; padding: .6rem 1rem; }
+    .barra-movil .boton:only-child { grid-column: 1 / -1; }
+  }
+  .js .aparecer { opacity: 0; transform: translateY(24px); transition: opacity .8s ease, transform .8s cubic-bezier(.2, .7, .2, 1); }
+  .js .aparecer.visible { opacity: 1; transform: none; }
+  @media (prefers-reduced-motion: reduce) {
+    .js .aparecer, .js .entrar { opacity: 1; transform: none; transition: none; animation: none; }
+    .js .linea-titulo > span { transform: none; animation: none; }
+    .js .gira, .js .cinta-pista { animation: none; }
+    .js #reloj-caja .segmentos { transition: none; opacity: 1; transform: none; }
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12Z"/><path d="M9 10.5h6M9 13.5h4"/></symbol>
+  <symbol id="i-tel" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+  <symbol id="i-flecha" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-flecha-diag" viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></symbol>
+  <symbol id="i-izq" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+  <symbol id="i-der" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-estrella" viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3Z"/></symbol>
+  <symbol id="i-brillo" viewBox="0 0 24 24"><path d="M12 3c.6 4.2 2.8 6.4 7 7-4.2.6-6.4 2.8-7 7-.6-4.2-2.8-6.4-7-7 4.2-.6 6.4-2.8 7-7Z"/><path d="M19 15.5c.2 1.4.9 2.1 2.3 2.3-1.4.2-2.1.9-2.3 2.3-.2-1.4-.9-2.1-2.3-2.3 1.4-.2 2.1-.9 2.3-2.3Z"/></symbol>
+  <symbol id="i-sonrisa" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 14.5c1 1.4 2.3 2 4 2s3-.6 4-2M9 9.5h.01M15 9.5h.01"/></symbol>
+  <symbol id="i-calendario" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-reloj" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-camara" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+  <symbol id="i-escaner" viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M7 12h10"/></symbol>
+  <symbol id="i-pincel" viewBox="0 0 24 24"><path d="M14 4 20 10l-8.5 8.5a3 3 0 0 1-4.2 0l-1.8-1.8a3 3 0 0 1 0-4.2L14 4Z"/><path d="m11 7 6 6"/></symbol>
+  <symbol id="i-escudo" viewBox="0 0 24 24"><path d="M12 3 5 6v6c0 4.5 3 7.8 7 9 4-1.2 7-4.5 7-9V6l-7-3Z"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-persona" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+  <symbol id="i-tarjeta" viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+  <symbol id="i-foto" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-9 8"/></symbol>
+  <symbol id="i-copa" viewBox="0 0 24 24"><path d="M8 3h8l-.5 6a3.5 3.5 0 0 1-7 0L8 3ZM12 12.5V20M8.5 20h7"/></symbol>
+  <symbol id="i-corazon" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-9-9.4C2 7.3 4.1 4.5 7.2 4.5c2 0 3.6 1.1 4.8 2.8 1.2-1.7 2.8-2.8 4.8-2.8 3.1 0 5.2 2.8 4.2 6.1-1.5 4.8-9 9.4-9 9.4Z"/></symbol>
+  <symbol id="i-hoja" viewBox="0 0 24 24"><path d="M5 19c0-8 5-14 15-14 0 10-6 15-14 15"/><path d="M5 19 13 11"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 8h16M4 16h16"/></symbol>
+</svg>
+
+<header class="cabecera">
+  <div class="fila-cabecera">
+    <a class="logo" href="#inicio" data-ir="inicio" aria-label="Inicio"><span class="logo-punto" aria-hidden="true"></span><span data-radar="logo">{{nombre}}</span></a>
+    <nav class="menu" id="menu" aria-label="Páginas">
+      <a href="#inicio" data-ir="inicio">Inicio</a>
+      <a href="#tratamientos" data-ir="tratamientos">Tratamientos</a>
+      <a href="#alineadores" data-ir="alineadores">Alineadores</a>
+      <a href="#test" data-ir="test">Test de sonrisa</a>
+      <a href="#evento" data-ir="evento">Para un evento</a>
+      <a href="#precios" data-ir="precios">Precios</a>
+      <a class="boton boton-marca boton-chico" href="#reservar" data-ir="reservar">Reservar</a>
+    </nav>
+    <button class="boton-menu" id="boton-menu" type="button" aria-expanded="false" aria-controls="menu"><svg class="i"><use href="#i-menu"/></svg>Menú</button>
+  </div>
+</header>
+
+<main>
+
+<!-- ============ INICIO ============ -->
+<section data-pagina="inicio" aria-label="Inicio">
+  <div class="hero">
+    <div class="contenedor hero-grilla">
+      <div>
+        <span class="etiqueta entrar"><span>{{nombre}}<span data-radar-si="ciudad"> · {{ciudad}}</span></span></span>
+        <h1 tabindex="-1">{{titulo|Tu sonrisa, diseñada antes de empezar}}</h1>
+        <p class="bajada entrar d2">{{bajada|Carillas, blanqueamiento y alineadores invisibles con diseño digital: se ve el resultado en pantalla y se prueba en boca antes de decidir.}}</p>
+        <div class="hero-acciones entrar d3">
+          <a class="boton boton-marca" id="whatsapp-principal" href="https://wa.me/5491100000000?text=Hola%2C%20quiero%20un%20dise%C3%B1o%20de%20sonrisa." target="_blank" rel="noopener"><svg class="i"><use href="#i-chat"/></svg>{{boton|Quiero mi diseño de sonrisa}}</a>
+          <a class="boton boton-borde" href="#test" data-ir="test"><svg class="i"><use href="#i-sonrisa"/></svg>Hacer el test de sonrisa</a>
+        </div>
+        <p class="google entrar d4" data-radar-si="puntaje"><svg class="i"><use href="#i-estrella"/></svg>{{puntaje}} en Google · {{resenas}} reseñas</p>
+      </div>
+      <div class="hero-fotos entrar d2">
+        <img class="principal" src="https://images.unsplash.com/photo-1617812191081-2a24e3f30e45?auto=format&fit=crop&w=1000&q=72" alt="Mujer riendo con una sonrisa amplia" width="1000" height="1250" fetchpriority="high">
+        <img class="secundaria" src="https://images.unsplash.com/photo-1677026010083-78ec7f1b84ed?auto=format&fit=crop&w=700&q=70" alt="Sonrisa de perfil con dientes blancos y parejos" loading="lazy">
+        <div class="sello-giratorio" aria-hidden="true">
+          <svg class="texto gira" viewBox="0 0 136 136"><defs><path id="circulo" d="M68 68m-50 0a50 50 0 1 1 100 0a50 50 0 1 1-100 0"/></defs><text><textPath href="#circulo">DISEÑO DE SONRISA · ESTÉTICA DENTAL · </textPath></text></svg>
+          <span class="centro"><svg class="i"><use href="#i-brillo"/></svg></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="cinta" aria-hidden="true">
+    <div class="cinta-pista"><span>Diseño de sonrisa</span><span>Carillas</span><span>Blanqueamiento</span><span>Alineadores invisibles</span><span>Contorneado</span><span>Brackets estéticos</span><span>Diseño de sonrisa</span><span>Carillas</span><span>Blanqueamiento</span><span>Alineadores invisibles</span><span>Contorneado</span><span>Brackets estéticos</span></div>
+  </div>
+
+  <section class="seccion" aria-labelledby="t-objetivos">
+    <div class="contenedor">
+      <div class="cabeza-seccion">
+        <div><span class="etiqueta">Por dónde empezar</span><h2 class="titulo-seccion" id="t-objetivos">¿Qué te gustaría <span class="marca-txt">cambiar</span>?</h2></div>
+        <p class="bajada-seccion" style="max-width:38ch">Elegir lo que más molesta: cada camino lleva a los tratamientos que lo resuelven.</p>
+      </div>
+      <div class="objetivos">
+        <a class="objetivo aparecer" href="#tratamientos" data-ir="tratamientos" data-objetivo="color"><span class="num">01</span><div><h3>El color</h3><p>Dientes amarillos, manchas o un tono desparejo.</p></div><span class="ir"><svg class="i"><use href="#i-flecha-diag"/></svg></span></a>
+        <a class="objetivo aparecer" href="#tratamientos" data-ir="tratamientos" data-objetivo="forma"><span class="num">02</span><div><h3>La forma</h3><p>Dientes gastados, cortos, rotos o de distinto tamaño.</p></div><span class="ir"><svg class="i"><use href="#i-flecha-diag"/></svg></span></a>
+        <a class="objetivo aparecer" href="#tratamientos" data-ir="tratamientos" data-objetivo="posicion"><span class="num">03</span><div><h3>La posición</h3><p>Dientes torcidos, apiñados o separados.</p></div><span class="ir"><svg class="i"><use href="#i-flecha-diag"/></svg></span></a>
+        <a class="objetivo aparecer" href="#tratamientos" data-ir="tratamientos" data-objetivo="encia"><span class="num">04</span><div><h3>La encía</h3><p>Se ve mucha encía al sonreír o está despareja.</p></div><span class="ir"><svg class="i"><use href="#i-flecha-diag"/></svg></span></a>
+      </div>
+    </div>
+  </section>
+
+  <section class="seccion blanca" aria-labelledby="t-simulador">
+    <div class="contenedor simulador">
+      <div class="aparecer">
+        <div class="comparador" id="comparador">
+          <img src="https://images.unsplash.com/photo-1654373535457-383a0a4d00f9?auto=format&fit=crop&w=1200&q=72" alt="" loading="lazy">
+          <img class="antes" id="foto-antes" src="https://images.unsplash.com/photo-1654373535457-383a0a4d00f9?auto=format&fit=crop&w=1200&q=72" alt="" loading="lazy">
+          <span class="rotulo izq">Hoy</span><span class="rotulo der">Después</span>
+          <span class="manija" aria-hidden="true"></span>
+          <input type="range" min="0" max="100" value="50" id="comparador-rango" aria-label="Deslizar para comparar el tono de hoy con el de después">
+        </div>
+      </div>
+      <div>
+        <span class="etiqueta">Simulador de blanqueamiento</span>
+        <h2 class="titulo-seccion" id="t-simulador">Mover la línea y <span class="marca-txt">ver la diferencia</span></h2>
+        <p class="bajada-seccion">Elegir el tono que más se parece al de hoy en la guía de colores que usan los odontólogos.</p>
+        <div class="tonos" id="tonos" role="group" aria-label="Tono de hoy"></div>
+        <p class="aviso-salud"><svg class="i"><use href="#i-info"/></svg>Simulación ilustrativa con una foto de ejemplo: el resultado real depende de cada caso y se ve en la consulta.</p>
+        <div class="acciones" style="margin-top:1.4rem"><a class="boton boton-oscuro" href="#tratamientos" data-ir="tratamientos" data-tratamiento="blanqueamiento">Ver el blanqueamiento<svg class="i"><use href="#i-flecha"/></svg></a></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="seccion vino" aria-labelledby="t-diseno">
+    <div class="contenedor">
+      <div class="cabeza-seccion">
+        <div><span class="etiqueta">Diseño digital de sonrisa</span><h2 class="titulo-seccion" id="t-diseno">Ver el resultado <span class="marca-txt">antes de decidir</span></h2></div>
+        <p class="bajada-seccion" style="max-width:40ch">Nada se hace sin que el paciente lo vea primero, en la pantalla y en su propia boca.</p>
+      </div>
+      <div class="carrusel">
+        <article class="paso-diseno aparecer"><span class="num">01</span><h3>Fotos y video</h3><p>Cómo se mueven los labios al hablar y al sonreír, y qué se busca cambiar.</p></article>
+        <article class="paso-diseno aparecer"><span class="num">02</span><h3>Escaneo 3D</h3><p>Las medidas de la boca en minutos, sin pastas ni moldes.</p></article>
+        <article class="paso-diseno aparecer"><span class="num">03</span><h3>Diseño en pantalla</h3><p>La forma, el largo y el color de cada diente, pensados para cada cara.</p></article>
+        <article class="paso-diseno aparecer"><span class="num">04</span><h3>Prueba en boca</h3><p>Un ensayo provisorio para ver y sentir la nueva sonrisa antes de empezar.</p></article>
+        <article class="paso-diseno aparecer"><span class="num">05</span><h3>Tratamiento</h3><p>Con el diseño aprobado, el plan y el presupuesto por escrito.</p></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="seccion" aria-labelledby="t-servicios">
+    <div class="contenedor">
+      <div class="cabeza-seccion">
+        <div><span class="etiqueta">Tratamientos</span><h2 class="titulo-seccion" id="t-servicios">Lo que <span class="marca-txt">hacemos</span></h2></div>
+        <a class="enlace" href="#tratamientos" data-ir="tratamientos">Ver todos con precios <svg class="i"><use href="#i-flecha"/></svg></a>
+      </div>
+      <div class="lista-servicios">
+        <article class="fila-servicio aparecer"><span class="num">01</span><h3>{{servicio1|Diseño de sonrisa}}</h3><p>{{servicio1_texto|La sonrisa planificada en pantalla y probada en boca antes de empezar.}}</p><button type="button" class="enlace" data-consultar-servicio>Consultar <svg class="i"><use href="#i-flecha"/></svg></button></article>
+        <article class="fila-servicio aparecer"><span class="num">02</span><h3>{{servicio2|Carillas}}</h3><p>{{servicio2_texto|De resina o de porcelana, para cambiar forma, tamaño y color con mínimo desgaste.}}</p><button type="button" class="enlace" data-consultar-servicio>Consultar <svg class="i"><use href="#i-flecha"/></svg></button></article>
+        <article class="fila-servicio aparecer"><span class="num">03</span><h3>{{servicio3|Alineadores invisibles}}</h3><p>{{servicio3_texto|Ortodoncia transparente y removible, con controles programados.}}</p><button type="button" class="enlace" data-consultar-servicio>Consultar <svg class="i"><use href="#i-flecha"/></svg></button></article>
+        <article class="fila-servicio aparecer" data-radar-si="servicio4"><span class="num">04</span><h3>{{servicio4|Blanqueamiento}}</h3><p>{{servicio4_texto|En el consultorio y con un kit para casa, cuidando la sensibilidad.}}</p><button type="button" class="enlace" data-consultar-servicio>Consultar <svg class="i"><use href="#i-flecha"/></svg></button></article>
+        <article class="fila-servicio aparecer" data-radar-si="servicio5"><span class="num">05</span><h3>{{servicio5|Contorneado de encía}}</h3><p>{{servicio5_texto|Para emparejar la encía y mostrar dientes más proporcionados.}}</p><button type="button" class="enlace" data-consultar-servicio>Consultar <svg class="i"><use href="#i-flecha"/></svg></button></article>
+        <article class="fila-servicio aparecer" data-radar-si="servicio6"><span class="num">06</span><h3>{{servicio6|Brackets estéticos}}</h3><p>{{servicio6_texto|Brackets transparentes o del color del diente, para casos que lo necesitan.}}</p><button type="button" class="enlace" data-consultar-servicio>Consultar <svg class="i"><use href="#i-flecha"/></svg></button></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="seccion vino" aria-labelledby="t-valores">
+    <div class="contenedor">
+      <div class="cabeza-seccion"><div><span class="etiqueta">Por qué elegirnos</span><h2 class="titulo-seccion" id="t-valores">Resultados <span class="marca-txt">naturales</span>, no de catálogo</h2></div></div>
+      <div class="grilla-4">
+        <article class="valor aparecer"><span class="icono"><svg class="i"><use href="#i-pincel"/></svg></span><h3>{{diferencial1|Diseño a medida}}</h3><p>{{diferencial1_texto|Cada sonrisa pensada para la cara, la edad y el estilo de cada persona.}}</p></article>
+        <article class="valor aparecer"><span class="icono"><svg class="i"><use href="#i-escaner"/></svg></span><h3>{{diferencial2|Se ve antes}}</h3><p>{{diferencial2_texto|Diseño digital y prueba en boca: se decide con el resultado a la vista.}}</p></article>
+        <article class="valor aparecer"><span class="icono"><svg class="i"><use href="#i-hoja"/></svg></span><h3>{{diferencial3|Mínimo desgaste}}</h3><p>{{diferencial3_texto|Se prioriza cuidar el diente propio: primero lo menos invasivo.}}</p></article>
+        <article class="valor aparecer" data-radar-si="diferencial4"><span class="icono"><svg class="i"><use href="#i-tarjeta"/></svg></span><h3>{{diferencial4|Precio claro}}</h3><p>{{diferencial4_texto|Presupuesto por escrito y cuotas, sin sorpresas a mitad del camino.}}</p></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="seccion" aria-labelledby="t-preguntas">
+    <div class="contenedor dos-columnas">
+      <div>
+        <span class="etiqueta">Preguntas frecuentes</span>
+        <h2 class="titulo-seccion" id="t-preguntas">Lo que todos <span class="marca-txt">preguntan</span></h2>
+        <div class="acciones" style="margin-top:1.4rem">
+          <a class="boton boton-oscuro" data-solo-whatsapp href="https://wa.me/5491100000000?text=Hola%2C%20tengo%20una%20consulta." target="_blank" rel="noopener"><svg class="i"><use href="#i-chat"/></svg>Hacer una consulta</a>
+          <a class="boton boton-oscuro" data-sin-whatsapp hidden href="tel:+5491100000000"><svg class="i"><use href="#i-tel"/></svg>Llamar</a>
+        </div>
+      </div>
+      <div class="preguntas">
+        <details><summary>{{pregunta1|¿Las carillas desgastan los dientes?}}</summary><p>{{respuesta1|Las de resina, en general, casi nada. Las de porcelana pueden necesitar un desgaste mínimo. En el diseño se define la opción más conservadora para cada caso.}}</p></details>
+        <details><summary>{{pregunta2|¿El blanqueamiento daña el esmalte?}}</summary><p>{{respuesta2|Hecho y controlado por un profesional, no. Puede dar sensibilidad pasajera, que se maneja con productos indicados en la consulta.}}</p></details>
+        <details><summary>{{pregunta3|¿Cuánto tardan los alineadores?}}</summary><p>{{respuesta3|Depende del caso: de 6 meses en casos leves a 18 meses en los más complejos. En la primera consulta se estima el tiempo con el escaneo.}}</p></details>
+        <details data-radar-si="pregunta4"><summary>{{pregunta4|¿Se nota que es un tratamiento?}}</summary><p>{{respuesta4|Buscamos resultados naturales: el color y la forma se eligen para cada cara, y se prueban antes de hacerlos.}}</p></details>
+        <details data-radar-si="pregunta5"><summary>{{pregunta5|¿Se puede pagar en cuotas?}}</summary><p>{{respuesta5|Sí. El presupuesto se entrega por escrito con las opciones de pago, y la ortodoncia se puede pagar en cuotas mensuales.}}</p></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="seccion" style="padding-top:0" aria-labelledby="t-cierre">
+    <div class="contenedor">
+      <div class="cierre aparecer">
+        <img src="https://images.unsplash.com/photo-1683520701349-3475cc3044c8?auto=format&fit=crop&w=1200&q=70" alt="Odontóloga mostrando el resultado en un espejo a una paciente" loading="lazy">
+        <div class="texto">
+          <span class="etiqueta" style="color:var(--marca-luz)">Primera consulta</span>
+          <h2 id="t-cierre">Una consulta para <em>verlo</em> antes de decidir</h2>
+          <p>Fotos, escaneo y un primer diseño: se sale con el plan, los tiempos y el presupuesto por escrito.</p>
+          <div class="acciones">
+            <a class="boton boton-blanco" href="#reservar" data-ir="reservar"><svg class="i"><use href="#i-calendario"/></svg>Reservar la consulta</a>
+            <a class="boton boton-claro" data-solo-whatsapp href="https://wa.me/5491100000000?text=Hola%2C%20quiero%20un%20dise%C3%B1o%20de%20sonrisa." target="_blank" rel="noopener"><svg class="i"><use href="#i-chat"/></svg>WhatsApp</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</section>
+
+<!-- ============ TRATAMIENTOS ============ -->
+<section data-pagina="tratamientos" aria-labelledby="t-tratamientos" hidden>
+  <div class="encabezado">
+    <div class="contenedor">
+      <span class="etiqueta">Tratamientos</span>
+      <h1 id="t-tratamientos" tabindex="-1">Cada tratamiento, <span class="marca-txt">explicado</span></h1>
+      <p class="bajada-seccion">Cuántas sesiones lleva, cuánto dura el resultado y desde cuánto cuesta. Filtrar por lo que se quiere cambiar.</p>
+    </div>
+  </div>
+  <section class="seccion" style="padding-top:0">
+    <div class="contenedor">
+      <div class="chips" id="filtro-tratamientos" role="group" aria-label="Filtrar por objetivo">
+        <button type="button" class="chip" data-v="todos" aria-pressed="true">Todos</button>
+        <button type="button" class="chip" data-v="color" aria-pressed="false">Color</button>
+        <button type="button" class="chip" data-v="forma" aria-pressed="false">Forma</button>
+        <button type="button" class="chip" data-v="posicion" aria-pressed="false">Posición</button>
+        <button type="button" class="chip" data-v="encia" aria-pressed="false">Encía</button>
+      </div>
+      <div class="tratamientos" id="lista-tratamientos"></div>
+      <p class="nota-ejemplo"><svg class="i"><use href="#i-foto"/></svg><span>Precios de referencia de ejemplo e imágenes ilustrativas para esta propuesta: acá van los de {{nombre}}.</span></p>
+    </div>
+  </section>
+  <section class="seccion blanca" aria-labelledby="t-carillas">
+    <div class="contenedor">
+      <div class="cabeza-seccion"><div><span class="etiqueta">Comparar</span><h2 class="titulo-seccion" id="t-carillas">Carillas de resina <span class="marca-txt">o de porcelana</span></h2></div></div>
+      <div class="tabla-scroll aparecer">
+        <table class="comparar">
+          <thead><tr><th scope="col"><span class="oculto">Característica</span></th><th scope="col">Resina</th><th scope="col">Porcelana</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Sesiones</th><td>1 o 2, en el día</td><td>2 o 3, en 2 a 3 semanas</td></tr>
+            <tr><th scope="row">Desgaste del diente</th><td>Casi nulo</td><td>Mínimo, según el caso</td></tr>
+            <tr><th scope="row">Brillo y color</th><td>Muy bueno; se pule en los controles</td><td>Excelente y estable en el tiempo</td></tr>
+            <tr><th scope="row">Duración orientativa</th><td>5 a 7 años, con mantenimiento</td><td>10 a 15 años, con cuidados</td></tr>
+            <tr><th scope="row">Si se rompe</th><td>Se repara en el consultorio</td><td>Se reemplaza la carilla</td></tr>
+            <tr><th scope="row">Inversión</th><td>Menor</td><td>Mayor</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="aviso-salud"><svg class="i"><use href="#i-info"/></svg>Comparación general: la opción adecuada se define en la consulta, según cada boca.</p>
+    </div>
+  </section>
+</section>
+
+<!-- ============ ALINEADORES ============ -->
+<section data-pagina="alineadores" aria-labelledby="t-alineadores" hidden>
+  <div class="encabezado">
+    <div class="contenedor">
+      <span class="etiqueta">Ortodoncia invisible</span>
+      <h1 id="t-alineadores" tabindex="-1">Dientes derechos <span class="marca-txt">sin que se note</span></h1>
+      <p class="bajada-seccion">Placas transparentes, a medida, que se sacan para comer. Se ve el resultado final en pantalla antes de empezar.</p>
+    </div>
+  </div>
+  <section class="seccion" style="padding-top:0">
+    <div class="contenedor media">
+      <img class="aparecer" src="https://images.unsplash.com/photo-1609840113929-b130355987e1?auto=format&fit=crop&w=1100&q=70" alt="Joven colocándose un alineador transparente" loading="lazy">
+      <div>
+        <span class="etiqueta">Cómo funciona</span>
+        <h2 class="titulo-seccion">Cuatro etapas, <span class="marca-txt">sin sorpresas</span></h2>
+        <ol class="pasos-numerados">
+          <li class="aparecer"><b>Escaneo 3D</b><p>Las medidas de la boca en minutos, sin pastas ni moldes.</p></li>
+          <li class="aparecer"><b>Plan y simulación</b><p>El movimiento de cada diente, semana a semana, y el resultado final en pantalla.</p></li>
+          <li class="aparecer"><b>Alineadores por etapas</b><p>Se cambian cada una o dos semanas, con controles cada 6 a 8 semanas.</p></li>
+          <li class="aparecer"><b>Retención</b><p>Retenedores a medida para que los dientes no vuelvan a moverse.</p></li>
+        </ol>
+      </div>
+    </div>
+  </section>
+  <section class="seccion vino" aria-labelledby="t-dia">
+    <div class="contenedor reloj">
+      <div class="aparecer" id="reloj-caja">
+        <svg viewBox="0 0 300 300" id="reloj" role="img" aria-label="Un día con alineadores: se usan unas 22 horas y se sacan solo para comer"></svg>
+      </div>
+      <div>
+        <span class="etiqueta">Un día con alineadores</span>
+        <h2 class="titulo-seccion" id="t-dia">22 horas puestos, <span class="marca-txt">fuera solo para comer</span></h2>
+        <p class="bajada-seccion" style="margin-bottom:1.4rem">Tocar cada momento del día para ver qué hacer.</p>
+        <div class="momentos" id="momentos"></div>
+      </div>
+    </div>
+  </section>
+  <section class="seccion" aria-labelledby="t-vs">
+    <div class="contenedor">
+      <div class="cabeza-seccion"><div><span class="etiqueta">Comparar</span><h2 class="titulo-seccion" id="t-vs">Alineadores <span class="marca-txt">o brackets</span></h2></div></div>
+      <div class="tabla-scroll aparecer">
+        <table class="comparar">
+          <thead><tr><th scope="col"><span class="oculto">Característica</span></th><th scope="col">Alineadores</th><th scope="col">Brackets estéticos</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Cómo se ven</th><td>Casi invisibles</td><td>Transparentes o del color del diente</td></tr>
+            <tr><th scope="row">Comer</th><td>Se sacan: se come de todo</td><td>Evitar comidas duras o pegajosas</td></tr>
+            <tr><th scope="row">Higiene</th><td>Cepillado normal</td><td>Cepillos especiales</td></tr>
+            <tr><th scope="row">Controles</th><td>Cada 6 a 8 semanas</td><td>Cada mes</td></tr>
+            <tr><th scope="row">Disciplina</th><td>Usarlos 22 h por día</td><td>No dependen del paciente</td></tr>
+            <tr><th scope="row">Casos</th><td>Leves a moderados, y muchos complejos</td><td>Todos, también los más complejos</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+  <section class="seccion blanca" aria-labelledby="t-calculadora">
+    <div class="contenedor">
+      <div class="cabeza-seccion"><div><span class="etiqueta">Calculadora</span><h2 class="titulo-seccion" id="t-calculadora">Cuánto tiempo y <span class="marca-txt">cuánto por mes</span></h2></div></div>
+      <div class="calculadora">
+        <div class="panel">
+          <div class="bloque"><h3>Cómo es el caso</h3>
+            <div class="opciones" id="a-caso">
+              <button type="button" class="opcion" data-v="leve" aria-pressed="false"><span class="marca-opcion"></span><span><b>Leve</b><br><small style="color:var(--tinta-3)">Un poco torcidos o con espacios chicos</small></span></button>
+              <button type="button" class="opcion" data-v="moderado" aria-pressed="true"><span class="marca-opcion"></span><span><b>Moderado</b><br><small style="color:var(--tinta-3)">Apiñados o con espacios visibles</small></span></button>
+              <button type="button" class="opcion" data-v="complejo" aria-pressed="false"><span class="marca-opcion"></span><span><b>Complejo</b><br><small style="color:var(--tinta-3)">Mordida cruzada o muy apiñados</small></span></button>
+            </div>
+          </div>
+          <div class="bloque"><h3>Sumar</h3>
+            <div class="opciones multiple" id="a-extras">
+              <button type="button" class="opcion" data-v="retenedores" aria-pressed="true"><span class="marca-opcion"></span>Retenedores al terminar</button>
+              <button type="button" class="opcion" data-v="blanqueamiento" aria-pressed="false"><span class="marca-opcion"></span>Blanqueamiento al final</button>
+            </div>
+          </div>
+          <p class="aviso-salud" style="margin-top:0"><svg class="i"><use href="#i-info"/></svg>El tipo de caso y la duración se confirman con el escaneo en la primera consulta.</p>
+        </div>
+        <div class="resultado-vino" aria-live="polite">
+          <span class="rotulo">Duración estimada</span>
+          <p class="grande" id="a-meses"></p>
+          <span class="rotulo">Inversión de referencia</span>
+          <p class="grande" id="a-total"></p>
+          <div class="chips" id="a-cuotas" role="group" aria-label="Forma de pago">
+            <button type="button" class="chip" data-v="1" aria-pressed="false">Contado</button>
+            <button type="button" class="chip" data-v="6" aria-pressed="false">6 cuotas</button>
+            <button type="button" class="chip" data-v="12" aria-pressed="true">12 cuotas</button>
+            <button type="button" class="chip" data-v="18" aria-pressed="false">18 cuotas</button>
+          </div>
+          <p class="grande" style="font-size:2rem" id="a-cuota"></p>
+          <small>Cuotas sin interés de ejemplo: las condiciones reales se informan en el presupuesto.</small>
+          <div class="acciones">
+            <button type="button" class="boton boton-blanco" id="a-enviar"><svg class="i"><use href="#i-chat"/></svg>Quiero evaluar mi caso</button>
+            <a class="boton boton-claro" href="#test" data-ir="test">Hacer el test</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</section>
+
+<!-- ============ TEST DE SONRISA ============ -->
+<section data-pagina="test" aria-labelledby="t-test" hidden>
+  <div class="encabezado">
+    <div class="contenedor">
+      <span class="etiqueta">Un minuto</span>
+      <h1 id="t-test" tabindex="-1">Test de <span class="marca-txt">sonrisa</span></h1>
+      <p class="bajada-seccion">Cinco preguntas. Al final, un plan sugerido con tiempos y precios de referencia, y cómo mandar tres fotos para una pre-evaluación.</p>
+    </div>
+  </div>
+  <section class="seccion" style="padding-top:0">
+    <div class="contenedor">
+      <div class="test" id="test">
+        <div class="test-lado">
+          <img src="https://images.unsplash.com/photo-1489278353717-f64c6ee8a4d2?auto=format&fit=crop&w=900&q=70" alt="" loading="lazy">
+          <span class="etiqueta" style="color:#fff" id="test-paso-txt">Paso 1 de 5</span>
+          <div><h2 id="test-lado-titulo">Lo que molesta</h2><div class="puntos" id="puntos" aria-hidden="true" style="margin-top:1.2rem"><span></span><span></span><span></span><span></span><span></span></div></div>
+        </div>
+        <div class="test-cuerpo">
+          <div class="test-paso" data-paso="1" data-titulo="Lo que molesta">
+            <h3>¿Qué te gustaría cambiar?</h3>
+            <p class="ayuda">Se pueden marcar varias.</p>
+            <div class="opciones multiple" id="q-cambiar">
+              <button type="button" class="opcion" data-v="color" aria-pressed="false"><span class="marca-opcion"></span>El color</button>
+              <button type="button" class="opcion" data-v="forma" aria-pressed="false"><span class="marca-opcion"></span>La forma o el tamaño</button>
+              <button type="button" class="opcion" data-v="posicion" aria-pressed="false"><span class="marca-opcion"></span>Que estén más derechos</button>
+              <button type="button" class="opcion" data-v="espacios" aria-pressed="false"><span class="marca-opcion"></span>Los espacios entre dientes</button>
+              <button type="button" class="opcion" data-v="encia" aria-pressed="false"><span class="marca-opcion"></span>La encía al sonreír</button>
+              <button type="button" class="opcion" data-v="desgaste" aria-pressed="false"><span class="marca-opcion"></span>Dientes gastados o rotos</button>
+            </div>
+          </div>
+          <div class="test-paso" data-paso="2" data-titulo="Los dientes hoy" hidden>
+            <h3>Mis dientes hoy</h3>
+            <p class="ayuda">La opción más parecida.</p>
+            <div class="opciones" id="q-hoy">
+              <button type="button" class="opcion" data-v="alineados" aria-pressed="true"><span class="marca-opcion"></span>Bastante alineados</button>
+              <button type="button" class="opcion" data-v="apinados" aria-pressed="false"><span class="marca-opcion"></span>Algo apiñados o torcidos</button>
+              <button type="button" class="opcion" data-v="separados" aria-pressed="false"><span class="marca-opcion"></span>Separados</button>
+              <button type="button" class="opcion" data-v="nose" aria-pressed="false"><span class="marca-opcion"></span>No lo sé</button>
+            </div>
+          </div>
+          <div class="test-paso" data-paso="3" data-titulo="La ortodoncia" hidden>
+            <h3>Ortodoncia previa</h3>
+            <p class="ayuda">Muchos dientes se mueven años después de una ortodoncia.</p>
+            <div class="opciones" id="q-orto">
+              <button type="button" class="opcion" data-v="nunca" aria-pressed="true"><span class="marca-opcion"></span>Nunca</button>
+              <button type="button" class="opcion" data-v="joven" aria-pressed="false"><span class="marca-opcion"></span>En la infancia o la adolescencia</button>
+              <button type="button" class="opcion" data-v="adulto" aria-pressed="false"><span class="marca-opcion"></span>Ya de adulto</button>
+            </div>
+          </div>
+          <div class="test-paso" data-paso="4" data-titulo="Los tiempos" hidden>
+            <h3>¿Para cuándo?</h3>
+            <p class="ayuda">Si hay una fecha, el plan se arma para llegar.</p>
+            <div class="opciones" id="q-cuando">
+              <button type="button" class="opcion" data-v="ya" aria-pressed="true"><span class="marca-opcion"></span>Lo antes posible</button>
+              <button type="button" class="opcion" data-v="evento" aria-pressed="false"><span class="marca-opcion"></span>Para un evento</button>
+              <button type="button" class="opcion" data-v="tranqui" aria-pressed="false"><span class="marca-opcion"></span>Sin apuro</button>
+            </div>
+            <div class="campo" id="q-fecha-caja" hidden style="margin-top:1rem"><label for="q-fecha">Fecha del evento</label><input type="date" id="q-fecha"></div>
+          </div>
+          <div class="test-paso" data-paso="5" data-titulo="Lo importante" hidden>
+            <h3>Lo que más me importa</h3>
+            <p class="ayuda">Ayuda a elegir entre opciones posibles.</p>
+            <div class="opciones" id="q-prioridad">
+              <button type="button" class="opcion" data-v="discreto" aria-pressed="false"><span class="marca-opcion"></span>Que no se note el tratamiento</button>
+              <button type="button" class="opcion" data-v="rapido" aria-pressed="false"><span class="marca-opcion"></span>Que sea rápido</button>
+              <button type="button" class="opcion" data-v="natural" aria-pressed="true"><span class="marca-opcion"></span>Que quede natural</button>
+              <button type="button" class="opcion" data-v="presupuesto" aria-pressed="false"><span class="marca-opcion"></span>Cuidar el presupuesto</button>
+            </div>
+          </div>
+          <div class="test-paso" data-paso="6" data-titulo="Tu plan" hidden>
+            <h3 id="q-titulo">Tu plan sugerido</h3>
+            <p class="ayuda" id="q-texto"></p>
+            <ul class="plan-sonrisa" id="q-plan"></ul>
+            <div class="acciones" style="justify-content:space-between;margin:1.2rem 0">
+              <div class="precio"><small>Desde</small><b id="q-total"></b><small>(ejemplo)</small></div>
+              <span class="etiqueta" id="q-duracion" style="letter-spacing:.08em"></span>
+            </div>
+            <div id="q-evento" class="estado-evento" hidden></div>
+            <h4 style="font:800 .74rem/1.2 var(--texto);letter-spacing:.14em;text-transform:uppercase;color:var(--tinta-3);margin:1.2rem 0 .7rem">Para una pre-evaluación, mandar 3 fotos</h4>
+            <div class="fotos-guia">
+              <div class="foto-guia"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="24" cy="22" r="14"/><path d="M17 26c2 3 4.5 4 7 4s5-1 7-4"/><path d="M18 26h12"/><circle cx="19" cy="19" r="1"/><circle cx="29" cy="19" r="1"/></svg>De frente, sonriendo</div>
+              <div class="foto-guia"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M30 8c-8 0-14 6-14 14 0 3 1 5 0 7l-3 4h5c0 4 2 7 7 7h5"/><path d="M22 28c2 1.5 4 2 7 2"/><circle cx="25" cy="19" r="1"/></svg>De costado</div>
+              <div class="foto-guia"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="16" width="30" height="16" rx="8"/><path d="M13 24h22M17 18v12M22 18v12M27 18v12M32 18v12"/></svg>Con los dientes juntos</div>
+            </div>
+            <div class="acciones" style="margin-top:1.4rem">
+              <button type="button" class="boton boton-marca" id="q-enviar"><svg class="i"><use href="#i-chat"/></svg>Enviar mi plan</button>
+              <a class="boton boton-borde" href="#reservar" data-ir="reservar">Reservar consulta</a>
+              <a class="enlace" href="#evento" data-ir="evento" id="q-planificar" hidden>Armar el calendario <svg class="i"><use href="#i-flecha"/></svg></a>
+            </div>
+            <p class="aviso-salud"><svg class="i"><use href="#i-info"/></svg>Es una orientación general, no un diagnóstico: el plan se confirma en la consulta.</p>
+          </div>
+          <div class="test-nav">
+            <button type="button" class="boton boton-borde boton-chico" id="test-atras" disabled>Atrás</button>
+            <button type="button" class="boton boton-oscuro boton-chico" id="test-siguiente">Siguiente<svg class="i"><use href="#i-flecha"/></svg></button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</section>
+
+<!-- ============ PARA UN EVENTO ============ -->
+<section data-pagina="evento" aria-labelledby="t-evento" hidden>
+  <div class="encabezado">
+    <div class="contenedor">
+      <span class="etiqueta">Planificador</span>
+      <h1 id="t-evento" tabindex="-1">La sonrisa lista <span class="marca-txt">para el gran día</span></h1>
+      <p class="bajada-seccion">Elegir la fecha y lo que se quiere hacer: el planificador calcula si hay tiempo y arma el calendario hacia atrás, semana por semana.</p>
+    </div>
+  </div>
+  <section class="seccion" style="padding-top:0">
+    <div class="contenedor planificador">
+      <div class="panel">
+        <div class="bloque"><h3>El evento</h3>
+          <div class="chips" id="e-tipo" role="group" aria-label="Tipo de evento">
+            <button type="button" class="chip" data-v="Casamiento" aria-pressed="true"><svg class="i"><use href="#i-copa"/></svg>Casamiento</button>
+            <button type="button" class="chip" data-v="Graduación" aria-pressed="false">Graduación</button>
+            <button type="button" class="chip" data-v="Cumpleaños" aria-pressed="false">Cumpleaños</button>
+            <button type="button" class="chip" data-v="Sesión de fotos" aria-pressed="false"><svg class="i"><use href="#i-camara"/></svg>Fotos o video</button>
+            <button type="button" class="chip" data-v="Viaje" aria-pressed="false">Viaje</button>
+          </div>
+          <div class="campo"><label for="e-fecha">Fecha</label><input type="date" id="e-fecha"></div>
+        </div>
+        <div class="bloque"><h3>Lo que quiero hacer</h3>
+          <div class="opciones multiple" id="e-tratamientos">
+            <button type="button" class="opcion" data-v="limpieza" aria-pressed="true"><span class="marca-opcion"></span>Limpieza y pulido</button>
+            <button type="button" class="opcion" data-v="blanqueamiento" aria-pressed="true"><span class="marca-opcion"></span>Blanqueamiento</button>
+            <button type="button" class="opcion" data-v="resina" aria-pressed="false"><span class="marca-opcion"></span>Carillas de resina</button>
+            <button type="button" class="opcion" data-v="porcelana" aria-pressed="false"><span class="marca-opcion"></span>Carillas de porcelana</button>
+            <button type="button" class="opcion" data-v="alineadores" aria-pressed="false"><span class="marca-opcion"></span>Alineadores</button>
+            <button type="button" class="opcion" data-v="contorneado" aria-pressed="false"><span class="marca-opcion"></span>Contorneado de encía</button>
+          </div>
+        </div>
+      </div>
+      <div class="bloque" aria-live="polite">
+        <div class="estado-evento" id="e-estado"></div>
+        <ol class="cronograma" id="e-cronograma"></ol>
+        <div class="acciones">
+          <button type="button" class="boton boton-marca" id="e-enviar"><svg class="i"><use href="#i-chat"/></svg>Enviar mi calendario</button>
+          <a class="boton boton-borde" href="#reservar" data-ir="reservar">Reservar la primera consulta</a>
+        </div>
+        <p class="aviso-salud" style="margin-top:0"><svg class="i"><use href="#i-info"/></svg>Tiempos orientativos para casos simples: en la consulta se ajustan a cada boca.</p>
+      </div>
+    </div>
+  </section>
+</section>
+
+<!-- ============ PRECIOS ============ -->
+<section data-pagina="precios" aria-labelledby="t-precios" hidden>
+  <div class="encabezado">
+    <div class="contenedor">
+      <span class="etiqueta">Precios</span>
+      <h1 id="t-precios" tabindex="-1">Precios <span class="marca-txt">a la vista</span></h1>
+      <p class="bajada-seccion">Valores desde, para empezar a planificar. El presupuesto exacto se entrega por escrito después de la consulta de diseño.</p>
+    </div>
+  </div>
+  <section class="seccion" style="padding-top:0">
+    <div class="contenedor">
+      <div class="chips" id="modo-precio" role="group" aria-label="Mostrar" style="margin-bottom:1.2rem">
+        <button type="button" class="chip" data-v="total" aria-pressed="true">Precio total</button>
+        <button type="button" class="chip" data-v="cuotas" aria-pressed="false">En 12 cuotas</button>
+      </div>
+      <div class="tabla-scroll aparecer" style="padding:0 1.2rem">
+        <table class="tabla-precios">
+          <thead><tr><th scope="col">Tratamiento</th><th scope="col" class="num" id="col-precio">Desde</th></tr></thead>
+          <tbody id="tabla-precios"></tbody>
+        </table>
+      </div>
+      <p class="nota-ejemplo"><svg class="i"><use href="#i-foto"/></svg><span>Precios de referencia de ejemplo para esta propuesta: acá van los de {{nombre}}, con sus planes de pago.</span></p>
+    </div>
+  </section>
+  <section class="seccion blanca" aria-labelledby="t-paquetes">
+    <div class="contenedor">
+      <div class="cabeza-seccion"><div><span class="etiqueta">Paquetes</span><h2 class="titulo-seccion" id="t-paquetes">Todo junto, <span class="marca-txt">por menos</span></h2></div></div>
+      <div class="paquetes" id="paquetes"></div>
+    </div>
+  </section>
+  <section class="seccion" aria-labelledby="t-pagos">
+    <div class="contenedor">
+      <div class="cabeza-seccion"><div><span class="etiqueta">Formas de pago</span><h2 class="titulo-seccion" id="t-pagos">Pagar <span class="marca-txt">cómodo</span></h2></div></div>
+      <div class="grilla-4">
+        <article class="tarjeta aparecer"><span class="icono"><svg class="i"><use href="#i-tarjeta"/></svg></span><h3>Cuotas</h3><p>Con tarjeta, según el banco y la promoción vigente.</p></article>
+        <article class="tarjeta aparecer"><span class="icono"><svg class="i"><use href="#i-calendario"/></svg></span><h3>Por mes</h3><p>La ortodoncia, en cuotas mensuales mientras dura el tratamiento.</p></article>
+        <article class="tarjeta aparecer"><span class="icono"><svg class="i"><use href="#i-check"/></svg></span><h3>Por etapas</h3><p>Se paga lo que se hace, a medida que avanza el plan.</p></article>
+        <article class="tarjeta aparecer"><span class="icono"><svg class="i"><use href="#i-brillo"/></svg></span><h3>Diseño descontable</h3><p>La consulta de diseño se descuenta si se hace el tratamiento (ejemplo).</p></article>
+      </div>
+    </div>
+  </section>
+</section>
+
+<!-- ============ RESERVAR ============ -->
+<section data-pagina="reservar" aria-labelledby="t-reservar" hidden>
+  <div class="encabezado">
+    <div class="contenedor">
+      <span class="etiqueta">Reservar</span>
+      <h1 id="t-reservar" tabindex="-1">La primera <span class="marca-txt">consulta</span></h1>
+      <p class="bajada-seccion">Elegir el tipo de consulta, con quién y el horario. Se confirma por mensaje en el día.</p>
+    </div>
+  </div>
+  <section class="seccion" style="padding-top:0">
+    <div class="contenedor reserva">
+      <div class="panel">
+        <div class="bloque"><h2><span class="num">01</span>Tipo de consulta</h2>
+          <div class="opciones" id="b-tipo">
+            <button type="button" class="opcion" data-v="diseno" aria-pressed="true"><span class="marca-opcion"></span>Diseño de sonrisa: fotos y escaneo</button>
+            <button type="button" class="opcion" data-v="alineadores" aria-pressed="false"><span class="marca-opcion"></span>Evaluación para alineadores</button>
+            <button type="button" class="opcion" data-v="blanqueamiento" aria-pressed="false"><span class="marca-opcion"></span>Blanqueamiento</button>
+            <button type="button" class="opcion" data-v="control" aria-pressed="false"><span class="marca-opcion"></span>Control o arreglo de una carilla</button>
+          </div>
+        </div>
+        <div class="bloque"><h2><span class="num">02</span>Con quién</h2>
+          <div class="profesionales" id="b-profesional">
+            <button type="button" class="profesional" data-v="cualquiera" aria-pressed="true"><span class="avatar"><svg class="i"><use href="#i-calendario"/></svg></span><b>El primero disponible</b><small>Más horarios</small></button>
+            <button type="button" class="profesional" data-v="estetica" aria-pressed="false"><img src="https://images.unsplash.com/photo-1683520701349-3475cc3044c8?auto=format&fit=crop&w=200&h=200&q=70" alt="" loading="lazy"><b>Estética dental</b><small>Profesional de ejemplo</small></button>
+            <button type="button" class="profesional" data-v="ortodoncia" aria-pressed="false"><img src="https://images.unsplash.com/photo-1758691463582-11aea602cd4a?auto=format&fit=crop&w=200&h=200&q=70" alt="" loading="lazy"><b>Ortodoncia</b><small>Profesional de ejemplo</small></button>
+          </div>
+        </div>
+        <div class="bloque"><h2><span class="num">03</span>Día</h2>
+          <div class="calendario">
+            <div class="calendario-cabeza"><button type="button" id="mes-antes" aria-label="Mes anterior"><svg class="i"><use href="#i-izq"/></svg></button><b id="mes-nombre"></b><button type="button" id="mes-despues" aria-label="Mes siguiente"><svg class="i"><use href="#i-der"/></svg></button></div>
+            <div class="semana" aria-hidden="true"><span>LU</span><span>MA</span><span>MI</span><span>JU</span><span>VI</span><span>SÁ</span><span>DO</span></div>
+            <div class="dias-mes" id="dias-mes" role="group" aria-label="Días"></div>
+          </div>
+        </div>
+        <div class="bloque"><h2><span class="num">04</span>Horario</h2><div class="franjas" id="b-horas"></div></div>
+        <div class="bloque"><h2><span class="num">05</span>Datos</h2>
+          <div class="grilla-2">
+            <div class="campo"><label for="b-nombre">Nombre y apellido</label><input id="b-nombre" autocomplete="name" placeholder="Por ejemplo: Sofía García"></div>
+            <div class="campo"><label for="b-origen">Cómo nos conoció</label><select id="b-origen"><option>Instagram</option><option>Google</option><option>Por una recomendación</option><option>Otro</option></select></div>
+          </div>
+          <div class="campo"><label for="b-comentario">Algo para contar antes <span style="font-weight:500;color:var(--tinta-3)">(opcional)</span></label><textarea id="b-comentario" placeholder="Por ejemplo: me caso en marzo"></textarea></div>
+        </div>
+      </div>
+      <aside class="resumen" aria-live="polite">
+        <span class="etiqueta" style="color:var(--marca-luz)">Tu reserva</span>
+        <h2 id="b-titulo">Diseño de sonrisa</h2>
+        <dl id="b-resumen"></dl>
+        <button type="button" class="boton boton-blanco" data-solo-whatsapp id="b-confirmar"><svg class="i"><use href="#i-chat"/></svg>Reservar este horario</button>
+        <a class="boton boton-blanco" data-sin-whatsapp hidden href="tel:+5491100000000"><svg class="i"><use href="#i-tel"/></svg>Llamar para confirmarlo</a>
+        <small>Agenda de ejemplo: en el sitio de {{nombre}} se conecta con su agenda real.</small>
+      </aside>
+    </div>
+  </section>
+  <section class="seccion blanca" aria-labelledby="t-equipo">
+    <div class="contenedor">
+      <div class="cabeza-seccion"><div><span class="etiqueta">El estudio</span><h2 class="titulo-seccion" id="t-equipo">Quiénes <span class="marca-txt">somos</span></h2></div><p class="bajada-seccion" style="max-width:52ch">{{sobre|Somos un estudio de estética dental y ortodoncia que diseña cada sonrisa a medida: fotos, escaneo y una prueba en boca antes de empezar, con un plan claro y precios por escrito.}}</p></div>
+      <div class="grilla-3">
+        <article class="persona aparecer"><img src="https://images.unsplash.com/photo-1683520701349-3475cc3044c8?auto=format&fit=crop&w=700&q=70" alt="Odontóloga con una paciente" loading="lazy"><div class="cuerpo"><h3>Nombre del profesional</h3><p class="rol">Estética dental y carillas</p><p class="registro"><span data-p="matricula">Matrícula</span>: a completar</p></div></article>
+        <article class="persona aparecer"><img src="https://images.unsplash.com/photo-1758691463582-11aea602cd4a?auto=format&fit=crop&w=700&q=70" alt="Profesional de la salud sonriendo" loading="lazy"><div class="cuerpo"><h3>Nombre del profesional</h3><p class="rol">Ortodoncia y alineadores</p><p class="registro"><span data-p="matricula">Matrícula</span>: a completar</p></div></article>
+        <article class="persona aparecer"><img src="https://images.unsplash.com/photo-1643660526741-094639fbe53a?auto=format&fit=crop&w=700&q=70" alt="Consultorio con sillón odontológico" loading="lazy"><div class="cuerpo"><h3>El consultorio</h3><p class="rol">Escáner 3D y fotografía</p><p class="registro">Un espacio pensado para estar tranquilo</p></div></article>
+      </div>
+      <p class="nota-ejemplo"><svg class="i"><use href="#i-foto"/></svg><span>Equipo e imágenes de ejemplo: acá van los profesionales y el consultorio de {{nombre}}.</span></p>
+    </div>
+  </section>
+  <section class="seccion" aria-labelledby="t-contacto">
+    <div class="contenedor media" style="align-items:stretch">
+      <div>
+        <span class="etiqueta">Contacto</span>
+        <h2 class="titulo-seccion" id="t-contacto">Dónde <span class="marca-txt">estamos</span></h2>
+        <div class="canales" style="margin-top:1.4rem">
+          <a class="canal" data-radar-si="direccion" href="https://www.google.com/maps" target="_blank" rel="noopener"><span class="icono"><svg class="i"><use href="#i-pin"/></svg></span><span><b>{{direccion}}</b><small>Abrir en el mapa</small></span></a>
+          <a class="canal" data-solo-whatsapp href="https://wa.me/5491100000000?text=Hola%2C%20quiero%20hacer%20una%20consulta." target="_blank" rel="noopener"><span class="icono"><svg class="i"><use href="#i-chat"/></svg></span><span><b>WhatsApp</b><small>Respondemos en el día</small></span></a>
+          <a class="canal" href="tel:+5491100000000"><span class="icono"><svg class="i"><use href="#i-tel"/></svg></span><span><b>{{telefono|Llamar}}</b><small>Atención por teléfono</small></span></a>
+          <div class="canal"><span class="icono"><svg class="i"><use href="#i-reloj"/></svg></span><span><b>Lunes a viernes de 10 a 20 h · Sábados de 10 a 14 h</b><small>Horarios de ejemplo</small></span></div>
+        </div>
+      </div>
+      <iframe class="mapa aparecer" title="Mapa del consultorio" src="https://maps.google.com/maps?q=Buenos%20Aires&z=13&output=embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+    </div>
+  </section>
+</section>
+
+</main>
+
+<dialog class="ventana" id="ventana-tratamiento" aria-labelledby="vt-titulo">
+  <div class="ventana-grilla">
+    <img id="vt-foto" src="" alt="">
+    <div class="ventana-cuerpo">
+      <button type="button" class="ventana-cerrar" data-cerrar aria-label="Cerrar"><svg class="i"><use href="#i-x"/></svg></button>
+      <span class="etiqueta" id="vt-etiqueta"></span>
+      <h2 id="vt-titulo"></h2>
+      <p id="vt-texto" style="color:var(--tinta-2)"></p>
+      <div class="medidores" id="vt-medidores"></div>
+      <div class="ficha">
+        <div><h4>Para quién es</h4><p id="vt-quien"></p></div>
+        <div><h4>Cómo es</h4><ul class="lista-check" id="vt-pasos"></ul></div>
+        <div><h4>Cuidados</h4><p id="vt-cuidados"></p></div>
+      </div>
+      <p class="aviso-salud" style="margin-top:0"><svg class="i"><use href="#i-info"/></svg>Información orientativa: la indicación y el presupuesto se definen en la consulta.</p>
+      <div class="acciones" style="justify-content:space-between;padding-top:1rem;border-top:1px solid var(--linea)">
+        <div class="precio"><small>Desde</small><b id="vt-precio"></b><small id="vt-unidad"></small></div>
+        <div class="acciones">
+          <a class="boton boton-marca boton-chico" data-solo-whatsapp id="vt-consultar" href="https://wa.me/5491100000000" target="_blank" rel="noopener"><svg class="i"><use href="#i-chat"/></svg>Consultar</a>
+          <a class="boton boton-marca boton-chico" data-sin-whatsapp hidden href="tel:+5491100000000"><svg class="i"><use href="#i-tel"/></svg>Llamar</a>
+          <button type="button" class="boton boton-borde boton-chico" id="vt-reservar">Reservar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<footer class="pie">
+  <div class="contenedor">
+    <p class="pie-grande">Sonreír <em>sin pensarlo</em>.</p>
+    <div class="pie-grilla">
+      <div>
+        <a class="logo" href="#inicio" data-ir="inicio"><span class="logo-punto" aria-hidden="true"></span><span data-radar="logo">{{nombre}}</span></a>
+        <p style="margin-top:1rem;max-width:36ch">Estética dental y ortodoncia invisible<span data-radar-si="ciudad"> en {{ciudad}}</span>, con diseño digital de sonrisa.</p>
+        <p class="google" data-radar-si="puntaje" style="color:#fff"><svg class="i"><use href="#i-estrella"/></svg>{{puntaje}} en Google · {{resenas}} reseñas</p>
+      </div>
+      <div>
+        <h3>Páginas</h3>
+        <ul>
+          <li><a href="#tratamientos" data-ir="tratamientos">Tratamientos</a></li>
+          <li><a href="#alineadores" data-ir="alineadores">Alineadores</a></li>
+          <li><a href="#test" data-ir="test">Test de sonrisa</a></li>
+          <li><a href="#evento" data-ir="evento">Para un evento</a></li>
+          <li><a href="#precios" data-ir="precios">Precios</a></li>
+          <li><a href="#reservar" data-ir="reservar">Reservar</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Contacto</h3>
+        <ul>
+          <li data-solo-whatsapp><a href="https://wa.me/5491100000000" target="_blank" rel="noopener">WhatsApp</a></li>
+          <li><a href="tel:+5491100000000">{{telefono|Llamar}}</a></li>
+          <li data-radar-si="direccion"><a href="https://www.google.com/maps" target="_blank" rel="noopener">{{direccion}}</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Horarios</h3>
+        <ul>
+          <li>Lunes a viernes, de 10 a 20 h</li>
+          <li>Sábados, de 10 a 14 h</li>
+          <li style="color:rgba(255,255,255,.45)">Horarios de ejemplo</li>
+        </ul>
+      </div>
+    </div>
+    <div class="pie-legal">
+      <p>La información de este sitio es orientativa y no reemplaza la consulta con un profesional. Cada tratamiento se indica después de una evaluación individual y sus resultados dependen de cada paciente. Las imágenes son ilustrativas: no corresponden a pacientes. Dirección odontológica: nombre y <span data-p="matricula">matrícula</span> del profesional a cargo.</p>
+      <div class="fila">
+        <span>© {{año}} {{nombre}}. Imágenes, profesionales y precios de ejemplo para esta propuesta.</span>
+        <span data-radar-si="marca">Sitio diseñado por {{marca}}</span>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<nav class="barra-movil" aria-label="Contacto rápido">
+  <a class="boton boton-marca" data-solo-whatsapp href="https://wa.me/5491100000000?text=Hola%2C%20quiero%20un%20dise%C3%B1o%20de%20sonrisa." target="_blank" rel="noopener"><svg class="i"><use href="#i-chat"/></svg>WhatsApp</a>
+  <a class="boton boton-oscuro" href="#reservar" data-ir="reservar"><svg class="i"><use href="#i-calendario"/></svg>Reservar</a>
+</nav>
+
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const raiz = document.documentElement;
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const NOMBRE = (document.querySelector('.logo [data-radar="logo"]')?.textContent || '').trim();
+
+  // El título de la portada entra línea por línea (se parte en dos mitades por palabras).
+  const h1 = $('[data-pagina="inicio"] h1');
+  const palabrasTitulo = h1.textContent.trim().split(/\s+/);
+  if (palabrasTitulo.length > 1) {
+    const corte = palabrasTitulo.findIndex((p) => /[,.:;]$/.test(p)) + 1 || Math.ceil(palabrasTitulo.length / 2);
+    const partes = [palabrasTitulo.slice(0, corte), palabrasTitulo.slice(corte)].filter((p) => p.length);
+    h1.innerHTML = partes.map((p, i) => `<span class="linea-titulo"><span>${i ? `<em class="marca-txt">${esc(p.join(' '))}</em>` : esc(p.join(' '))}</span></span>`).join('');
+  }
+
+  // País y moneda: precios de referencia (de ejemplo) y palabras de cada país.
+  const PAIS = /^[A-Z]{2}$/.test(raiz.dataset.pais || '') ? raiz.dataset.pais : 'AR';
+  const MONEDA = /^[A-Z]{3}$/.test(raiz.dataset.moneda || '') ? raiz.dataset.moneda : 'USD';
+  const LOCALE = { AR: 'es-AR', ES: 'es-ES', MX: 'es-MX', US: 'es-US', CA: 'es-US' }[PAIS] || 'es-AR';
+  const PRECIOS = {
+    AR: { limpieza: 45, blanqueamiento: 250, resina: 150, porcelana: 450, diseno: 120, alineadores: 2500, brackets: 1100, contorneado: 200, retenedores: 150 },
+    ES: { limpieza: 60, blanqueamiento: 350, resina: 220, porcelana: 550, diseno: 150, alineadores: 3200, brackets: 2000, contorneado: 300, retenedores: 250 },
+    MX: { limpieza: 900, blanqueamiento: 5500, resina: 3200, porcelana: 8500, diseno: 2500, alineadores: 45000, brackets: 25000, contorneado: 4500, retenedores: 3500 },
+    US: { limpieza: 150, blanqueamiento: 600, resina: 450, porcelana: 1300, diseno: 350, alineadores: 4500, brackets: 4000, contorneado: 600, retenedores: 400 },
+    CA: { limpieza: 180, blanqueamiento: 750, resina: 550, porcelana: 1600, diseno: 450, alineadores: 5500, brackets: 5000, contorneado: 750, retenedores: 500 },
+  }[PAIS] || {};
+  const PALABRAS = {
+    turno: { ES: 'cita', MX: 'cita', US: 'cita', CA: 'cita' },
+    Turno: { ES: 'Cita', MX: 'Cita', US: 'Cita', CA: 'Cita' },
+    matricula: { ES: 'número de colegiado', MX: 'cédula profesional', US: 'licencia', CA: 'licencia' },
+  };
+  $$('[data-p]').forEach((el) => { const p = PALABRAS[el.dataset.p]?.[PAIS]; if (p) el.textContent = p; });
+  const TURNO = PALABRAS.turno[PAIS] || 'turno';
+  const dinero = (n) => new Intl.NumberFormat(LOCALE, { style: 'currency', currency: MONEDA, maximumFractionDigits: 0 }).format(n);
+  const paso = (PRECIOS.alineadores || 1000) > 15000 ? 100 : 5;
+  const redondo = (n) => Math.round(n / paso) * paso;
+
+  // Sin WhatsApp, lo que solo sirve con WhatsApp se saca y aparece la opción de llamar.
+  const principal = $('#whatsapp-principal');
+  const conWhatsapp = /wa\.me|whatsapp\.com|^whatsapp:/i.test(principal.getAttribute('href') || '');
+  if (!conWhatsapp) {
+    $$('[data-solo-whatsapp]').forEach((el) => el.remove());
+    $$('[data-sin-whatsapp]').forEach((el) => { el.hidden = false; });
+    $$('a[href^="tel:"] use[href="#i-chat"]').forEach((u) => u.setAttribute('href', '#i-tel'));
+  }
+  const linkWhatsapp = (texto) => `${(principal.getAttribute('href') || '').split('?')[0]}?text=${encodeURIComponent(texto)}`;
+  const abrir = (texto) => {
+    let destino = principal.getAttribute('href') || '';
+    if (!destino || destino === '#') return;
+    const web = /^https?:/i.test(destino);
+    if (web) destino = linkWhatsapp(texto);
+    const a = document.createElement('a');
+    a.href = destino;
+    a.target = web ? '_blank' : '_self';
+    a.rel = 'noopener';
+    document.body.append(a);
+    a.click();
+    a.remove();
+  };
+  const saludo = () => `Hola${NOMBRE ? ` ${NOMBRE}` : ''},`;
+
+  // Navegación entre páginas, sin tocar la dirección (la demo se ve dentro de un iframe).
+  const paginas = $$('[data-pagina]');
+  const menu = $('#menu');
+  const botonMenu = $('#boton-menu');
+  const cerrarMenu = () => { menu.classList.remove('abierto'); botonMenu.setAttribute('aria-expanded', 'false'); };
+  const io = 'IntersectionObserver' in window ? new IntersectionObserver((entradas) => entradas.forEach((e) => {
+    if (e.isIntersecting) { e.target.classList.add('visible'); io.unobserve(e.target); }
+  }), { rootMargin: '0px 0px -6% 0px' }) : null;
+  const alMostrar = {};
+  function ir(nombre, { foco = true } = {}) {
+    const destino = paginas.find((p) => p.dataset.pagina === nombre) || paginas[0];
+    paginas.forEach((p) => { p.hidden = p !== destino; });
+    $$('.menu [data-ir]').forEach((a) => { if (a.dataset.ir === destino.dataset.pagina) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    cerrarMenu();
+    window.scrollTo(0, 0);
+    if (foco) destino.querySelector('h1')?.focus({ preventScroll: true });
+    $$('.aparecer:not(.visible)', destino).forEach((el) => (io ? io.observe(el) : el.classList.add('visible')));
+    alMostrar[destino.dataset.pagina]?.();
+  }
+  const antesDeIr = [];
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('[data-ir]');
+    if (!a) return;
+    e.preventDefault();
+    antesDeIr.forEach((fn) => fn(a));
+    ir(a.dataset.ir);
+  });
+  botonMenu.addEventListener('click', () => botonMenu.setAttribute('aria-expanded', String(menu.classList.toggle('abierto'))));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') cerrarMenu(); });
+
+  const valor = (grupo) => $(`${grupo} [aria-pressed="true"]`)?.dataset.v;
+  const elegidos = (grupo) => $$(`${grupo} [aria-pressed="true"]`).map((b) => b.dataset.v);
+  function elegir(grupo, v) { $$(`${grupo} [data-v]`).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === String(v)))); }
+  const alElegir = (grupo, fn, { multiple = false } = {}) => $$(`${grupo} [data-v]`).forEach((b) => b.addEventListener('click', () => {
+    if (multiple) b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true'));
+    else elegir(grupo, b.dataset.v);
+    fn?.(b.dataset.v, b);
+  }));
+  const cerrarVentana = (v) => (v.close ? v.close() : v.removeAttribute('open'));
+  const abrirVentana = (v) => (v.showModal ? v.showModal() : v.setAttribute('open', ''));
+  $$('dialog.ventana').forEach((v) => v.addEventListener('click', (e) => { if (e.target === v || e.target.closest('[data-cerrar]')) cerrarVentana(v); }));
+  const FOTO = (id, w = 900) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${w}&q=70`;
+  const animar = (el) => { el.classList.remove('cambia'); void el.offsetWidth; el.classList.add('cambia'); };
+  document.addEventListener('click', (e) => {
+    const s = e.target.closest('[data-consultar-servicio]');
+    if (s) abrir(`${saludo()} quiero consultar por: ${s.closest('article').querySelector('h3').textContent.trim()}.`);
+  });
+
+  // Simulador de blanqueamiento: la foto de "hoy" lleva el tono elegido en la guía de colores.
+  const TONOS = [['A1', '#f4efe2', 0.08], ['A2', '#efe4cc', 0.2], ['A3', '#e8d6b4', 0.34], ['A3,5', '#e0c99e', 0.46], ['A4', '#d6ba88', 0.6]];
+  $('#tonos').innerHTML = TONOS.map(([n, c], i) => `<button type="button" class="tono" data-v="${i}" aria-pressed="${i === 2}" aria-label="Tono ${n}"><i style="background:${c}"></i>${n}</button>`).join('');
+  const fotoAntes = $('#foto-antes');
+  const ponerTono = (i) => { const s = TONOS[i][2]; fotoAntes.style.filter = `sepia(${s}) saturate(${1 + s * 0.9}) brightness(${1 - s * 0.12}) hue-rotate(${-s * 12}deg)`; };
+  alElegir('#tonos', (v) => ponerTono(Number(v)));
+  ponerTono(2);
+  const comparador = $('#comparador');
+  const rango = $('#comparador-rango');
+  const mover = (v) => comparador.style.setProperty('--pos', `${v}%`);
+  rango.addEventListener('input', () => mover(rango.value));
+  // Una pasada sola la primera vez que aparece, para mostrar que se puede mover.
+  if (io && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const pista = new IntersectionObserver((e) => {
+      if (!e[0].isIntersecting) return;
+      pista.disconnect();
+      const inicio = performance.now();
+      const paso = (t) => {
+        const x = Math.min(1, (t - inicio) / 1800);
+        const v = 50 + Math.sin(x * Math.PI * 2) * 22 * (1 - x);
+        mover(v);
+        rango.value = v;
+        if (x < 1) requestAnimationFrame(paso);
+      };
+      requestAnimationFrame(paso);
+    }, { threshold: 0.6 });
+    pista.observe(comparador);
+  }
+
+  // Tratamientos de ejemplo.
+  const TRATAMIENTOS = [
+    { id: 'blanqueamiento', objetivos: ['color'], nombre: 'Blanqueamiento', foto: '1684607633080-df59e6874367', unidad: '', texto: 'Aclara varios tonos el color de los dientes, en el consultorio y con un refuerzo en casa.',
+      medidores: [['Sesiones', '1 + kit'], ['Duración', '1 a 3 años'], ['Molestia', 'Baja']], quien: 'Para dientes sanos con manchas o un tono amarillento. No cambia el color de carillas ni de arreglos.',
+      pasos: ['Limpieza previa y registro del tono', 'Sesión en el consultorio de 60 a 90 minutos', 'Refuerzo en casa con férulas a medida', 'Control y registro del tono final'], cuidados: 'Evitar café, vino y tabaco las primeras 48 horas. Puede haber sensibilidad pasajera.' },
+    { id: 'resina', objetivos: ['forma', 'color'], nombre: 'Carillas de resina', foto: '1664529845836-433c172142ca', unidad: 'por diente', texto: 'Capas finas de resina que corrigen forma, tamaño y color, casi sin desgastar el diente.',
+      medidores: [['Sesiones', '1 o 2'], ['Duración', '5 a 7 años'], ['Molestia', 'Muy baja']], quien: 'Para dientes gastados, cortos, con pequeñas fracturas, espacios o forma despareja.',
+      pasos: ['Diseño digital y prueba en boca', 'Elección del color', 'Modelado diente por diente en el día', 'Pulido y control a la semana'], cuidados: 'Pulido en cada control. Evitar morder objetos duros.' },
+    { id: 'porcelana', objetivos: ['forma', 'color'], nombre: 'Carillas de porcelana', foto: '1677026010083-78ec7f1b84ed', unidad: 'por diente', texto: 'Láminas de cerámica hechas a medida: el brillo y el color más estables en el tiempo.',
+      medidores: [['Sesiones', '2 o 3'], ['Duración', '10 a 15 años'], ['Molestia', 'Baja']], quien: 'Para cambios de forma y color más grandes, o cuando se busca la máxima duración.',
+      pasos: ['Diseño digital y prueba en boca', 'Preparación mínima y escaneo', 'Provisorias mientras se fabrican', 'Cementado y control'], cuidados: 'Higiene habitual, controles y placa de descanso si se aprietan los dientes.' },
+    { id: 'diseno', objetivos: ['forma', 'color', 'posicion', 'encia'], nombre: 'Diseño de sonrisa', foto: '1600170311833-c2cf5280ce49', unidad: '', texto: 'Fotos, video y escaneo para planificar la sonrisa en pantalla y probarla en boca.',
+      medidores: [['Visitas', '2'], ['Entrega', '1 semana'], ['Molestia', 'Ninguna']], quien: 'Para quien quiere ver cómo quedaría antes de decidir un tratamiento.',
+      pasos: ['Fotos, video y escaneo 3D', 'Diseño en pantalla', 'Prueba en boca con un ensayo provisorio', 'Plan y presupuesto por escrito'], cuidados: 'Ninguno: es la planificación. Se descuenta del tratamiento si se hace (ejemplo).' },
+    { id: 'alineadores', objetivos: ['posicion'], nombre: 'Alineadores invisibles', foto: '1609840114035-3c981b782dfe', unidad: '', texto: 'Placas transparentes que se cambian cada una o dos semanas y mueven los dientes de a poco.',
+      medidores: [['Duración', '6 a 18 meses'], ['Uso', '22 h por día'], ['Controles', 'Cada 6 a 8 semanas']], quien: 'Para dientes apiñados, separados o mordidas leves a moderadas, en adolescentes y adultos.',
+      pasos: ['Escaneo 3D y plan de movimientos', 'Simulación del resultado en pantalla', 'Entrega de los alineadores por etapas', 'Retenedores al terminar'], cuidados: 'Sacarlos para comer y cepillarse antes de volver a ponerlos.' },
+    { id: 'brackets', objetivos: ['posicion'], nombre: 'Brackets estéticos', foto: '1720685193964-4529228a33c1', unidad: '', texto: 'Brackets transparentes o del color del diente, para casos que necesitan más control.',
+      medidores: [['Duración', '12 a 24 meses'], ['Controles', 'Mensuales'], ['Molestia', 'Los primeros días']], quien: 'Para casos complejos o para quien prefiere no tener que acordarse de usar placas.',
+      pasos: ['Estudios y plan de tratamiento', 'Colocación en una sesión', 'Controles y ajustes mensuales', 'Retenedores al terminar'], cuidados: 'Higiene con cepillos especiales y evitar comidas muy duras o pegajosas.' },
+    { id: 'contorneado', objetivos: ['encia', 'forma'], nombre: 'Contorneado de encía', foto: '1683520701349-3475cc3044c8', unidad: '', texto: 'Empareja el borde de la encía para que los dientes se vean más proporcionados.',
+      medidores: [['Sesiones', '1'], ['Recuperación', '7 a 10 días'], ['Molestia', 'Baja']], quien: 'Para sonrisas en las que se ve mucha encía o el borde está desparejo.',
+      pasos: ['Diseño y marcado de la línea de la encía', 'Contorneado con anestesia local', 'Control de cicatrización', 'Si hace falta, carillas después'], cuidados: 'Comida blanda y cepillado suave en la zona por unos días.' },
+    { id: 'limpieza', objetivos: ['color', 'encia'], nombre: 'Limpieza y pulido', foto: '1606811971618-4486d14f3f99', unidad: '', texto: 'Quita el sarro y las manchas de superficie: el primer paso antes de cualquier tratamiento estético.',
+      medidores: [['Sesiones', '1'], ['Tiempo', '45 minutos'], ['Molestia', 'Ninguna']], quien: 'Para todos, una o dos veces por año, y antes de un blanqueamiento o carillas.',
+      pasos: ['Revisión de encías y dientes', 'Limpieza con ultrasonido', 'Pulido y flúor', 'Consejos de higiene'], cuidados: 'Cepillado e hilo todos los días.' },
+  ];
+  const tarjetaTratamiento = (t) => `
+    <article class="tratamiento">
+      <div class="foto"><img src="${FOTO(t.foto, 700)}" alt="" loading="lazy"></div>
+      <div class="cuerpo">
+        <h3>${esc(t.nombre)}</h3>
+        <p>${esc(t.texto)}</p>
+        <ul class="datos">${t.medidores.slice(0, 2).map(([k, v]) => `<li>${esc(k)}: ${esc(v)}</li>`).join('')}</ul>
+        <div class="precio"><small>Desde</small><b>${dinero(PRECIOS[t.id])}</b>${t.unidad ? `<small>${esc(t.unidad)}</small>` : ''}</div>
+        <div class="acciones"><button type="button" class="boton boton-oscuro boton-chico" data-ver-tratamiento="${t.id}">Ver más</button></div>
+      </div>
+    </article>`;
+  function pintarTratamientos() {
+    const f = valor('#filtro-tratamientos') || 'todos';
+    const lista = TRATAMIENTOS.filter((t) => f === 'todos' || t.objetivos.includes(f));
+    const caja = $('#lista-tratamientos');
+    caja.innerHTML = lista.map(tarjetaTratamiento).join('');
+    animar(caja);
+  }
+  alElegir('#filtro-tratamientos', pintarTratamientos);
+  pintarTratamientos();
+  const ventana = $('#ventana-tratamiento');
+  let abierto = null;
+  function abrirTratamiento(t) {
+    abierto = t;
+    $('#vt-foto').src = FOTO(t.foto, 900);
+    $('#vt-foto').alt = t.nombre;
+    $('#vt-etiqueta').textContent = t.objetivos.map((o) => ({ color: 'Color', forma: 'Forma', posicion: 'Posición', encia: 'Encía' }[o])).join(' · ');
+    $('#vt-titulo').textContent = t.nombre;
+    $('#vt-texto').textContent = t.texto;
+    $('#vt-medidores').innerHTML = t.medidores.map(([k, v]) => `<div class="medidor"><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join('');
+    $('#vt-quien').textContent = t.quien;
+    $('#vt-pasos').innerHTML = t.pasos.map((p) => `<li><svg class="i"><use href="#i-check"/></svg>${esc(p)}</li>`).join('');
+    $('#vt-cuidados').textContent = t.cuidados;
+    $('#vt-precio').textContent = dinero(PRECIOS[t.id]);
+    $('#vt-unidad').textContent = t.unidad ? `${t.unidad} (ejemplo)` : '(ejemplo)';
+    const c = $('#vt-consultar');
+    if (c) c.href = linkWhatsapp(`${saludo()} quiero consultar por: ${t.nombre}.`);
+    abrirVentana(ventana);
+  }
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-ver-tratamiento]');
+    if (b) abrirTratamiento(TRATAMIENTOS.find((t) => t.id === b.dataset.verTratamiento));
+  });
+
+  // Un día con alineadores: reloj de 24 horas con los momentos en que se sacan.
+  const MOMENTOS = [
+    { desde: 7 * 60 + 30, dura: 30, hora: '7:30', nombre: 'Desayuno', texto: 'Se sacan, se desayuna y se cepillan los dientes antes de volver a ponerlos.' },
+    { desde: 13 * 60, dura: 40, hora: '13:00', nombre: 'Almuerzo', texto: 'Fuera del estuche, nunca envueltos en una servilleta: es la forma más común de perderlos.' },
+    { desde: 17 * 60, dura: 20, hora: '17:00', nombre: 'Merienda', texto: 'Con los alineadores puestos, solo agua. Para cualquier otra cosa, se sacan.' },
+    { desde: 21 * 60, dura: 40, hora: '21:00', nombre: 'Cena', texto: 'Después de cenar, cepillado y alineadores puestos para toda la noche.' },
+  ];
+  const R = 112;
+  const CIRC = 2 * Math.PI * R;
+  const arco = (desde, dura, color, extra = '') => `<circle class="arco ${extra}" cx="150" cy="150" r="${R}" stroke="${color}" stroke-dasharray="${((dura / 1440) * CIRC).toFixed(1)} ${CIRC.toFixed(1)}" stroke-dashoffset="${(-(desde / 1440) * CIRC).toFixed(1)}" transform="rotate(-90 150 150)"/>`;
+  const usos = [];
+  let cursor = 0;
+  MOMENTOS.forEach((m) => { usos.push([cursor, m.desde - cursor]); cursor = m.desde + m.dura; });
+  usos.push([cursor, 1440 - cursor]);
+  const usoTotal = 1440 - MOMENTOS.reduce((a, m) => a + m.dura, 0);
+  $('#reloj').innerHTML = `
+    <circle cx="150" cy="150" r="${R}" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="26"/>
+    <g class="segmentos">${usos.map(([d, l]) => arco(d, l - 6, '#f0a3bd')).join('')}${MOMENTOS.map((m, i) => arco(m.desde, m.dura, '#d9b98d', `comida" data-i="${i}`)).join('')}</g>
+    ${[['0 h', 150, 22], ['6 h', 280, 154], ['12 h', 150, 286], ['18 h', 20, 154]].map(([t, x, y]) => `<text class="marca-hora" x="${x}" y="${y}" text-anchor="middle">${t}</text>`).join('')}
+    <text class="centro-num" x="150" y="160" text-anchor="middle">${Math.round(usoTotal / 60)} h</text>
+    <text class="centro-txt" x="150" y="186" text-anchor="middle">PUESTOS POR DÍA</text>`;
+  $('#momentos').innerHTML = MOMENTOS.map((m, i) => `<button type="button" class="momento" data-i="${i}" aria-pressed="false"><span class="hora">${m.hora}</span><b>${esc(m.nombre)} · ${m.dura} min sin alineadores</b><small>${esc(m.texto)}</small></button>`).join('');
+  const marcarMomento = (i) => {
+    $$('#momentos .momento').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.i) === i)));
+    $$('#reloj .comida').forEach((c) => c.classList.toggle('activo', Number(c.dataset.i) === i));
+  };
+  $('#momentos').addEventListener('click', (e) => { const b = e.target.closest('.momento'); if (b) marcarMomento(Number(b.dataset.i)); });
+  $('#reloj').addEventListener('click', (e) => { const c = e.target.closest('.comida'); if (c) marcarMomento(Number(c.dataset.i)); });
+
+  // Calculadora de alineadores.
+  const CASOS = { leve: { factor: 0.7, meses: '6 a 8 meses' }, moderado: { factor: 1, meses: '10 a 14 meses' }, complejo: { factor: 1.35, meses: '16 a 20 meses' } };
+  let calculo = null;
+  function calcularAlineadores() {
+    const caso = valor('#a-caso') || 'moderado';
+    const extras = elegidos('#a-extras');
+    const total = redondo(PRECIOS.alineadores * CASOS[caso].factor + extras.reduce((a, x) => a + PRECIOS[x], 0));
+    const cuotas = Number(valor('#a-cuotas') || 12);
+    $('#a-meses').textContent = CASOS[caso].meses;
+    $('#a-total').textContent = dinero(total);
+    $('#a-cuota').textContent = cuotas === 1 ? 'En un pago' : `${cuotas} cuotas de ${dinero(Math.round(total / cuotas))}`;
+    calculo = { caso, extras, total, cuotas };
+  }
+  alElegir('#a-caso', calcularAlineadores);
+  alElegir('#a-extras', calcularAlineadores, { multiple: true });
+  alElegir('#a-cuotas', calcularAlineadores);
+  calcularAlineadores();
+  $('#a-enviar').addEventListener('click', () => abrir(`${saludo()} quiero evaluar mi caso para alineadores.\nCaso que creo que tengo: ${calculo.caso}.${calculo.extras.length ? ` Sumar: ${calculo.extras.join(' y ')}.` : ''}\nReferencia de la web: ${dinero(calculo.total)}${calculo.cuotas > 1 ? ` en ${calculo.cuotas} cuotas` : ''}.`));
+  if (!conWhatsapp) $('#a-enviar').innerHTML = '<svg class="i"><use href="#i-tel"/></svg>Llamar para evaluarlo';
+
+  // Fechas.
+  const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+  const hoy0 = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); };
+  const sumarDias = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+  const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const deIso = (t) => { const [a, m, d] = String(t || '').split('-').map(Number); return a ? new Date(a, m - 1, d) : null; };
+  const fechaCorta = (d) => `${d.getDate()} de ${MESES[d.getMonth()]}`;
+  const semanas = (dias) => Math.max(1, Math.round(dias / 7));
+
+  // Planificador para un evento: el calendario hacia atrás desde la fecha.
+  const ETAPAS_EVENTO = [
+    { id: 'consulta', dias: 7, nombre: 'Consulta de diseño', texto: 'Fotos, escaneo y el plan con fechas.' },
+    { id: 'alineadores', dias: 182, nombre: 'Alineadores', texto: 'Casos leves: unos 6 meses, con controles cada 6 a 8 semanas.' },
+    { id: 'contorneado', dias: 14, nombre: 'Contorneado de encía', texto: 'Una sesión y unos 10 días de cicatrización.' },
+    { id: 'limpieza', dias: 4, nombre: 'Limpieza y pulido', texto: 'Deja la superficie lista para el blanqueamiento.' },
+    { id: 'blanqueamiento', dias: 14, nombre: 'Blanqueamiento', texto: 'Sesión en el consultorio y refuerzo en casa; el color se estabiliza en dos semanas.' },
+    { id: 'porcelana', dias: 21, nombre: 'Carillas de porcelana', texto: 'Preparación, provisorias y cementado en dos o tres semanas.' },
+    { id: 'resina', dias: 7, nombre: 'Carillas de resina', texto: 'Una o dos sesiones, con el color ya definido.' },
+    { id: 'final', dias: 7, nombre: 'Control final', texto: 'Pulido, ajustes y fotos de prueba.' },
+  ];
+  $('#e-fecha').min = iso(hoy0());
+  $('#e-fecha').value = iso(sumarDias(hoy0(), 120));
+  $('#q-fecha').min = $('#e-fecha').min;
+  $('#q-fecha').value = $('#e-fecha').value;
+  let calendarioEvento = [];
+  function planEvento(fecha, elegidosIds) {
+    const etapas = ETAPAS_EVENTO.filter((e) => e.id === 'consulta' || e.id === 'final' || elegidosIds.includes(e.id));
+    const necesarios = etapas.reduce((a, e) => a + e.dias, 0);
+    const disponibles = Math.round((fecha - hoy0()) / 864e5);
+    let fin = fecha;
+    const conFechas = [];
+    for (const e of [...etapas].reverse()) { const inicio = sumarDias(fin, -e.dias); conFechas.unshift({ ...e, inicio, fin }); fin = inicio; }
+    return { etapas: conFechas, necesarios, disponibles };
+  }
+  function pintarEvento() {
+    const fecha = deIso($('#e-fecha').value) || sumarDias(hoy0(), 120);
+    const tipo = valor('#e-tipo') || 'Evento';
+    const ids = elegidos('#e-tratamientos');
+    const { etapas, necesarios, disponibles } = planEvento(fecha, ids);
+    const estado = $('#e-estado');
+    const sobra = disponibles - necesarios;
+    if (disponibles < 0) { estado.className = 'estado-evento mal'; estado.innerHTML = '<svg class="i"><use href="#i-info"/></svg>Elegir una fecha futura.'; }
+    else if (sobra >= 14) { estado.className = 'estado-evento bien'; estado.innerHTML = `<svg class="i"><use href="#i-check"/></svg>Hay tiempo: conviene empezar antes del ${fechaCorta(etapas[0].inicio)}.`; }
+    else if (sobra >= 0) { estado.className = 'estado-evento justo'; estado.innerHTML = '<svg class="i"><use href="#i-reloj"/></svg>Justo a tiempo: hay que empezar esta semana.'; }
+    else {
+      estado.className = 'estado-evento mal';
+      estado.innerHTML = `<svg class="i"><use href="#i-info"/></svg>No alcanza para todo: faltan unas ${semanas(-sobra)} semanas.${ids.includes('alineadores') ? ' Sin los alineadores sí se llega: los espacios y la forma se pueden mejorar con carillas de resina.' : ids.includes('porcelana') ? ' Con carillas de resina en lugar de porcelana se ganan dos semanas.' : ''}`;
+    }
+    calendarioEvento = etapas.map((e) => ({ ...e, tarde: e.inicio < hoy0() }));
+    $('#e-cronograma').innerHTML = calendarioEvento.map((e) => `<li><small>${e.tarde ? 'Debía empezar el' : 'Desde el'} ${fechaCorta(e.inicio)} · ${e.dias >= 14 ? `${semanas(e.dias)} semanas` : `${e.dias} días`}</small><b>${esc(e.nombre)}</b><p>${esc(e.texto)}</p></li>`).join('')
+      + `<li class="evento"><small>${DIAS[fecha.getDay()]} ${fechaCorta(fecha)}</small><b>${esc(tipo)}</b><p>La sonrisa lista, con una semana de margen.</p></li>`;
+    animar($('#e-cronograma'));
+  }
+  alElegir('#e-tipo', pintarEvento);
+  alElegir('#e-tratamientos', pintarEvento, { multiple: true });
+  $('#e-fecha').addEventListener('change', pintarEvento);
+  pintarEvento();
+  $('#e-enviar').addEventListener('click', () => {
+    const fecha = deIso($('#e-fecha').value);
+    abrir(`${saludo()} armé mi calendario en la web para ${(valor('#e-tipo') || 'un evento').toLowerCase()} el ${fecha ? fechaCorta(fecha) : ''}.\n${calendarioEvento.map((e) => `- ${e.nombre}: desde el ${fechaCorta(e.inicio)}`).join('\n')}\n${$('#e-estado').textContent.trim()}\nQuiero reservar la primera consulta.`);
+  });
+  if (!conWhatsapp) $('#e-enviar').innerHTML = '<svg class="i"><use href="#i-tel"/></svg>Llamar para reservar';
+
+  // Test de sonrisa.
+  ['#q-hoy', '#q-orto', '#q-prioridad'].forEach((g) => alElegir(g));
+  alElegir('#q-cambiar', null, { multiple: true });
+  alElegir('#q-cuando', (v) => { $('#q-fecha-caja').hidden = v !== 'evento'; });
+  const NOMBRES = { diseno: 'Diseño de sonrisa', limpieza: 'Limpieza y pulido', alineadores: 'Alineadores invisibles', brackets: 'Brackets estéticos', contorneado: 'Contorneado de encía', blanqueamiento: 'Blanqueamiento', resina: 'Carillas de resina', porcelana: 'Carillas de porcelana' };
+  let planTest = [];
+  function resultadoTest() {
+    const quiere = elegidos('#q-cambiar');
+    const hoy = valor('#q-hoy');
+    const orto = valor('#q-orto');
+    const prioridad = valor('#q-prioridad');
+    const cuando = valor('#q-cuando');
+    const plan = [];
+    const posicion = quiere.includes('posicion') || hoy === 'apinados' || (quiere.includes('espacios') && hoy === 'separados');
+    const carillas = quiere.includes('forma') || quiere.includes('desgaste') || (quiere.includes('espacios') && !posicion);
+    if (carillas || quiere.includes('encia') || !quiere.length) plan.push({ id: 'diseno', cuanto: '1 semana' });
+    if (quiere.includes('color') || carillas) plan.push({ id: 'limpieza', cuanto: '1 sesión' });
+    if (posicion) plan.push(prioridad === 'presupuesto' ? { id: 'brackets', cuanto: '12 a 18 meses' } : { id: 'alineadores', cuanto: hoy === 'alineados' || orto !== 'nunca' ? '6 a 8 meses' : '10 a 14 meses' });
+    if (quiere.includes('encia')) plan.push({ id: 'contorneado', cuanto: '1 sesión' });
+    if (quiere.includes('color')) plan.push({ id: 'blanqueamiento', cuanto: '2 a 3 semanas' });
+    if (carillas) plan.push(prioridad === 'presupuesto' || prioridad === 'rapido' ? { id: 'resina', cuanto: '1 o 2 sesiones', por: 6 } : { id: 'porcelana', cuanto: '2 a 3 semanas', por: 6 });
+    planTest = plan;
+    const total = plan.reduce((a, p) => a + PRECIOS[p.id] * (p.por || 1), 0);
+    $('#q-titulo').textContent = quiere.length ? 'Tu plan sugerido' : 'Empezar por un diseño';
+    $('#q-texto').textContent = quiere.length
+      ? `Ordenado como se suele hacer: primero ${posicion ? 'mover los dientes' : 'la base'} y al final ${carillas ? 'la forma' : quiere.includes('color') ? 'el color' : 'los detalles'}.`
+      : 'Sin algo puntual para cambiar, un diseño de sonrisa muestra qué se podría mejorar, sin compromiso.';
+    $('#q-plan').innerHTML = plan.map((p) => `<li><span><b>${esc(NOMBRES[p.id])}</b><small>${esc(p.cuanto)}${p.por ? ` · ${p.por} dientes` : ''}</small></span><span class="monto">${dinero(redondo(PRECIOS[p.id] * (p.por || 1)))}</span></li>`).join('');
+    $('#q-total').textContent = dinero(redondo(total));
+    $('#q-duracion').textContent = posicion ? `Duración total: ${plan.find((p) => p.id === 'alineadores' || p.id === 'brackets').cuanto}` : `Duración total: ${carillas && prioridad !== 'presupuesto' && prioridad !== 'rapido' ? '3 a 5 semanas' : '1 a 3 semanas'}`;
+    const ev = $('#q-evento');
+    ev.hidden = cuando !== 'evento';
+    $('#q-planificar').hidden = cuando !== 'evento';
+    if (cuando === 'evento') {
+      const fecha = deIso($('#q-fecha').value);
+      const ids = plan.map((p) => (p.id === 'brackets' ? 'alineadores' : p.id));
+      const { necesarios, disponibles } = planEvento(fecha || sumarDias(hoy0(), 120), ids);
+      const ok = disponibles >= necesarios;
+      ev.className = `estado-evento ${ok ? 'bien' : 'mal'}`;
+      ev.innerHTML = `<svg class="i"><use href="#i-${ok ? 'check' : 'info'}"/></svg>${ok ? 'Se llega a la fecha con este plan.' : 'Con este plan no se llega a la fecha: en el planificador se ven alternativas.'}`;
+      if (fecha) $('#e-fecha').value = iso(fecha);
+      elegir('#e-tratamientos', '');
+      ids.forEach((id) => $(`#e-tratamientos [data-v="${id}"]`)?.setAttribute('aria-pressed', 'true'));
+      pintarEvento();
+    }
+  }
+  let pasoTest = 1;
+  const TOTAL_TEST = 6;
+  function mostrarTest(n) {
+    pasoTest = Math.max(1, Math.min(TOTAL_TEST, n));
+    let actual = null;
+    $$('#test .test-paso').forEach((p) => { const es = Number(p.dataset.paso) === pasoTest; p.hidden = !es; if (es) { actual = p; animar(p); } });
+    if (pasoTest === TOTAL_TEST) resultadoTest();
+    $('#test-paso-txt').textContent = pasoTest === TOTAL_TEST ? 'Resultado' : `Paso ${pasoTest} de ${TOTAL_TEST - 1}`;
+    $('#test-lado-titulo').textContent = actual.dataset.titulo;
+    $$('#puntos span').forEach((s, i) => s.classList.toggle('hecho', i < pasoTest));
+    $('#test-atras').disabled = pasoTest === 1;
+    $('#test-siguiente').innerHTML = pasoTest === TOTAL_TEST ? 'Empezar de nuevo' : pasoTest === TOTAL_TEST - 1 ? 'Ver mi plan<svg class="i"><use href="#i-flecha"/></svg>' : 'Siguiente<svg class="i"><use href="#i-flecha"/></svg>';
+  }
+  $('#test-siguiente').addEventListener('click', () => {
+    if (pasoTest === TOTAL_TEST) { elegir('#q-cambiar', ''); mostrarTest(1); } else mostrarTest(pasoTest + 1);
+    $('#test').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  $('#test-atras').addEventListener('click', () => mostrarTest(pasoTest - 1));
+  $('#q-enviar').addEventListener('click', () => {
+    const quiere = $$('#q-cambiar [aria-pressed="true"]').map((b) => b.textContent.trim().toLowerCase());
+    const fecha = valor('#q-cuando') === 'evento' ? deIso($('#q-fecha').value) : null;
+    abrir(`${saludo()} hice el test de sonrisa en la web.\nQuiero cambiar: ${quiere.join(', ') || 'no estoy seguro'}.\nPlan sugerido: ${planTest.map((p) => NOMBRES[p.id]).join(' + ')} (desde ${$('#q-total').textContent}).${fecha ? `\nTengo un evento el ${fechaCorta(fecha)}.` : ''}\nLes mando 3 fotos para una pre-evaluación.`);
+  });
+  if (!conWhatsapp) $('#q-enviar').innerHTML = '<svg class="i"><use href="#i-tel"/></svg>Llamar para contarlo';
+  mostrarTest(1);
+
+  // Precios y paquetes.
+  const UNIDADES = { resina: 'por diente', porcelana: 'por diente' };
+  function pintarPrecios() {
+    const cuotas = valor('#modo-precio') === 'cuotas';
+    $('#col-precio').textContent = cuotas ? '12 cuotas de' : 'Desde';
+    $('#tabla-precios').innerHTML = TRATAMIENTOS.map((t) => `<tr><td>${esc(t.nombre)}<small>${esc(t.medidores[0][0])}: ${esc(t.medidores[0][1])}${UNIDADES[t.id] ? ` · ${UNIDADES[t.id]}` : ''}</small></td><td class="num">${cuotas ? dinero(Math.ceil(PRECIOS[t.id] / 12)) : dinero(PRECIOS[t.id])}</td></tr>`).join('');
+  }
+  alElegir('#modo-precio', pintarPrecios);
+  pintarPrecios();
+  let carillaPaquete = 'resina';
+  function pintarPaquetes() {
+    const paquetes = [
+      { id: 'fotos', nombre: 'Sonrisa para fotos', total: (PRECIOS.limpieza + PRECIOS.blanqueamiento) * 0.9, incluye: ['Limpieza y pulido', 'Blanqueamiento en el consultorio', 'Kit de refuerzo para casa', 'Control del color'] },
+      { id: 'carillas', nombre: 'Carillas: 6 dientes', destacado: true, total: (PRECIOS.diseno + PRECIOS[carillaPaquete] * 6) * 0.94, incluye: ['Diseño de sonrisa y prueba en boca', `6 carillas de ${carillaPaquete === 'resina' ? 'resina' : 'porcelana'}`, 'Limpieza previa', 'Controles del primer año'] },
+      { id: 'alineadores', nombre: 'Alineadores completos', total: (PRECIOS.alineadores + PRECIOS.retenedores + PRECIOS.blanqueamiento) * 0.92, incluye: ['Escaneo y simulación', 'Todos los alineadores del plan', 'Retenedores al terminar', 'Blanqueamiento de regalo al final (ejemplo)'] },
+    ];
+    $('#paquetes').innerHTML = paquetes.map((p) => `
+      <article class="paquete aparecer visible${p.destacado ? ' destacado' : ''}">
+        ${p.destacado ? '<span class="cinta-chica">El más pedido</span>' : ''}
+        <h3>${esc(p.nombre)}</h3>
+        ${p.id === 'carillas' ? `<div class="chips" role="group" aria-label="Material"><button type="button" class="chip" data-carilla="resina" aria-pressed="${carillaPaquete === 'resina'}">Resina</button><button type="button" class="chip" data-carilla="porcelana" aria-pressed="${carillaPaquete === 'porcelana'}">Porcelana</button></div>` : ''}
+        <p class="monto">${dinero(redondo(p.total))} <small>o 12 × ${dinero(Math.ceil(p.total / 12))}</small></p>
+        <ul class="lista-check">${p.incluye.map((x) => `<li><svg class="i"><use href="#i-check"/></svg>${esc(x)}</li>`).join('')}</ul>
+        <button type="button" class="boton ${p.destacado ? 'boton-blanco' : 'boton-oscuro'}" data-paquete="${esc(p.nombre)}${p.id === 'carillas' ? ` de ${carillaPaquete}` : ''}"><svg class="i"><use href="#i-${conWhatsapp ? 'chat' : 'tel'}"/></svg>${conWhatsapp ? 'Consultar' : 'Llamar'}</button>
+      </article>`).join('');
+  }
+  $('#paquetes').addEventListener('click', (e) => {
+    const c = e.target.closest('[data-carilla]');
+    if (c) { carillaPaquete = c.dataset.carilla; pintarPaquetes(); return; }
+    const b = e.target.closest('[data-paquete]');
+    if (b) abrir(`${saludo()} quiero consultar por el paquete "${b.dataset.paquete}".`);
+  });
+  pintarPaquetes();
+
+  // Reservar: calendario por mes y horarios de cada profesional.
+  const TIPOS = { diseno: 'Diseño de sonrisa', alineadores: 'Evaluación para alineadores', blanqueamiento: 'Blanqueamiento', control: 'Control o arreglo' };
+  const PROFESIONALES = { cualquiera: 'El primero disponible', estetica: 'Estética dental', ortodoncia: 'Ortodoncia' };
+  const huella = (t) => { let h = 2166136261; for (const c of t) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0) % 100; };
+  const reserva = { dia: null, hora: null, mes: new Date(hoy0().getFullYear(), hoy0().getMonth(), 1) };
+  function horariosDe(d) {
+    if (d.getDay() === 0) return [];
+    const prof = valor('#b-profesional') || 'cualquiera';
+    const fin = d.getDay() === 6 ? 14 * 60 : 20 * 60;
+    const ahora = new Date();
+    const esHoy = iso(d) === iso(ahora);
+    const lista = [];
+    for (let m = 10 * 60; m < fin; m += 30) {
+      if (esHoy && m <= ahora.getHours() * 60 + ahora.getMinutes() + 90) continue;
+      const libre = prof === 'cualquiera' ? ['estetica', 'ortodoncia'].some((p) => huella(`${iso(d)}-${m}-${p}`) > 55) : huella(`${iso(d)}-${m}-${prof}`) > 55;
+      lista.push({ m, libre });
+    }
+    return lista;
+  }
+  const limite = sumarDias(hoy0(), 60);
+  function pintarMes() {
+    const m = reserva.mes;
+    $('#mes-nombre').textContent = `${MESES[m.getMonth()]} ${m.getFullYear()}`;
+    $('#mes-antes').disabled = m <= new Date(hoy0().getFullYear(), hoy0().getMonth(), 1);
+    $('#mes-despues').disabled = new Date(m.getFullYear(), m.getMonth() + 1, 1) > limite;
+    const vacios = (m.getDay() + 6) % 7;
+    const dias = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate();
+    let html = '<span></span>'.repeat(vacios);
+    for (let i = 1; i <= dias; i++) {
+      const d = new Date(m.getFullYear(), m.getMonth(), i);
+      const fuera = d < hoy0() || d > limite || d.getDay() === 0;
+      const libres = fuera ? 0 : horariosDe(d).filter((h) => h.libre).length;
+      const elegido = reserva.dia && iso(reserva.dia) === iso(d);
+      html += `<button type="button" class="dia-mes${libres ? ' con-lugar' : ''}" data-dia="${iso(d)}" aria-pressed="${Boolean(elegido)}"${fuera || !libres ? ' disabled' : ''} aria-label="${DIAS[d.getDay()]} ${i} de ${MESES[d.getMonth()]}${libres ? `, ${libres} horarios libres` : ', sin horarios'}">${i}</button>`;
+    }
+    $('#dias-mes').innerHTML = html;
+  }
+  const horaTxt = (m) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
+  function pintarHorarios() {
+    const caja = $('#b-horas');
+    if (!reserva.dia) { caja.innerHTML = '<p class="sin-horarios">Elegir un día del calendario (los días con un punto verde tienen lugar).</p>'; return; }
+    const lista = horariosDe(reserva.dia);
+    const franja = (titulo, filtro) => { const h = lista.filter(filtro); return h.length ? `<div><h4>${titulo}</h4><div class="horarios">${h.map((x) => `<button type="button" class="hora" data-m="${x.m}" aria-pressed="${reserva.hora === x.m}"${x.libre ? '' : ` disabled aria-label="${horaTxt(x.m)} ocupado"`}>${horaTxt(x.m)}</button>`).join('')}</div></div>` : ''; };
+    caja.innerHTML = franja('Mañana', (x) => x.m < 13 * 60) + franja('Tarde', (x) => x.m >= 13 * 60) || '<p class="sin-horarios">No quedan horarios ese día.</p>';
+    animar(caja);
+  }
+  function pintarReserva() {
+    const tipo = valor('#b-tipo');
+    const nombre = $('#b-nombre').value.trim();
+    const falta = (t) => `<span class="falta-dato">${t}</span>`;
+    $('#b-titulo').textContent = TIPOS[tipo];
+    $('#b-resumen').innerHTML = [
+      ['Con', esc(PROFESIONALES[valor('#b-profesional')])],
+      ['Día', reserva.dia ? esc(`${DIAS[reserva.dia.getDay()]} ${fechaCorta(reserva.dia)}`) : falta('Elegir')],
+      ['Hora', reserva.hora !== null ? `${horaTxt(reserva.hora)} h` : falta('Elegir')],
+      ['Nombre', nombre ? esc(nombre) : falta('Completar')],
+    ].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
+    const b = $('#b-confirmar');
+    if (b) b.disabled = !(reserva.dia && reserva.hora !== null && nombre);
+  }
+  $('#mes-antes').addEventListener('click', () => { reserva.mes = new Date(reserva.mes.getFullYear(), reserva.mes.getMonth() - 1, 1); pintarMes(); });
+  $('#mes-despues').addEventListener('click', () => { reserva.mes = new Date(reserva.mes.getFullYear(), reserva.mes.getMonth() + 1, 1); pintarMes(); });
+  $('#dias-mes').addEventListener('click', (e) => {
+    const b = e.target.closest('.dia-mes');
+    if (!b || b.disabled) return;
+    reserva.dia = deIso(b.dataset.dia);
+    reserva.hora = null;
+    $$('#dias-mes .dia-mes').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    pintarHorarios();
+    pintarReserva();
+  });
+  $('#b-horas').addEventListener('click', (e) => {
+    const b = e.target.closest('.hora');
+    if (!b || b.disabled) return;
+    reserva.hora = Number(b.dataset.m);
+    $$('#b-horas .hora').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    pintarReserva();
+  });
+  alElegir('#b-tipo', pintarReserva);
+  alElegir('#b-profesional', () => { reserva.hora = null; if (reserva.dia && !horariosDe(reserva.dia).some((h) => h.libre)) reserva.dia = null; pintarMes(); pintarHorarios(); pintarReserva(); });
+  $('#b-nombre').addEventListener('input', pintarReserva);
+  $('#b-confirmar')?.addEventListener('click', () => {
+    const comentario = $('#b-comentario').value.trim();
+    abrir(`${saludo()} quiero reservar ${TURNO === 'turno' ? 'un turno' : 'una cita'}.\nConsulta: ${TIPOS[valor('#b-tipo')].toLowerCase()}, con ${PROFESIONALES[valor('#b-profesional')].toLowerCase()}.\nDía: ${DIAS[reserva.dia.getDay()]} ${fechaCorta(reserva.dia)} a las ${horaTxt(reserva.hora)} h.\nNombre: ${$('#b-nombre').value.trim()}. Los conocí por: ${$('#b-origen').value.toLowerCase()}.${comentario ? `\n${comentario}` : ''}\n¿Me lo confirman?`);
+  });
+  pintarMes();
+  pintarHorarios();
+  pintarReserva();
+
+  // Links que preparan la página a la que llevan.
+  const TIPO_DE = { alineadores: 'alineadores', brackets: 'alineadores', blanqueamiento: 'blanqueamiento' };
+  antesDeIr.push((a) => {
+    if (a.dataset.objetivo) { elegir('#filtro-tratamientos', a.dataset.objetivo); pintarTratamientos(); }
+    if (a.dataset.tratamiento) {
+      const t = TRATAMIENTOS.find((x) => x.id === a.dataset.tratamiento);
+      if (t) { elegir('#filtro-tratamientos', t.objetivos[0]); pintarTratamientos(); setTimeout(() => abrirTratamiento(t), 350); }
+    }
+  });
+  $('#vt-reservar').addEventListener('click', () => {
+    cerrarVentana(ventana);
+    elegir('#b-tipo', TIPO_DE[abierto?.id] || 'diseno');
+    pintarReserva();
+    ir('reservar');
+  });
+
+  ir('inicio', { foco: false });
+})();
+</script>
+</body>
+</html>

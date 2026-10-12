@@ -72,13 +72,14 @@ los textos que se insertan son los mismos del mensaje.
   email y Google Maps; `data-radar="logo"` y `data-radar-si="campo"` (se saca si el negocio no tiene ese dato). El color
   principal y sus tonos pasan al color de la marca del negocio ([lib/colores.js](lib/colores.js)) manteniendo el contraste.
 - **Cuál usa cada negocio**: la de su rubro en su idioma, si no la de su categoría y si no la general; la de su país antes
-  que la de todos. Si el rubro distingue tipos de negocio (`enfoques` en lib/config.js, por ahora en constructoras:
-  desarrolladoras, viviendas y obras para empresas), `enfoqueDe` lo saca de su nombre y su web y van primero las plantillas
+  que la de todos. Si el rubro distingue tipos de negocio (`enfoques` en lib/config.js: en constructoras,
+  desarrolladoras, viviendas y obras para empresas; en salud privada, clínicas de implantes, estética dental y ortodoncia,
+  centros integrales, cirugía plástica y medicina estética), `enfoqueDe` lo saca de su nombre y su web y van primero las plantillas
   marcadas para ese tipo ("general": los que no muestran ninguno). Entre las que empatan se turnan: al preparar el mensaje le
   toca la que menos negocios tiene (`asignarPlantillas`) y queda fija. En el detalle del negocio se elige otra, el color (automático: el que vio Claude en la captura,
   `color_marca`, o el de su web, `auditoria.color_web`) y el logo (el de su web solo si se elige: a veces es otra imagen).
 - **Limpiar y rehacer** (`abrirLimpieza`): los mensajes sin mandar hechos con una versión anterior, con una plantilla
-  que ya no se usa o sin plantilla cuando ahora su rubro tiene (`esViejo`) se rehacen con su plantilla. Aparece como próximo
+  que ya no se usa o que ya no les toca (llegaron otras más a su medida) o sin plantilla cuando ahora su rubro tiene (`esViejo`) se rehacen con su plantilla. Aparece como próximo
   paso en Hoy. Sin Claude es gratis; con Claude muestra el costo y ofrece batch. Lo ya contactado no se toca.
 - **Instrucciones para la IA** ([lib/instrucciones.js](lib/instrucciones.js)): en "Cómo armar una plantilla" se elige el
   rubro y el tipo de negocio y sale el pedido completo: páginas, funciones del rubro, qué hace que el cliente escriba,
@@ -104,8 +105,23 @@ los textos que se insertan son los mismos del mensaje.
     - [corporativa.html](plantillas/corporativa.html) (obras para empresas y sin tipo claro): proyectos por sector con ficha,
       servicios con alcance, cronograma interactivo, reporte semanal, seguridad y cotización en 4 pasos por WhatsApp o email.
     - [constructoras.html](plantillas/constructoras.html): la primera, de una sola página. Quedó como borrador.
-  - [salud.html](plantillas/salud.html): Salud privada de alto ticket (implantes, cirugía plástica, medicina estética).
-    Las opciones de la reserva salen de los tratamientos de cada negocio. Mismo manejo de WhatsApp que la anterior.
+  - Salud privada: tres sitios completos de 7 páginas para clínicas dentales, que se turnan según el tipo (los negocios de
+    salud que trae Radar son, casi todos, odontológicos). Basados en ClearChoice, Vitaldent, Sanitas Dental, Dental Total,
+    Invisalign, Ortiz-Vigón y Padrós. Mismo manejo de páginas, país, moneda y WhatsApp que los de constructoras, más las
+    palabras de cada país (`data-p`: turno o cita, obra social o seguro, matrícula o colegiado, guardia o urgencias). Avisos
+    legales de salud, sin promesas de resultados ni antes y después de pacientes; equipo, precios y agenda de ejemplo.
+    - [implantes.html](plantillas/implantes.html) (implantes y sin tipo claro): soluciones por situación, el implante en tres
+      piezas, implante vs. puente vs. dentadura, test con un dibujo de la boca para marcar los dientes que faltan, presupuestador
+      con desglose y cuotas, cronograma con carga inmediata o convencional, guía de recuperación, viajes para pacientes de
+      otras ciudades y turnos con agenda.
+    - [sonrisa.html](plantillas/sonrisa.html) (estética dental y ortodoncia, y sin tipo claro): simulador de blanqueamiento
+      con comparador, tratamientos con ficha, resina vs. porcelana, un día con alineadores, calculadora de alineadores, test de
+      sonrisa con plan sugerido, planificador para un evento, precios y paquetes, y reserva con calendario por profesional.
+    - [integral.html](plantillas/integral.html) (centros integrales y sin tipo claro): reserva rápida, "¿qué te pasa?" que
+      orienta a la especialidad, turnos en 4 pasos con agenda semanal, guardia con estado en vivo y guía de urgencias,
+      buscador de coberturas, precios particulares, plan familiar, guía por edad para chicos y sedes con horario.
+    - [salud.html](plantillas/salud.html): la primera, de una sola página. Queda para cirugía plástica y medicina estética
+      hasta que tengan las suyas.
 
 ## Stack
 
