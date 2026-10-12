@@ -74,7 +74,8 @@ los textos que se insertan son los mismos del mensaje.
 - **Cuál usa cada negocio**: la de su rubro en su idioma, si no la de su categoría y si no la general; la de su país antes
   que la de todos. Si el rubro distingue tipos de negocio (`enfoques` en lib/config.js: en constructoras,
   desarrolladoras, viviendas y obras para empresas; en salud privada, clínicas de implantes, estética dental y ortodoncia,
-  centros integrales, cirugía plástica y medicina estética), `enfoqueDe` lo saca de su nombre y su web y van primero las plantillas
+  centros integrales, cirugía plástica y medicina estética; en arquitectura, estudios residenciales, interiorismo y reformas, y
+  arquitectura corporativa y comercial), `enfoqueDe` lo saca de su nombre y su web y van primero las plantillas
   marcadas para ese tipo ("general": los que no muestran ninguno). Entre las que empatan se turnan: al preparar el mensaje le
   toca la que menos negocios tiene (`asignarPlantillas`) y queda fija. En el detalle del negocio se elige otra, el color (automático: el que vio Claude en la captura,
   `color_marca`, o el de su web, `auditoria.color_web`) y el logo (el de su web solo si se elige: a veces es otra imagen).
@@ -122,6 +123,28 @@ los textos que se insertan son los mismos del mensaje.
       buscador de coberturas, precios particulares, plan familiar, guía por edad para chicos y sedes con horario.
     - [salud.html](plantillas/salud.html): la primera, de una sola página. Queda para cirugía plástica y medicina estética
       hasta que tengan las suyas.
+  - Arquitectura e interiorismo: tres sitios completos con estilos bien distintos, que se turnan según el tipo de estudio.
+    Salen de revisar Olson Kundig, BIG, Snøhetta, Zaha Hadid, MVRDV, Heatherwick, Gensler, GLUCK+, Norm, Fran Silvestre,
+    Kelly Wearstler, Studio McGee, Havenly, Decorilla y Contract Workplaces (la auditoría y las funciones ideales están en
+    [docs/arquitectura-auditoria.md](docs/arquitectura-auditoria.md), que no se publica). Animaciones con GSAP (ScrollTrigger,
+    SplitText y Flip) y Motion, cargados de jsDelivr; modelos 3D con Three.js, que se baja solo al abrir esa página. Si una
+    librería no carga, el sitio se ve completo sin animaciones, y con "reducir movimiento" no se anima nada. Mismo manejo de
+    páginas, país, moneda y WhatsApp que las demás, más `data-ciudad` en el <html> y `#email-principal` en la de corporativo
+    (sin email, se sacan los botones de email). Los colores fijos que no son de la marca van en hsl() o sin "#", para que el
+    cambio de color de Radar no los toque.
+    - [estudio.html](plantillas/estudio.html) (estudios residenciales y sin tipo claro): minimalista, papel y negro con un
+      acento. Presentación que dibuja un corte, proyectos en horizontal, "del plano a la obra" (boceto, planta, volumen y foto
+      con el scroll), proyectos con filtros y vista en grilla o lista (Flip), ficha con planta interactiva y comparador del
+      dibujo a la obra, casa en 3D con el sol según la hora, la estación y el hemisferio, corte y plantas separadas, obra y
+      honorarios por etapa con cronograma, brief en cinco pasos con referencias y agenda de la primera reunión.
+    - [interiorismo.html](plantillas/interiorismo.html) (interiorismo y reformas, y sin tipo claro): cálido y editorial, serif
+      itálica y arcos. Collage con profundidad, cinta de materiales, proyectos donde el fondo toma el color de cada uno, ficha
+      con puntos de materiales sobre la foto, antes y después, test de estilo, moodboard, living en 3D hecho con CSS (paredes,
+      piso, sofá y luz), paquetes con precio, calculadora de reforma con cronograma por gremio y visita con calendario.
+    - [espacios.html](plantillas/espacios.html) (arquitectura corporativa y comercial): moderno y oscuro. Torre en 3D que se
+      arma piso por piso y se despieza con el scroll, sectores, casos con números y mapa, planta por usos, explorador 3D por
+      capas (estructura, losas, núcleo, fachada, instalaciones, mobiliario) con pisos, mapa de ocupación y corte, calculadora
+      de oficina con planta orientativa y pedido de propuesta en cuatro pasos por WhatsApp o email.
 
 ## Stack
 

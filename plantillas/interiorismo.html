@@ -1,0 +1,1782 @@
+<!doctype html>
+<html lang="es" data-pais="{{pais|AR}}" data-moneda="{{moneda|USD}}" data-ciudad="{{ciudad}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!--
+  Plantilla de Radar: Arquitectura e interiorismo, enfoque interiorismo y reformas (diseño de interiores, cocinas, baños,
+  reformas integrales y locales). Estilo cálido y editorial: crema, arcilla y oliva, serif itálica, arcos y collage.
+  Sitio de varias páginas en un solo archivo: cada página es <section data-pagina="..."> y los links con data-ir la muestran
+  (no usa location.hash: la demo se ve dentro de un iframe). Campos de Radar entre llaves dobles: nombre, ciudad,
+  direccion, telefono, titulo, bajada, boton, sobre, servicio1 a 6, diferencial1 a 4, pregunta1 a 5, puntaje, resenas,
+  pais, moneda, año y marca. Precios y plazos por país (data-pais) en su moneda (data-moneda), con valores de ejemplo.
+  Animaciones: GSAP (ScrollTrigger, SplitText y Flip) y Motion; ambiente en 3D hecho con CSS. Si alguna librería no carga,
+  el sitio se ve completo igual. Respeta "reducir movimiento". Los colores fijos que no son de la marca van en hsl() o sin
+  "#" para que el cambio de color de Radar no los toque.
+  Todo lo que se elige (proyecto, estilo, moodboard, ambiente, presupuesto, visita) arma un mensaje y lo abre en el WhatsApp
+  del botón #whatsapp-principal. Sin WhatsApp, se saca lo marcado con data-solo-whatsapp y se muestra lo de data-sin-whatsapp.
+-->
+<title>{{nombre}} | Interiorismo y reformas</title>
+<meta name="description" content="{{nombre}}: interiorismo y reformas. Proyectos, antes y después, test de estilo, ambiente en 3D, calculadora de reforma y visitas.">
+<meta name="theme-color" content="#f4ede3">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://images.unsplash.com">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script>document.documentElement.classList.add('js');</script>
+<style>
+  :root {
+    --color-marca: #5b6639;
+    --marca-oscuro: #464f2a;
+    --marca-claro: #dfe3cc;
+    --marca-tenue: #eef0e3;
+    --crema: #f4ede3;
+    --arena: #e9dfd0;
+    --lino: #fbf8f3;
+    --arcilla: #b5653d;
+    --arcilla-claro: #efd9ca;
+    --nogal: #6e4f37;
+    --tinta: #2a2620;
+    --tinta-2: #5d564c;
+    --tinta-3: #8f877b;
+    --linea: #ddd2c1;
+    --sombra: 0 30px 60px -30px rgba(42, 38, 32, .35);
+    --ancho: 1280px;
+    --alto-cabecera: 76px;
+    --display: 'Cormorant Garamond', 'Cormorant', Georgia, serif;
+    --texto: 'Jost', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --curva: cubic-bezier(.22, 1, .36, 1);
+    --arco: 999px 999px 0 0;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--crema); color: var(--tinta); font: 300 1.0625rem/1.7 var(--texto); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+  body::after { content: ""; position: fixed; inset: 0; z-index: 400; pointer-events: none; opacity: .05; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+  img { max-width: 100%; display: block; }
+  a { color: inherit; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  svg.i { width: 1.15em; height: 1.15em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  :focus-visible { outline: 2px solid var(--arcilla); outline-offset: 3px; border-radius: 6px; }
+  h1, h2, h3, h4 { margin: 0; font-family: var(--display); font-weight: 500; line-height: 1.02; letter-spacing: -.01em; text-wrap: balance; }
+  h1 em, h2 em, h3 em { font-style: italic; color: var(--arcilla); }
+  h1:focus, h2:focus { outline: none; }
+  p { margin: 0; }
+  [hidden] { display: none !important; }
+  [data-p] { display: contents; }
+  .contenedor { width: min(100% - 2.5rem, var(--ancho)); margin-inline: auto; }
+  .sobretitulo { display: inline-flex; align-items: center; gap: .7rem; font: 500 .78rem/1.3 var(--texto); letter-spacing: .18em; text-transform: uppercase; color: var(--tinta-2); }
+  .sobretitulo::before { content: ""; width: 1.8rem; height: 1px; background: var(--arcilla); }
+  .titulo-seccion { font-size: clamp(2.4rem, 5.4vw, 4.6rem); margin-top: 1rem; max-width: 18ch; }
+  .bajada-seccion { color: var(--tinta-2); max-width: 56ch; font-size: 1.08rem; margin-top: 1.1rem; }
+  .seccion { padding: clamp(4.5rem, 10vw, 8rem) 0; position: relative; }
+  .seccion.arena { background: var(--arena); }
+  .seccion.oscura { background: var(--tinta); color: var(--crema); }
+  .seccion.oscura .sobretitulo, .seccion.oscura .bajada-seccion { color: #cdc3b4; }
+  .centrada { text-align: center; }
+  .centrada .titulo-seccion, .centrada .bajada-seccion { margin-inline: auto; }
+  .cabeza { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 1.5rem; margin-bottom: clamp(2.2rem, 5vw, 3.6rem); }
+  .nota-ejemplo { display: flex; gap: .55rem; align-items: center; margin-top: 1.6rem; color: var(--tinta-3); font-size: .86rem; font-style: italic; font-family: var(--display); }
+  .nota-ejemplo::before { content: "✦"; color: var(--arcilla); font-style: normal; font-size: .8rem; }
+
+  /* Botones */
+  .boton { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: .6rem; min-height: 3.2rem; padding: .85rem 1.6rem; border: 1px solid transparent; border-radius: 999px;
+    font: 500 .95rem/1.1 var(--texto); letter-spacing: .02em; text-decoration: none; cursor: pointer; white-space: nowrap; transition: background-color .3s, color .3s, border-color .3s; }
+  .boton-marca { background: var(--color-marca); color: #fff; }
+  .boton-marca:hover { background: var(--marca-oscuro); }
+  .boton-tinta { background: var(--tinta); color: var(--crema); }
+  .boton-tinta:hover { background: #000; }
+  .boton-borde { border-color: var(--tinta); color: var(--tinta); background: transparent; }
+  .boton-borde:hover { background: var(--tinta); color: var(--crema); }
+  .seccion.oscura .boton-borde { border-color: var(--crema); color: var(--crema); }
+  .seccion.oscura .boton-borde:hover { background: var(--crema); color: var(--tinta); }
+  .boton-chico { min-height: 2.6rem; padding: .5rem 1.1rem; font-size: .88rem; }
+  .enlace { display: inline-flex; align-items: center; gap: .45rem; font-weight: 500; text-decoration: none; border-bottom: 1px solid currentColor; padding-bottom: .1rem; }
+  .enlace:hover { color: var(--arcilla); }
+  .enlace .i { transition: transform .35s var(--curva); }
+  .enlace:hover .i { transform: translateX(4px); }
+
+  /* Cabecera */
+  .cabecera { position: sticky; top: 0; z-index: 60; background: rgba(244, 237, 227, .86); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid transparent; transition: border-color .3s, background-color .8s; }
+  .cabecera.con-borde { border-color: var(--linea); }
+  .cabecera .contenedor { display: flex; align-items: center; gap: 1.2rem; height: var(--alto-cabecera); }
+  .logo { display: flex; align-items: center; gap: .7rem; margin-right: auto; text-decoration: none; min-width: 0; }
+  .logo-arco { width: 1.5rem; height: 1.9rem; border: 1.5px solid currentColor; border-radius: var(--arco); flex: none; position: relative; }
+  .logo-arco::after { content: ""; position: absolute; left: 30%; right: 30%; bottom: 0; height: 45%; border-radius: var(--arco); background: var(--arcilla); }
+  .logo [data-radar="logo"] { font: 500 clamp(1.25rem, 4vw, 1.6rem)/1 var(--display); font-style: italic; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .logo img { max-height: 2.8rem; width: auto; }
+  .nav-corta { display: flex; gap: .3rem; }
+  .nav-corta a { padding: .55rem .9rem; border-radius: 999px; text-decoration: none; font-weight: 400; font-size: .95rem; color: var(--tinta-2); transition: background-color .25s, color .25s; }
+  .nav-corta a:hover, .nav-corta a[aria-current="page"] { background: rgba(42, 38, 32, .07); color: var(--tinta); }
+  .boton-menu { display: inline-flex; align-items: center; gap: .55rem; height: 2.9rem; padding: 0 1rem 0 1.1rem; border: 1px solid var(--tinta); border-radius: 999px; background: transparent; cursor: pointer; font-weight: 500; font-size: .9rem; }
+  .boton-menu .rayas { display: grid; gap: 4px; width: 18px; }
+  .boton-menu .rayas span { height: 1.5px; background: currentColor; transition: transform .4s var(--curva); }
+  body.menu-abierto .boton-menu .rayas span:first-child { transform: translateY(2.75px) rotate(45deg); }
+  body.menu-abierto .boton-menu .rayas span:last-child { transform: translateY(-2.75px) rotate(-45deg); }
+  .cabecera .agendar { display: inline-flex; }
+  @media (max-width: 1100px) { .nav-corta { display: none; } }
+  @media (max-width: 640px) { .cabecera .agendar { display: none; } }
+
+  /* Menú completo */
+  .menu-completo { position: fixed; inset: 0; z-index: 55; background: var(--tinta); color: var(--crema); display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 2rem; padding: calc(var(--alto-cabecera) + 2rem) max(1.25rem, calc((100vw - var(--ancho)) / 2)) 2rem; visibility: hidden; opacity: 0; transition: opacity .5s var(--curva), visibility .5s; overflow-y: auto; }
+  .menu-completo.abierto { visibility: visible; opacity: 1; }
+  body.menu-abierto .cabecera { background: var(--tinta); color: var(--crema); border-color: transparent; }
+  body.menu-abierto .boton-menu { border-color: var(--crema); }
+  body.menu-abierto .nav-corta a { color: #cdc3b4; }
+  .menu-lista { display: grid; align-content: start; gap: .1rem; }
+  .menu-lista a { display: flex; align-items: baseline; gap: 1rem; padding: .35rem 0; text-decoration: none; font: 400 clamp(2rem, 5.4vw, 3.6rem)/1.05 var(--display); transition: color .3s, transform .45s var(--curva); }
+  .menu-lista a small { font: 400 .8rem/1 var(--texto); letter-spacing: .12em; color: #a99f90; min-width: 2rem; }
+  .menu-lista a:hover, .menu-lista a[aria-current="page"] { color: var(--arcilla-claro); font-style: italic; transform: translateX(.6rem); }
+  .menu-foto { position: relative; align-self: center; justify-self: center; width: min(100%, 420px); aspect-ratio: 3 / 4; border-radius: var(--arco); overflow: hidden; background: #3a342c; }
+  .menu-foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .menu-pie { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .7rem; align-items: center; justify-content: space-between; border-top: 1px solid rgba(244, 237, 227, .15); padding-top: 1.4rem; color: #cdc3b4; }
+  @media (max-width: 860px) { .menu-completo { grid-template-columns: 1fr; } .menu-foto { display: none; } }
+
+  /* Portada */
+  .hero { position: relative; padding: clamp(2.5rem, 6vw, 5rem) 0 clamp(3rem, 8vw, 6rem); }
+  .hero .contenedor { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: clamp(2rem, 5vw, 5rem); align-items: center; }
+  .hero h1 { font-size: clamp(3.2rem, 7.6vw, 7rem); line-height: .95; margin: 1.2rem 0 1.4rem; max-width: 12ch; }
+  .hero .bajada { font-size: clamp(1.05rem, 1.5vw, 1.22rem); color: var(--tinta-2); max-width: 40ch; }
+  .acciones { display: flex; flex-wrap: wrap; gap: .7rem; margin-top: 2rem; }
+  .google { display: inline-flex; align-items: center; gap: .55rem; margin-top: 1.6rem; font-size: .92rem; color: var(--tinta-2); }
+  .google b { font-weight: 600; color: var(--tinta); }
+  .google .i { color: var(--arcilla); fill: currentColor; stroke: none; }
+  .collage { position: relative; aspect-ratio: 1 / 1.02; }
+  .collage figure { position: absolute; margin: 0; overflow: hidden; background: var(--arena); box-shadow: var(--sombra); }
+  .collage img { width: 100%; height: 100%; object-fit: cover; }
+  .collage .c1 { left: 6%; top: 0; width: 52%; height: 78%; border-radius: var(--arco); }
+  .collage .c2 { right: 0; top: 24%; width: 42%; height: 58%; border-radius: var(--arco); }
+  .collage .c3 { left: 40%; bottom: 0; width: 26%; aspect-ratio: 1; border-radius: 50%; }
+  .sello { position: absolute; left: -2%; bottom: 8%; width: clamp(6.5rem, 12vw, 9rem); aspect-ratio: 1; border-radius: 50%; background: var(--lino); display: grid; place-items: center; box-shadow: var(--sombra); z-index: 2; }
+  .sello svg { width: 92%; height: 92%; }
+  .sello text { font: 500 8.4px var(--texto); letter-spacing: 2.6px; text-transform: uppercase; fill: var(--tinta); }
+  .sello .centro { position: absolute; width: 26%; height: 34%; border-radius: var(--arco); background: var(--arcilla); }
+  .muestra-flotante { position: absolute; right: 4%; top: 2%; display: flex; align-items: center; gap: .6rem; padding: .5rem .9rem .5rem .5rem; border-radius: 999px; background: var(--lino); box-shadow: var(--sombra); font-size: .82rem; z-index: 2; }
+  .muestra-flotante span { width: 1.9rem; height: 1.9rem; border-radius: 50%; }
+  @media (max-width: 900px) {
+    .hero .contenedor { grid-template-columns: 1fr; }
+    .collage { max-width: 520px; width: 100%; margin-inline: auto; }
+  }
+
+  /* Cinta de materiales */
+  .cinta-materiales { overflow: hidden; padding: 1.4rem 0; border-block: 1px solid var(--linea); }
+  .cinta-pista { display: flex; gap: 1rem; width: max-content; animation: cinta 46s linear infinite; }
+  .cinta-materiales:hover .cinta-pista { animation-play-state: paused; }
+  @keyframes cinta { to { transform: translateX(-50%); } }
+  @media (prefers-reduced-motion: reduce) { .cinta-pista { animation: none; } }
+  .ficha-material { display: inline-flex; align-items: center; gap: .7rem; padding: .45rem 1.2rem .45rem .45rem; border-radius: 999px; background: var(--lino); border: 1px solid var(--linea); text-decoration: none; white-space: nowrap; font-size: .92rem; cursor: pointer; }
+  .ficha-material .textura { width: 2.4rem; height: 2.4rem; border-radius: 50%; flex: none; }
+
+  /* Texturas de materiales (colores fijos en hsl) */
+  .t-roble { background: repeating-linear-gradient(92deg, hsl(32 45% 72%) 0 9px, hsl(30 40% 66%) 9px 11px, hsl(33 46% 75%) 11px 22px); }
+  .t-nogal { background: repeating-linear-gradient(88deg, hsl(25 35% 32%) 0 8px, hsl(24 32% 26%) 8px 10px, hsl(26 34% 36%) 10px 20px); }
+  .t-travertino { background: linear-gradient(176deg, transparent 0 30%, hsl(35 25% 70% / .5) 31% 33%, transparent 34% 62%, hsl(35 25% 68% / .45) 63% 64%, transparent 65%), hsl(38 35% 84%); }
+  .t-marmol { background: linear-gradient(130deg, transparent 0 40%, hsl(220 6% 70% / .6) 41% 42%, transparent 43%), linear-gradient(60deg, transparent 0 62%, hsl(220 6% 76% / .5) 63% 63.6%, transparent 64%), hsl(40 20% 95%); }
+  .t-terrazo { background: radial-gradient(circle at 20% 30%, hsl(18 50% 55%) 0 3px, transparent 4px), radial-gradient(circle at 70% 60%, hsl(95 15% 45%) 0 2.5px, transparent 3.5px), radial-gradient(circle at 45% 80%, hsl(30 10% 40%) 0 2px, transparent 3px), radial-gradient(circle at 80% 20%, hsl(18 45% 62%) 0 2px, transparent 3px), hsl(40 25% 88%); background-size: 22px 22px, 26px 26px, 18px 18px, 30px 30px, auto; }
+  .t-microcemento { background: radial-gradient(circle at 30% 40%, hsl(30 5% 70% / .6), transparent 60%), radial-gradient(circle at 75% 70%, hsl(30 5% 60% / .5), transparent 55%), hsl(30 5% 66%); }
+  .t-lino { background: repeating-linear-gradient(0deg, hsl(38 30% 82%) 0 2px, hsl(38 25% 78%) 2px 3px), repeating-linear-gradient(90deg, hsl(38 30% 84% / .6) 0 2px, transparent 2px 4px), hsl(38 30% 82%); }
+  .t-boucle { background: radial-gradient(circle, hsl(40 30% 90%) 0 1.6px, transparent 2px) 0 0 / 6px 6px, radial-gradient(circle, hsl(40 20% 82%) 0 1.4px, transparent 1.8px) 3px 3px / 6px 6px, hsl(40 28% 93%); }
+  .t-laton { background: linear-gradient(135deg, hsl(42 55% 42%), hsl(45 70% 68%) 45%, hsl(40 50% 40%)); }
+  .t-hierro { background: linear-gradient(135deg, hsl(30 5% 14%), hsl(30 4% 28%) 50%, hsl(30 5% 12%)); }
+  .t-terracota { background: radial-gradient(circle at 30% 30%, hsl(18 55% 60%), hsl(16 52% 46%)); }
+  .t-ceramica { background: radial-gradient(circle at 35% 30%, hsl(150 20% 62%), hsl(155 25% 36%)); }
+  .t-ratan { background: repeating-linear-gradient(45deg, hsl(36 50% 62%) 0 3px, hsl(34 45% 52%) 3px 4px), repeating-linear-gradient(-45deg, hsl(36 50% 66% / .7) 0 3px, transparent 3px 6px); }
+  .t-salvia { background: hsl(80 12% 68%); }
+  .t-cal { background: hsl(40 30% 92%); }
+  .t-arcilla { background: hsl(20 42% 58%); }
+  .t-azul { background: hsl(200 15% 72%); }
+  .t-grafito { background: hsl(40 4% 36%); }
+
+  /* Intro con palabras */
+  .intro p.grande { font: 400 clamp(1.9rem, 4.4vw, 3.7rem)/1.18 var(--display); max-width: 26ch; margin-inline: auto; text-align: center; text-wrap: balance; }
+  .intro p.grande em { color: var(--arcilla); }
+
+  /* Servicios */
+  .servicios { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(1.2rem, 3vw, 2.4rem); }
+  .servicio { display: grid; gap: 1rem; align-content: start; text-decoration: none; }
+  .servicio .arco-foto { aspect-ratio: 4 / 5; border-radius: var(--arco); overflow: hidden; background: var(--arena); }
+  .servicio img { width: 100%; height: 100%; object-fit: cover; transition: transform 1.2s var(--curva); }
+  .servicio:hover img { transform: scale(1.06); }
+  .servicio h3 { font-size: clamp(1.6rem, 2.6vw, 2.1rem); }
+  .servicio p { color: var(--tinta-2); }
+  .servicio .num { font: italic 400 1.1rem/1 var(--display); color: var(--arcilla); }
+  @media (max-width: 960px) { .servicios { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 600px) { .servicios { grid-template-columns: 1fr; } .servicio .arco-foto { aspect-ratio: 4 / 4.2; } }
+
+  /* Proyectos con fondo que cambia */
+  .vitrina { display: grid; gap: clamp(4rem, 10vw, 8rem); }
+  .vitrina-item { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: clamp(1.5rem, 5vw, 5rem); align-items: center; }
+  .vitrina-item:nth-child(even) .vitrina-foto { order: 2; }
+  .vitrina-foto { position: relative; aspect-ratio: 4 / 4.6; border-radius: var(--arco); overflow: hidden; background: var(--arena); }
+  .vitrina-foto img { position: absolute; width: 100%; height: 116%; top: -8%; object-fit: cover; }
+  .vitrina-texto { display: grid; gap: 1.1rem; justify-items: start; }
+  .vitrina-texto h3 { font-size: clamp(2.2rem, 4.4vw, 3.8rem); }
+  .vitrina-texto p { color: var(--tinta-2); max-width: 44ch; }
+  .datos-linea { display: flex; flex-wrap: wrap; gap: .4rem 1.4rem; font-size: .9rem; color: var(--tinta-2); }
+  .datos-linea b { font-weight: 500; color: var(--tinta); }
+  .paleta { display: flex; gap: .4rem; align-items: center; }
+  .paleta span { width: 2.1rem; height: 2.1rem; border-radius: 50%; border: 1px solid rgba(42, 38, 32, .12); position: relative; }
+  .paleta span:hover::after { content: attr(data-nombre); position: absolute; left: 50%; bottom: calc(100% + .4rem); transform: translateX(-50%); background: var(--tinta); color: var(--crema); padding: .2rem .5rem; border-radius: 6px; font-size: .72rem; white-space: nowrap; }
+  @media (max-width: 860px) { .vitrina-item { grid-template-columns: 1fr; } .vitrina-item:nth-child(even) .vitrina-foto { order: 0; } }
+
+  /* Antes y después */
+  .comparador { position: relative; aspect-ratio: 16 / 10; overflow: hidden; border-radius: 28px; background: var(--arena); user-select: none; --corte: 50%; touch-action: pan-y; }
+  .comparador img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .comparador .antes { clip-path: inset(0 calc(100% - var(--corte)) 0 0); filter: saturate(.75); }
+  .comparador .linea { position: absolute; top: 0; bottom: 0; left: var(--corte); width: 2px; background: var(--lino); transform: translateX(-1px); pointer-events: none; }
+  .comparador .tirador { position: absolute; top: 50%; left: var(--corte); width: 3.6rem; height: 3.6rem; border-radius: 50%; transform: translate(-50%, -50%); background: var(--lino); color: var(--tinta); display: grid; place-items: center; pointer-events: none; box-shadow: 0 10px 30px -10px rgba(0, 0, 0, .45); }
+  .comparador input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: ew-resize; margin: 0; }
+  .comparador .etiqueta { position: absolute; bottom: 1rem; z-index: 2; padding: .3rem .8rem; border-radius: 999px; background: rgba(42, 38, 32, .78); color: var(--crema); font-size: .82rem; pointer-events: none; }
+  .comparador .e-antes { left: 1rem; } .comparador .e-despues { right: 1rem; }
+  .pares { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(1.5rem, 3vw, 2.5rem); }
+  .par { display: grid; gap: 1rem; }
+  .par h3 { font-size: clamp(1.6rem, 2.6vw, 2.2rem); }
+  .par p { color: var(--tinta-2); }
+  @media (max-width: 860px) { .pares { grid-template-columns: 1fr; } }
+
+  /* Tarjetas de invitación */
+  .invitaciones { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.2rem; }
+  .invitacion { position: relative; display: grid; align-content: end; min-height: 26rem; padding: 1.6rem; border-radius: 28px; overflow: hidden; text-decoration: none; color: #fff; isolation: isolate; }
+  .invitacion img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; transition: transform 1.2s var(--curva); }
+  .invitacion::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(42, 38, 32, .05) 25%, rgba(42, 38, 32, .55) 55%, rgba(42, 38, 32, .9)); }
+  .invitacion h3, .invitacion p { text-shadow: 0 1px 12px rgba(0, 0, 0, .35); }
+  .invitacion:hover img { transform: scale(1.06); }
+  .invitacion h3 { font-size: clamp(1.8rem, 3vw, 2.4rem); }
+  .invitacion p { color: rgba(255, 255, 255, .85); margin-top: .4rem; }
+  .invitacion .enlace { margin-top: 1rem; justify-self: start; }
+  @media (max-width: 960px) { .invitaciones { grid-template-columns: 1fr; } .invitacion { min-height: 20rem; } }
+
+  /* Proceso */
+  .proceso { position: relative; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1.2rem; }
+  .proceso svg.curva { position: absolute; left: 0; top: 2.2rem; width: 100%; height: 60px; overflow: visible; pointer-events: none; }
+  .paso { position: relative; display: grid; gap: .7rem; align-content: start; }
+  .paso .numero { width: 4.4rem; height: 5.4rem; border-radius: var(--arco); background: var(--lino); border: 1px solid var(--linea); display: grid; place-items: center; font: italic 500 2rem/1 var(--display); color: var(--arcilla); position: relative; z-index: 1; }
+  .paso h3 { font-size: 1.55rem; }
+  .paso p { color: var(--tinta-2); font-size: .97rem; }
+  .paso small { color: var(--tinta-3); font-size: .82rem; letter-spacing: .06em; text-transform: uppercase; }
+  @media (max-width: 960px) { .proceso { grid-template-columns: 1fr; gap: 1.6rem; } .proceso svg.curva { display: none; } .paso { grid-template-columns: 4.4rem 1fr; column-gap: 1.2rem; } .paso .numero { grid-row: span 3; } }
+
+  /* Diferenciales */
+  .valores { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 1.2rem; }
+  .valor { padding: 1.6rem; border-radius: 24px; background: var(--lino); border: 1px solid var(--linea); display: grid; gap: .6rem; align-content: start; }
+  .valor .i { width: 2rem; height: 2rem; color: var(--arcilla); }
+  .valor h3 { font-size: 1.6rem; }
+  .valor p { color: var(--tinta-2); font-size: .98rem; }
+
+  /* Preguntas */
+  .preguntas { max-width: 860px; margin-inline: auto; }
+  .preguntas details { border-bottom: 1px solid var(--linea); }
+  .preguntas summary { display: flex; justify-content: space-between; gap: 1rem; align-items: center; padding: 1.4rem 0; cursor: pointer; list-style: none; font: 500 clamp(1.3rem, 2.2vw, 1.65rem)/1.25 var(--display); }
+  .preguntas summary::-webkit-details-marker { display: none; }
+  .preguntas summary::after { content: "+"; font: 300 1.8rem/1 var(--texto); color: var(--arcilla); transition: transform .4s var(--curva); }
+  .preguntas details[open] summary::after { transform: rotate(45deg); }
+  .preguntas details p { padding-bottom: 1.4rem; color: var(--tinta-2); max-width: 66ch; }
+
+  /* Cierre */
+  .cierre { text-align: center; }
+  .cierre h2 { font-size: clamp(3rem, 8vw, 7rem); max-width: 14ch; margin: 1rem auto 0; }
+  .cierre .acciones { justify-content: center; }
+  .arco-decor { width: clamp(4rem, 8vw, 6rem); aspect-ratio: 3 / 4; border-radius: var(--arco); border: 1px solid currentColor; margin: 0 auto; opacity: .6; }
+
+  /* Cabeza de página */
+  .pagina-cabeza { padding: clamp(3rem, 7vw, 5.5rem) 0 clamp(2rem, 4vw, 3rem); text-align: center; }
+  .pagina-cabeza h1 { font-size: clamp(3.2rem, 9vw, 7.4rem); margin-top: 1rem; }
+  .pagina-cabeza .bajada-seccion { margin-inline: auto; }
+
+  /* Proyectos */
+  .filtros { display: flex; flex-wrap: wrap; justify-content: center; gap: .45rem; margin-bottom: 2.6rem; }
+  .chip { min-height: 2.6rem; padding: .45rem 1.1rem; border-radius: 999px; border: 1px solid var(--linea); background: var(--lino); cursor: pointer; font-size: .92rem; transition: background-color .25s, border-color .25s, color .25s; }
+  .chip:hover { border-color: var(--tinta); }
+  .chip[aria-pressed="true"] { background: var(--tinta); color: var(--crema); border-color: var(--tinta); }
+  .galeria-proyectos { columns: 3 320px; column-gap: 1.4rem; }
+  .tarjeta-proyecto { break-inside: avoid; display: grid; gap: .7rem; margin-bottom: 2rem; text-decoration: none; }
+  .tarjeta-proyecto .foto { overflow: hidden; border-radius: 24px; background: var(--arena); position: relative; }
+  .tarjeta-proyecto:nth-child(3n+1) .foto { border-radius: var(--arco); }
+  .tarjeta-proyecto img { width: 100%; height: auto; transition: transform 1.2s var(--curva); }
+  .tarjeta-proyecto:hover img { transform: scale(1.05); }
+  .tarjeta-proyecto h3 { font-size: 1.8rem; }
+  .tarjeta-proyecto .meta { display: flex; justify-content: space-between; gap: .6rem; color: var(--tinta-2); font-size: .9rem; }
+  .tarjeta-proyecto .tipo { position: absolute; left: 1rem; top: 1rem; padding: .25rem .7rem; border-radius: 999px; background: rgba(251, 248, 243, .9); font-size: .8rem; }
+
+  /* Ficha de proyecto */
+  .ficha-cabeza { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(1.5rem, 4vw, 4rem); align-items: end; padding: clamp(2.5rem, 6vw, 4.5rem) 0 2.5rem; }
+  .ficha-cabeza h1 { font-size: clamp(3rem, 7.5vw, 6.4rem); margin-top: .8rem; }
+  .ficha-cabeza p { color: var(--tinta-2); font-size: 1.1rem; }
+  .ficha-datos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-block: 1px solid var(--linea); margin-top: 2rem; }
+  .ficha-datos div { padding: 1rem 1rem 1rem 0; }
+  .ficha-datos div + div { padding-left: 1rem; border-left: 1px solid var(--linea); }
+  .ficha-datos dt { font-size: .76rem; letter-spacing: .14em; text-transform: uppercase; color: var(--tinta-3); }
+  .ficha-datos dd { margin: .3rem 0 0; font: 500 1.4rem/1.2 var(--display); }
+  @media (max-width: 860px) { .ficha-cabeza { grid-template-columns: 1fr; } .ficha-datos { grid-template-columns: 1fr 1fr; } .ficha-datos div:nth-child(3) { padding-left: 0; border-left: 0; } .ficha-datos div:nth-child(n+3) { border-top: 1px solid var(--linea); } }
+  .puntos-foto { position: relative; border-radius: 28px; overflow: hidden; background: var(--arena); aspect-ratio: 16 / 10; }
+  .puntos-foto > img { width: 100%; height: 100%; object-fit: cover; }
+  .punto { position: absolute; width: 2.4rem; height: 2.4rem; margin: -1.2rem 0 0 -1.2rem; border-radius: 50%; border: 0; background: rgba(251, 248, 243, .92); color: var(--tinta); cursor: pointer; display: grid; place-items: center; font-size: 1.3rem; line-height: 1; box-shadow: 0 8px 20px -6px rgba(0, 0, 0, .45); }
+  .punto::before { content: ""; position: absolute; inset: -6px; border-radius: 50%; border: 1px solid rgba(251, 248, 243, .8); animation: pulso 2.2s ease-out infinite; }
+  @keyframes pulso { from { transform: scale(.8); opacity: 1; } to { transform: scale(1.6); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .punto::before { animation: none; } }
+  .punto[aria-expanded="true"] { background: var(--arcilla); color: #fff; }
+  .globo { position: absolute; z-index: 3; width: min(17rem, 70%); padding: 1rem 1.1rem; border-radius: 18px; background: var(--lino); box-shadow: var(--sombra); display: grid; gap: .4rem; }
+  .globo .textura { width: 100%; height: 3.4rem; border-radius: 12px; }
+  .globo b { font: 500 1.3rem/1.15 var(--display); }
+  .globo small { color: var(--tinta-2); font-size: .88rem; line-height: 1.45; }
+  .materiales-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: .8rem; }
+  .material-item { display: flex; gap: .8rem; align-items: center; padding: .7rem; border-radius: 16px; background: var(--lino); border: 1px solid var(--linea); }
+  .material-item .textura { width: 3rem; height: 3rem; border-radius: 12px; flex: none; }
+  .material-item b { font-weight: 500; display: block; }
+  .material-item small { color: var(--tinta-3); }
+  .galeria-ficha { display: grid; grid-template-columns: 1.2fr 1fr; gap: 1.2rem; }
+  .galeria-ficha button { border: 0; padding: 0; overflow: hidden; border-radius: 24px; background: var(--arena); cursor: zoom-in; aspect-ratio: 4 / 3; }
+  .galeria-ficha button:first-child { grid-row: span 2; aspect-ratio: auto; border-radius: var(--arco); }
+  .galeria-ficha img { width: 100%; height: 100%; object-fit: cover; transition: transform 1.2s var(--curva); }
+  .galeria-ficha button:hover img { transform: scale(1.05); }
+  @media (max-width: 700px) { .galeria-ficha { grid-template-columns: 1fr; } .galeria-ficha button:first-child { grid-row: auto; aspect-ratio: 4 / 5; } }
+  .otros { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; border-top: 1px solid var(--linea); padding-top: 1.6rem; }
+  .otros a { text-decoration: none; display: grid; gap: .2rem; }
+  .otros a + a { text-align: right; }
+  .otros small { color: var(--tinta-3); letter-spacing: .12em; text-transform: uppercase; font-size: .74rem; }
+  .otros b { font: 500 clamp(1.5rem, 3vw, 2.2rem)/1.1 var(--display); }
+  .otros a:hover b { color: var(--arcilla); font-style: italic; }
+
+  /* Test de estilo */
+  .test { max-width: 980px; margin-inline: auto; }
+  .test-progreso { display: flex; gap: .4rem; justify-content: center; margin-bottom: 1.4rem; }
+  .test-progreso span { width: 2.2rem; height: 3px; border-radius: 3px; background: var(--linea); transition: background-color .4s; }
+  .test-progreso span.hecho { background: var(--arcilla); }
+  .opciones-test { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(.8rem, 2vw, 1.4rem); }
+  .opcion-test { position: relative; border: 0; padding: 0; border-radius: var(--arco); overflow: hidden; aspect-ratio: 4 / 5; cursor: pointer; background: var(--arena); isolation: isolate; }
+  .opcion-test img { width: 100%; height: 100%; object-fit: cover; transition: transform 1s var(--curva); }
+  .opcion-test:hover img { transform: scale(1.05); }
+  .opcion-test span { position: absolute; left: 50%; bottom: 1.1rem; transform: translateX(-50%); padding: .4rem 1rem; border-radius: 999px; background: rgba(251, 248, 243, .92); font-size: .9rem; white-space: nowrap; }
+  .resultado-estilo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(1.5rem, 4vw, 3.5rem); align-items: center; }
+  .resultado-estilo .arco-foto { aspect-ratio: 4 / 5; border-radius: var(--arco); overflow: hidden; background: var(--arena); }
+  .resultado-estilo img { width: 100%; height: 100%; object-fit: cover; }
+  .resultado-estilo h2 { font-size: clamp(2.8rem, 6vw, 5rem); }
+  .resultado-estilo .paleta span { width: 2.8rem; height: 2.8rem; }
+  @media (max-width: 800px) { .resultado-estilo { grid-template-columns: 1fr; } }
+  .moodboard { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: clamp(1.5rem, 4vw, 3rem); align-items: start; }
+  .biblioteca { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.2rem, 1fr)); gap: .7rem; }
+  .muestra { display: grid; gap: .45rem; justify-items: center; padding: .7rem .5rem .8rem; border-radius: 18px; border: 1px solid var(--linea); background: var(--lino); cursor: pointer; font-size: .85rem; text-align: center; line-height: 1.25; }
+  .muestra .textura { width: 100%; aspect-ratio: 1; border-radius: 12px; }
+  .muestra[aria-pressed="true"] { border-color: var(--tinta); box-shadow: inset 0 0 0 1px var(--tinta); }
+  .tablero { position: sticky; top: calc(var(--alto-cabecera) + 1rem); min-height: 26rem; padding: 1.2rem; border-radius: 28px; background: var(--lino); border: 1px solid var(--linea); display: grid; grid-template-rows: auto 1fr auto; gap: 1rem; }
+  .tablero-grilla { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 6.5rem; gap: .6rem; align-content: start; }
+  .tablero-grilla .pieza { border-radius: 14px; position: relative; overflow: hidden; }
+  .tablero-grilla .pieza:nth-child(1) { grid-column: span 2; grid-row: span 2; border-radius: var(--arco); }
+  .tablero-grilla .pieza:nth-child(4) { border-radius: 50%; }
+  .tablero-grilla .pieza:nth-child(6) { grid-column: span 2; }
+  .tablero-grilla .pieza span { position: absolute; left: .5rem; bottom: .5rem; padding: .15rem .5rem; border-radius: 999px; background: rgba(251, 248, 243, .9); font-size: .72rem; }
+  .tablero-vacio { display: grid; place-items: center; text-align: center; color: var(--tinta-3); font: italic 1.3rem/1.3 var(--display); border: 1px dashed var(--linea); border-radius: 18px; padding: 2rem; }
+  @media (max-width: 900px) { .moodboard { grid-template-columns: 1fr; } .tablero { position: static; } }
+
+  /* Ambiente en 3D (CSS) */
+  .ambiente { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: clamp(1.2rem, 3vw, 2.5rem); align-items: start; }
+  .escenario { position: relative; height: min(68vh, 620px); min-height: 420px; border-radius: 28px; background: radial-gradient(ellipse at 50% 30%, var(--lino), var(--arena)); overflow: hidden; perspective: 1500px; perspective-origin: 50% 35%; cursor: grab; touch-action: none; user-select: none; }
+  .escenario:active { cursor: grabbing; }
+  .habitacion { position: absolute; left: 50%; top: 54%; width: 0; height: 0; transform-style: preserve-3d; --w: 560px; --d: 460px; --h: 300px; --pared: hsl(40 30% 92%); --zocalo: hsl(40 18% 80%); --sofa: hsl(38 22% 85%); --luz: 1; }
+  .habitacion .cara { position: absolute; left: 0; top: 0; transform-style: preserve-3d; backface-visibility: hidden; }
+  .habitacion .piso { width: var(--w); height: var(--d); margin: calc(var(--d) / -2) 0 0 calc(var(--w) / -2); transform: translateY(calc(var(--h) / 2)) rotateX(90deg); background: var(--piso-fondo, hsl(32 45% 72%)); background-size: var(--piso-tam, auto); box-shadow: inset 0 0 120px rgba(0, 0, 0, .18); }
+  .habitacion .fondo { width: var(--w); height: var(--h); margin: calc(var(--h) / -2) 0 0 calc(var(--w) / -2); transform: translateZ(calc(var(--d) / -2)); background: linear-gradient(180deg, rgba(0, 0, 0, .06), transparent 30%, rgba(0, 0, 0, .05)), var(--pared); }
+  .habitacion .izq { width: var(--d); height: var(--h); margin: calc(var(--h) / -2) 0 0 calc(var(--d) / -2); transform: translateX(calc(var(--w) / -2)) rotateY(90deg); background: linear-gradient(90deg, rgba(0, 0, 0, .1), rgba(0, 0, 0, .02)), var(--pared); }
+  .habitacion .der { width: var(--d); height: var(--h); margin: calc(var(--h) / -2) 0 0 calc(var(--d) / -2); transform: translateX(calc(var(--w) / 2)) rotateY(-90deg); background: linear-gradient(270deg, rgba(0, 0, 0, .12), rgba(0, 0, 0, .03)), var(--pared); }
+  .habitacion .zocalo { position: absolute; left: 0; right: 0; bottom: 0; height: 10px; background: var(--zocalo); }
+  .ventana-3d { position: absolute; left: 22%; top: 16%; width: 46%; height: 58%; border: 6px solid hsl(40 15% 96%); background: linear-gradient(180deg, hsl(200 45% 82%), hsl(195 35% 90%) 70%, hsl(95 20% 70%)); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .08); }
+  .ventana-3d::after { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 4px; margin-left: -2px; background: hsl(40 15% 96%); }
+  .cuadro-3d { position: absolute; left: 58%; top: 18%; width: 22%; height: 34%; background: linear-gradient(160deg, hsl(18 45% 60%), hsl(30 40% 80%) 60%, hsl(95 12% 60%)); border: 5px solid hsl(30 25% 30%); box-shadow: 6px 8px 14px -6px rgba(0, 0, 0, .35); }
+  .estante-3d { position: absolute; left: 10%; top: 30%; width: 26%; height: 6px; background: hsl(30 30% 40%); box-shadow: 0 6px 10px -4px rgba(0, 0, 0, .3); }
+  .estante-3d::before { content: ""; position: absolute; left: 12%; bottom: 6px; width: 18%; height: 34px; border-radius: 40% 40% 8px 8px; background: hsl(18 45% 55%); }
+  .estante-3d::after { content: ""; position: absolute; left: 50%; bottom: 6px; width: 30%; height: 22px; background: linear-gradient(90deg, hsl(40 20% 85%) 0 30%, hsl(200 15% 60%) 30% 55%, hsl(30 25% 70%) 55%); }
+  .luz-piso { position: absolute; inset: 0; background: linear-gradient(115deg, transparent 18%, hsla(45, 100%, 92%, calc(.55 * var(--sol, 0))) 24% 46%, transparent 52%); mix-blend-mode: soft-light; pointer-events: none; }
+  .caja-3d { position: absolute; left: 0; top: 0; transform-style: preserve-3d; }
+  .caja-3d > span { position: absolute; left: 0; top: 0; background: var(--c); }
+  .alfombra-3d { position: absolute; width: 300px; height: 190px; margin: -95px 0 0 -150px; transform: translate3d(10px, calc(var(--h) / 2 - 1px), 30px) rotateX(90deg); border-radius: 12px; background: repeating-linear-gradient(90deg, hsl(36 25% 86%) 0 6px, hsl(36 22% 80%) 6px 8px); box-shadow: 0 0 0 8px hsl(36 20% 76%) inset; }
+  .planta-3d { position: absolute; width: 90px; height: 150px; margin: -150px 0 0 -45px; transform-origin: 50% 100%; }
+  .lampara-luz { position: absolute; width: 520px; height: 520px; margin: -260px 0 0 -260px; border-radius: 50%; background: radial-gradient(circle, hsla(40, 100%, 75%, calc(.5 * var(--noche, 0))), transparent 60%); pointer-events: none; }
+  .noche-capa { position: absolute; inset: 0; background: hsl(230 30% 12%); opacity: calc(var(--noche, 0) * .5); pointer-events: none; mix-blend-mode: multiply; border-radius: 28px; }
+  .brillo { position: absolute; left: 0; top: 0; width: 460px; height: 460px; margin: -230px 0 0 -230px; border-radius: 50%; background: radial-gradient(circle, hsla(40, 100%, 78%, .75), hsla(35, 100%, 70%, .25) 35%, transparent 65%); mix-blend-mode: screen; opacity: var(--noche, 0); pointer-events: none; transition: opacity .6s; }
+  .pista-3d { position: absolute; left: 50%; top: 1rem; transform: translateX(-50%); padding: .35rem .9rem; border-radius: 999px; background: rgba(42, 38, 32, .78); color: var(--crema); font-size: .82rem; pointer-events: none; transition: opacity .5s; white-space: nowrap; }
+  .vistas-3d { position: absolute; left: 1rem; bottom: 1rem; display: flex; gap: .35rem; flex-wrap: wrap; }
+  .vistas-3d .chip { min-height: 2.3rem; padding: .3rem .85rem; font-size: .84rem; }
+  .controles-3d { display: grid; gap: 1.4rem; }
+  .control-3d { display: grid; gap: .6rem; }
+  .control-3d > span { font-size: .78rem; letter-spacing: .14em; text-transform: uppercase; color: var(--tinta-3); }
+  .colores { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .color { width: 2.6rem; height: 2.6rem; border-radius: 50%; border: 2px solid var(--lino); box-shadow: 0 0 0 1px var(--linea); cursor: pointer; padding: 0; }
+  .color[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--tinta); }
+  .elegido { font: italic 400 1.15rem/1.2 var(--display); color: var(--tinta-2); }
+  @media (max-width: 900px) { .ambiente { grid-template-columns: 1fr; } .escenario { height: 60vh; min-height: 380px; } }
+
+  /* Servicios y precios */
+  .paquetes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.2rem; align-items: stretch; }
+  .paquete { display: grid; gap: 1rem; align-content: start; padding: clamp(1.4rem, 3vw, 2rem); border-radius: 28px; background: var(--lino); border: 1px solid var(--linea); position: relative; }
+  .paquete.destacado { background: var(--tinta); color: var(--crema); border-color: var(--tinta); }
+  .paquete .etiqueta-p { justify-self: start; padding: .2rem .7rem; border-radius: 999px; background: var(--arcilla); color: #fff; font-size: .76rem; margin-bottom: -.4rem; }
+  .paquete h3 { font-size: 2rem; }
+  .paquete .precio { font: 500 clamp(2rem, 3.6vw, 2.8rem)/1 var(--display); }
+  .paquete .precio small { display: block; font: 400 .88rem/1.4 var(--texto); color: var(--tinta-3); margin-top: .35rem; }
+  .paquete.destacado .precio small, .paquete.destacado p { color: #cdc3b4; }
+  .paquete ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+  .paquete li { display: flex; gap: .6rem; align-items: baseline; font-size: .97rem; }
+  .paquete li::before { content: "✦"; color: var(--arcilla); font-size: .7rem; }
+  .paquete .boton { justify-self: start; margin-top: auto; }
+  @media (max-width: 960px) { .paquetes { grid-template-columns: 1fr; } }
+  .garantias { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.2rem; }
+  .garantia { display: flex; gap: 1rem; align-items: flex-start; }
+  .garantia .i { width: 2rem; height: 2rem; color: var(--arcilla); margin-top: .2rem; }
+  .garantia h3 { font-size: 1.45rem; }
+  .garantia p { color: var(--tinta-2); font-size: .97rem; }
+  @media (max-width: 860px) { .garantias { grid-template-columns: 1fr; } }
+
+  /* Calculadora de reforma */
+  .calculadora { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: clamp(1.5rem, 4vw, 3.5rem); align-items: start; }
+  .ambientes-calc { display: grid; gap: .8rem; }
+  .fila-amb { display: grid; grid-template-columns: auto 1fr auto; gap: .9rem; align-items: center; padding: .9rem 1rem; border-radius: 20px; background: var(--lino); border: 1px solid var(--linea); }
+  .fila-amb.activo { border-color: var(--tinta); box-shadow: inset 0 0 0 1px var(--tinta); }
+  .fila-amb input[type="checkbox"] { width: 1.25rem; height: 1.25rem; accent-color: var(--color-marca); }
+  .fila-amb b { font: 500 1.35rem/1.1 var(--display); }
+  .fila-amb small { display: block; color: var(--tinta-3); font-size: .82rem; }
+  .fila-amb .m2 { display: flex; align-items: center; gap: .3rem; }
+  .fila-amb .m2 button { width: 2.2rem; height: 2.2rem; border-radius: 50%; border: 1px solid var(--linea); background: var(--crema); cursor: pointer; font-size: 1.1rem; line-height: 1; }
+  .fila-amb .m2 output { min-width: 3.4rem; text-align: center; font-weight: 500; }
+  .fila-amb.inactivo .m2 { opacity: .35; pointer-events: none; }
+  .bloque-form { display: grid; gap: .7rem; }
+  .bloque-form > span { font-size: .78rem; letter-spacing: .14em; text-transform: uppercase; color: var(--tinta-3); }
+  .grupo { display: flex; flex-wrap: wrap; gap: .45rem; }
+  .resultado { position: sticky; top: calc(var(--alto-cabecera) + 1rem); padding: clamp(1.4rem, 3vw, 2.2rem); border-radius: 28px; background: var(--tinta); color: var(--crema); display: grid; gap: 1.3rem; }
+  .resultado .sobretitulo { color: #cdc3b4; }
+  .resultado .cifra { font: 500 clamp(2.2rem, 4.6vw, 3.4rem)/1.02 var(--display); }
+  .resultado .cifra small { display: block; font: 400 .92rem/1.4 var(--texto); color: #cdc3b4; margin-top: .4rem; }
+  .cronograma { display: grid; gap: .45rem; }
+  .crono-fila { display: grid; grid-template-columns: 8.5rem 1fr; gap: .8rem; align-items: center; font-size: .86rem; }
+  .crono-pista { position: relative; height: .8rem; border-radius: 999px; background: rgba(244, 237, 227, .1); }
+  .crono-pista span { position: absolute; top: 0; bottom: 0; border-radius: 999px; background: var(--arcilla-claro); }
+  .crono-semanas { display: flex; justify-content: space-between; color: #a99f90; font-size: .74rem; padding-left: 9.3rem; }
+  .resultado .boton-marca { width: 100%; }
+  .resultado .nota-ejemplo { margin: 0; color: #a99f90; }
+  @media (max-width: 960px) { .calculadora { grid-template-columns: 1fr; } .resultado { position: static; } }
+
+  /* Contacto y visita */
+  .visita { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: clamp(1.5rem, 4vw, 3.5rem); align-items: start; }
+  .calendario { padding: 1.3rem; border-radius: 28px; background: var(--lino); border: 1px solid var(--linea); }
+  .cal-cabeza { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+  .cal-cabeza b { font: 500 1.6rem/1 var(--display); }
+  .cal-cabeza button { width: 2.6rem; height: 2.6rem; border-radius: 50%; border: 1px solid var(--linea); background: var(--crema); cursor: pointer; }
+  .cal-grilla { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .3rem; text-align: center; }
+  .cal-grilla .dia-sem { font-size: .74rem; letter-spacing: .1em; text-transform: uppercase; color: var(--tinta-3); padding-bottom: .4rem; }
+  .cal-grilla button { aspect-ratio: 1; border: 0; border-radius: 50%; background: transparent; cursor: pointer; font-size: .98rem; }
+  .cal-grilla button:disabled { color: #c7beb1; cursor: default; }
+  .cal-grilla button:not(:disabled) { background: var(--crema); }
+  .cal-grilla button:not(:disabled):hover { background: var(--arena); }
+  .cal-grilla button[aria-pressed="true"] { background: var(--tinta); color: var(--crema); }
+  .horas { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: 1.2rem; }
+  .form-visita { display: grid; gap: 1.2rem; }
+  .entrada { display: grid; gap: .4rem; }
+  .entrada label { font-size: .78rem; letter-spacing: .14em; text-transform: uppercase; color: var(--tinta-3); }
+  .entrada input, .entrada select, .entrada textarea { min-height: 3.2rem; padding: .8rem 1rem; border-radius: 16px; border: 1px solid var(--linea); background: var(--lino); font-size: 1rem; width: 100%; }
+  .entrada textarea { min-height: 6rem; resize: vertical; }
+  .entrada input:focus, .entrada select:focus, .entrada textarea:focus { outline: none; border-color: var(--tinta); }
+  .error { color: var(--arcilla); font-size: .92rem; }
+  .datos-contacto { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.2rem; }
+  .dato-contacto { padding: 1.5rem; border-radius: 24px; background: var(--lino); border: 1px solid var(--linea); display: grid; gap: .4rem; align-content: start; }
+  .dato-contacto .i { width: 1.8rem; height: 1.8rem; color: var(--arcilla); }
+  .dato-contacto b { font: 500 1.45rem/1.2 var(--display); }
+  .dato-contacto a { text-decoration: none; }
+  .dato-contacto a:hover { color: var(--arcilla); }
+  @media (max-width: 900px) { .visita, .datos-contacto { grid-template-columns: 1fr; } }
+
+  /* Visor de fotos */
+  dialog.ventana { width: min(100% - 1.5rem, 1100px); max-height: 92vh; padding: 0; border: 0; background: transparent; overflow: visible; color: var(--crema); }
+  dialog.ventana::backdrop { background: rgba(42, 38, 32, .92); }
+  .ventana figure { margin: 0; display: grid; gap: .8rem; }
+  .ventana img { width: 100%; max-height: 80vh; object-fit: contain; border-radius: 18px; }
+  .ventana .controles { display: flex; justify-content: space-between; align-items: center; gap: .8rem; flex-wrap: wrap; }
+  .ventana button { min-height: 2.6rem; padding: 0 1.1rem; border-radius: 999px; border: 1px solid rgba(244, 237, 227, .5); background: transparent; color: var(--crema); cursor: pointer; }
+
+  /* Pie y barra del celular */
+  .pie { background: var(--tinta); color: var(--crema); padding: clamp(3.5rem, 8vw, 6rem) 0 calc(2rem + env(safe-area-inset-bottom)); }
+  .pie-nombre { font: italic 400 clamp(2.8rem, 9vw, 7.5rem)/.95 var(--display); max-width: 16ch; }
+  .pie-grilla { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.5rem; margin-top: 3rem; padding-top: 1.6rem; border-top: 1px solid rgba(244, 237, 227, .15); }
+  .pie h3 { font: 500 .76rem/1 var(--texto); letter-spacing: .16em; text-transform: uppercase; color: #a99f90; margin-bottom: 1rem; }
+  .pie ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .45rem; }
+  .pie a { text-decoration: none; }
+  .pie a:hover { color: var(--arcilla-claro); }
+  .pie-legal { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; margin-top: 3rem; color: #a99f90; font-size: .84rem; }
+  @media (max-width: 760px) { .pie-grilla { grid-template-columns: 1fr 1fr; } }
+  .barra-movil { display: none; }
+  @media (max-width: 760px) {
+    body { padding-bottom: calc(4.4rem + env(safe-area-inset-bottom)); }
+    .barra-movil { position: fixed; left: .6rem; right: .6rem; bottom: calc(.6rem + env(safe-area-inset-bottom)); z-index: 70; display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; padding: .4rem; border-radius: 999px; background: rgba(42, 38, 32, .92); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+    .barra-movil .boton { min-height: 2.9rem; }
+    .barra-movil .boton-borde { border-color: rgba(244, 237, 227, .5); color: var(--crema); }
+    .barra-movil .boton:only-child { grid-column: 1 / -1; }
+  }
+
+  .telon { position: fixed; inset: 0; z-index: 150; background: var(--tinta); pointer-events: none; visibility: hidden; }
+
+  /* Cursor suave (solo con mouse) */
+  .cursor { position: fixed; left: 0; top: 0; z-index: 300; width: 84px; height: 84px; margin: -42px 0 0 -42px; border-radius: 50%; background: var(--arcilla); color: #fff; display: none; place-items: center; font: italic 500 1rem/1 var(--display); pointer-events: none; transform: scale(0); }
+  @media (hover: hover) and (pointer: fine) { .con-cursor .cursor { display: grid; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12Z"/><path d="M9 10.5h6M9 13.5h4"/></symbol>
+  <symbol id="i-tel" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/></symbol>
+  <symbol id="i-flecha" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-estrella" viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3Z"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+  <symbol id="i-calendario" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-flechas" viewBox="0 0 24 24"><path d="M8 7l-4 5 4 5M16 7l4 5-4 5"/></symbol>
+  <symbol id="i-hoja" viewBox="0 0 24 24"><path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14Z"/><path d="M5 19 14 10"/></symbol>
+  <symbol id="i-regla" viewBox="0 0 24 24"><path d="m3 17 14-14 4 4L7 21Z"/><path d="m7 13 2 2M10 10l2 2M13 7l2 2"/></symbol>
+  <symbol id="i-paleta" viewBox="0 0 24 24"><path d="M12 3a9 9 0 0 0 0 18c1.5 0 2-1 2-2s-1-2 0-3 4 0 5-1 2-3 2-4a9 9 0 0 0-9-8Z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/></symbol>
+  <symbol id="i-reloj" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-escudo" viewBox="0 0 24 24"><path d="M12 3 5 6v6c0 4.5 3 7.8 7 9 4-1.2 7-4.5 7-9V6l-7-3Z"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-persona" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+  <symbol id="i-casa" viewBox="0 0 24 24"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></symbol>
+</svg>
+
+<div class="cursor" aria-hidden="true">Ver</div>
+
+<header class="cabecera">
+  <div class="contenedor">
+    <a class="logo" href="#inicio" data-ir="inicio" aria-label="Inicio"><span class="logo-arco" aria-hidden="true"></span><span data-radar="logo">{{nombre}}</span></a>
+    <nav class="nav-corta" aria-label="Destacados">
+      <a href="#proyectos" data-ir="proyectos">Proyectos</a>
+      <a href="#servicios" data-ir="servicios">Servicios</a>
+      <a href="#presupuesto" data-ir="presupuesto">Presupuesto</a>
+    </nav>
+    <a class="boton boton-marca boton-chico agendar" href="#contacto" data-ir="contacto"><svg class="i"><use href="#i-calendario"/></svg>Agendar visita</a>
+    <button class="boton-menu" id="boton-menu" type="button" aria-expanded="false" aria-controls="menu-completo"><span class="rayas" aria-hidden="true"><span></span><span></span></span><span id="texto-menu">Menú</span></button>
+  </div>
+</header>
+<nav class="menu-completo" id="menu-completo" aria-label="Páginas">
+  <div class="menu-lista">
+    <a href="#inicio" data-ir="inicio" data-foto="1505576391880-b3f9d713dc4f"><small>01</small>Inicio</a>
+    <a href="#proyectos" data-ir="proyectos" data-foto="1772797583328-f83bc3f94f80"><small>02</small>Proyectos</a>
+    <a href="#antes" data-ir="antes" data-foto="1556912172-45b7abe8b7e1"><small>03</small>Antes y después</a>
+    <a href="#estilo" data-ir="estilo" data-foto="1631679706909-1844bbd07221"><small>04</small>Test de estilo</a>
+    <a href="#ambiente" data-ir="ambiente" data-foto="1605774337664-7a846e9cdf17"><small>05</small>Ambiente en 3D</a>
+    <a href="#servicios" data-ir="servicios" data-foto="1600585152220-90363fe7e115"><small>06</small>Servicios y precios</a>
+    <a href="#presupuesto" data-ir="presupuesto" data-foto="1638799869566-b17fa794c4de"><small>07</small>Presupuesto de reforma</a>
+    <a href="#contacto" data-ir="contacto" data-foto="1616594039964-ae9021a400a0"><small>08</small>Contacto y visitas</a>
+  </div>
+  <div class="menu-foto" aria-hidden="true"><img id="menu-img" alt="" src="https://images.unsplash.com/photo-1505576391880-b3f9d713dc4f?auto=format&fit=crop&w=700&q=70"></div>
+  <div class="menu-pie">
+    <span>{{nombre}}<span data-radar-si="ciudad"> · {{ciudad}}</span></span>
+    <span style="display:flex;gap:.5rem;flex-wrap:wrap">
+      <a class="boton boton-marca boton-chico" data-solo-whatsapp href="https://wa.me/5491100000000?text=Hola%2C%20quiero%20consultar%20por%20un%20proyecto%20de%20interiorismo." target="_blank" rel="noopener"><svg class="i"><use href="#i-chat"/></svg>WhatsApp</a>
+      <a class="boton boton-borde boton-chico" style="border-color:var(--crema);color:var(--crema)" href="tel:+5491100000000"><svg class="i"><use href="#i-tel"/></svg>{{telefono|Llamar}}</a>
+    </span>
+  </div>
+</nav>
+
+<main>
+
+<!-- ============ INICIO ============ -->
+<section data-pagina="inicio" aria-label="Inicio">
+  <div class="hero">
+    <div class="contenedor">
+      <div class="hero-texto">
+        <p class="sobretitulo"><span>Interiorismo y reformas<span data-radar-si="ciudad"> · {{ciudad}}</span></span></p>
+        <h1 tabindex="-1" id="titulo-portada">{{titulo|Casas que se sienten como uno}}</h1>
+        <p class="bajada">{{bajada|Diseñamos y reformamos casas, departamentos y locales: del primer moodboard a la última lámpara, con un presupuesto claro y una obra ordenada.}}</p>
+        <div class="acciones">
+          <a class="boton boton-marca" id="whatsapp-principal" href="https://wa.me/5491100000000?text=Hola%2C%20quiero%20consultar%20por%20un%20proyecto%20de%20interiorismo." target="_blank" rel="noopener"><svg class="i"><use href="#i-chat"/></svg>{{boton|Contar mi proyecto}}</a>
+          <a class="boton boton-borde" href="#proyectos" data-ir="proyectos">Ver proyectos</a>
+        </div>
+        <p class="google" data-radar-si="puntaje"><svg class="i"><use href="#i-estrella"/></svg><b>{{puntaje}}</b> en Google · {{resenas}} reseñas</p>
+      </div>
+      <div class="collage" id="collage">
+        <figure class="c1" data-profundidad="18"><img src="https://images.unsplash.com/photo-1505576391880-b3f9d713dc4f?auto=format&fit=crop&w=900&q=72" alt="Pasillo con arcos y paredes color terracota" fetchpriority="high"></figure>
+        <figure class="c2" data-profundidad="34"><img src="https://images.unsplash.com/photo-1772797583328-f83bc3f94f80?auto=format&fit=crop&w=800&q=72" alt="Living con muebles de madera y luz natural"></figure>
+        <figure class="c3" data-profundidad="50"><img src="https://images.unsplash.com/photo-1773408026782-318f0fdffd8d?auto=format&fit=crop&w=500&q=70" alt="Maceta de terracota sobre una mesa de madera"></figure>
+        <div class="sello" aria-hidden="true"><svg viewBox="0 0 100 100" id="sello"><defs><path id="circulo" d="M50 50 m-38 0 a38 38 0 1 1 76 0 a38 38 0 1 1 -76 0"/></defs><text><textPath href="#circulo">Interiorismo · Reformas · A medida · </textPath></text></svg><span class="centro"></span></div>
+        <div class="muestra-flotante" data-profundidad="60" aria-hidden="true"><span class="t-travertino"></span>Travertino</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="cinta-materiales" aria-label="Materiales">
+    <div class="cinta-pista" id="cinta-materiales"></div>
+  </div>
+
+  <div class="seccion intro">
+    <div class="contenedor">
+      <p class="grande" data-palabras>Una casa bien pensada no se nota: <em>se siente</em>. Luz que acompaña el día, materiales que envejecen bien y cada cosa en su lugar.</p>
+    </div>
+  </div>
+
+  <div class="seccion" style="padding-top:0">
+    <div class="contenedor">
+      <div class="cabeza"><div><p class="sobretitulo">Lo que hacemos</p><h2 class="titulo-seccion" data-dividir>Interiores con <em>oficio</em></h2></div><a class="enlace" href="#servicios" data-ir="servicios">Servicios y precios<svg class="i"><use href="#i-flecha"/></svg></a></div>
+      <div class="servicios">
+        <a class="servicio" href="#servicios" data-ir="servicios"><span class="arco-foto revelar"><img loading="lazy" src="https://images.unsplash.com/photo-1772797583328-f83bc3f94f80?auto=format&fit=crop&w=700&q=70" alt=""></span><span class="num">01</span><h3>{{servicio1|Diseño de interiores}}</h3><p>{{servicio1_texto|Concepto, distribución, materiales, iluminación y muebles para que todo hable el mismo idioma.}}</p></a>
+        <a class="servicio" href="#servicios" data-ir="servicios"><span class="arco-foto revelar"><img loading="lazy" src="https://images.unsplash.com/photo-1631679706909-1844bbd07221?auto=format&fit=crop&w=700&q=70" alt=""></span><span class="num">02</span><h3>{{servicio2|Reformas integrales}}</h3><p>{{servicio2_texto|Casas y departamentos renovados por completo, con un solo equipo y una obra ordenada.}}</p></a>
+        <a class="servicio" href="#servicios" data-ir="servicios"><span class="arco-foto revelar"><img loading="lazy" src="https://images.unsplash.com/photo-1600585152220-90363fe7e115?auto=format&fit=crop&w=700&q=70" alt=""></span><span class="num">03</span><h3>{{servicio3|Cocinas}}</h3><p>{{servicio3_texto|Muebles a medida, <span data-p="mesadas">mesadas</span>, electrodomésticos e iluminación pensados para cocinar y reunirse.}}</p></a>
+        <a class="servicio" href="#servicios" data-ir="servicios" data-radar-si="servicio4"><span class="arco-foto revelar"><img loading="lazy" src="https://images.unsplash.com/photo-1638799869566-b17fa794c4de?auto=format&fit=crop&w=700&q=70" alt=""></span><span class="num">04</span><h3>{{servicio4|Baños}}</h3><p>{{servicio4_texto|Revestimientos, griferías y guardado en pocos metros, sin humedades y fáciles de limpiar.}}</p></a>
+        <a class="servicio" href="#servicios" data-ir="servicios" data-radar-si="servicio5"><span class="arco-foto revelar"><img loading="lazy" src="https://images.unsplash.com/photo-1724920190056-8746b87686b3?auto=format&fit=crop&w=700&q=70" alt=""></span><span class="num">05</span><h3>{{servicio5|Muebles a medida}}</h3><p>{{servicio5_texto|Bibliotecas, <span data-p="placares">placares</span>, vestidores y muebles fijos diseñados para cada rincón.}}</p></a>
+        <a class="servicio" href="#servicios" data-ir="servicios" data-radar-si="servicio6"><span class="arco-foto revelar"><img loading="lazy" src="https://images.unsplash.com/photo-1538334421852-687c439c92f4?auto=format&fit=crop&w=700&q=70" alt=""></span><span class="num">06</span><h3>{{servicio6|Locales y oficinas}}</h3><p>{{servicio6_texto|Cafés, tiendas, consultorios y oficinas con identidad, listos a tiempo para abrir.}}</p></a>
+      </div>
+    </div>
+  </div>
+
+  <div class="seccion" id="vitrina-seccion">
+    <div class="contenedor">
+      <div class="cabeza"><div><p class="sobretitulo">Proyectos</p><h2 class="titulo-seccion" data-dividir>Casas con <em>carácter</em></h2></div><a class="enlace" href="#proyectos" data-ir="proyectos">Todos los proyectos<svg class="i"><use href="#i-flecha"/></svg></a></div>
+      <div class="vitrina" id="vitrina"></div>
+      <p class="nota-ejemplo">Proyectos, paletas e imágenes de ejemplo para esta propuesta</p>
+    </div>
+  </div>
+
+  <div class="seccion arena">
+    <div class="contenedor">
+      <div class="cabeza"><div><p class="sobretitulo">Antes y después</p><h2 class="titulo-seccion" data-dividir>La misma casa, <em>otra vida</em></h2></div><a class="enlace" href="#antes" data-ir="antes">Más transformaciones<svg class="i"><use href="#i-flecha"/></svg></a></div>
+      <div class="comparador" id="comparador-portada">
+        <img src="https://images.unsplash.com/photo-1556912172-45b7abe8b7e1?auto=format&fit=crop&w=1600&q=72" alt="Cocina reformada con isla y banquetas" loading="lazy">
+        <img class="antes" src="https://images.unsplash.com/photo-1618832515490-e181c4794a45?auto=format&fit=crop&w=1600&q=72" alt="La cocina durante la obra, con muebles cubiertos" loading="lazy">
+        <span class="etiqueta e-antes">Antes</span><span class="etiqueta e-despues">Después</span>
+        <span class="linea"></span><span class="tirador"><svg class="i"><use href="#i-flechas"/></svg></span>
+        <input type="range" min="0" max="100" value="50" aria-label="Comparar antes y después">
+      </div>
+      <p class="nota-ejemplo">Imágenes de ejemplo: en el sitio publicado van las fotos de cada obra</p>
+    </div>
+  </div>
+
+  <div class="seccion">
+    <div class="contenedor">
+      <div class="cabeza"><div><p class="sobretitulo">Para empezar</p><h2 class="titulo-seccion" data-dividir>Tres formas de <em>imaginarla</em></h2></div></div>
+      <div class="invitaciones">
+        <a class="invitacion" href="#estilo" data-ir="estilo"><img loading="lazy" src="https://images.unsplash.com/photo-1631679706909-1844bbd07221?auto=format&fit=crop&w=800&q=70" alt=""><h3>Test de estilo</h3><p>Seis elecciones rápidas y el estilo que mejor va con la casa, con su paleta y materiales.</p><span class="enlace">Hacer el test<svg class="i"><use href="#i-flecha"/></svg></span></a>
+        <a class="invitacion" href="#ambiente" data-ir="ambiente"><img loading="lazy" src="https://images.unsplash.com/photo-1605774337664-7a846e9cdf17?auto=format&fit=crop&w=800&q=70" alt=""><h3>Ambiente en 3D</h3><p>Paredes, piso, sofá y luz del día: combinaciones en un living que se gira con el dedo.</p><span class="enlace">Probar combinaciones<svg class="i"><use href="#i-flecha"/></svg></span></a>
+        <a class="invitacion" href="#presupuesto" data-ir="presupuesto"><img loading="lazy" src="https://images.unsplash.com/photo-1638799869566-b17fa794c4de?auto=format&fit=crop&w=800&q=70" alt=""><h3>Presupuesto de reforma</h3><p>Ambiente por ambiente, con el costo estimado y el cronograma semana a semana.</p><span class="enlace">Calcular<svg class="i"><use href="#i-flecha"/></svg></span></a>
+      </div>
+    </div>
+  </div>
+
+  <div class="seccion arena">
+    <div class="contenedor">
+      <div class="cabeza"><div><p class="sobretitulo">Cómo trabajamos</p><h2 class="titulo-seccion" data-dividir>Cinco pasos, <em>sin caos</em></h2></div><a class="enlace" href="#servicios" data-ir="servicios">Ver el detalle<svg class="i"><use href="#i-flecha"/></svg></a></div>
+      <div class="proceso">
+        <svg class="curva" viewBox="0 0 1000 60" preserveAspectRatio="none" aria-hidden="true"><path id="curva-proceso" d="M20 30 C 120 -10, 220 70, 320 30 S 520 -10, 620 30 S 820 70, 980 30" fill="none" stroke="var(--arcilla)" stroke-width="1.5" stroke-dasharray="4 6"/></svg>
+        <div class="paso"><span class="numero">i</span><small>Semana 1</small><h3>Visita y medición</h3><p>Conocemos el lugar, cómo se vive y el presupuesto.</p></div>
+        <div class="paso"><span class="numero">ii</span><small>2 semanas</small><h3>Concepto</h3><p>Moodboard, paleta, distribución y primeras ideas.</p></div>
+        <div class="paso"><span class="numero">iii</span><small>2 a 3 semanas</small><h3>Proyecto 3D</h3><p>Renders, planos de detalle y presupuesto cerrado.</p></div>
+        <div class="paso"><span class="numero">iv</span><small>Según la obra</small><h3>Obra</h3><p>Cronograma semanal y un responsable a cargo.</p></div>
+        <div class="paso"><span class="numero">v</span><small>Al final</small><h3>Styling</h3><p>Montaje, objetos y la casa lista para vivir.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="seccion">
+    <div class="contenedor">
+      <div class="cabeza"><div><p class="sobretitulo">Por qué elegirnos</p><h2 class="titulo-seccion" data-dividir>Lo que <em>cuidamos</em></h2></div></div>
+      <div class="valores">
+        <article class="valor"><svg class="i"><use href="#i-paleta"/></svg><h3>{{diferencial1|Diseño con criterio}}</h3><p>{{diferencial1_texto|Cada decisión tiene un porqué: luz, uso, mantenimiento y presupuesto.}}</p></article>
+        <article class="valor"><svg class="i"><use href="#i-reloj"/></svg><h3>{{diferencial2|Plazos que se cumplen}}</h3><p>{{diferencial2_texto|Un cronograma semana a semana, compartido desde el primer día.}}</p></article>
+        <article class="valor"><svg class="i"><use href="#i-persona"/></svg><h3>{{diferencial3|Un solo interlocutor}}</h3><p>{{diferencial3_texto|Una persona coordina diseño, compras y gremios, y responde rápido.}}</p></article>
+        <article class="valor" data-radar-si="diferencial4"><svg class="i"><use href="#i-escudo"/></svg><h3>{{diferencial4|Presupuesto cerrado}}</h3><p>{{diferencial4_texto|Precio por escrito antes de empezar y sin sorpresas al final.}}</p></article>
+      </div>
+    </div>
+  </div>
+
+  <div class="seccion arena">
+    <div class="contenedor">
+      <div class="cabeza centrada" style="justify-content:center"><div><p class="sobretitulo">Preguntas frecuentes</p><h2 class="titulo-seccion" data-dividir>Antes de <em>empezar</em></h2></div></div>
+      <div class="preguntas">
+        <details><summary>{{pregunta1|¿Cuánto cuesta un proyecto de interiorismo?}}</summary><p>{{respuesta1|Depende de los metros y de lo que se haga. Hay asesorías por ambiente, proyectos completos y reformas llave en mano; en la primera visita armamos un presupuesto por escrito.}}</p></details>
+        <details><summary>{{pregunta2|¿Hacen la obra o solo el diseño?}}</summary><p>{{respuesta2|Las dos cosas. Podemos entregar el proyecto para que lo ejecute quien la familia elija o hacernos cargo de la obra completa.}}</p></details>
+        <details><summary>{{pregunta3|¿Cuánto tarda una reforma?}}</summary><p>{{respuesta3|Un baño, de 3 a 5 semanas; una cocina, de 5 a 8; un departamento completo, de 2 a 4 meses. El cronograma se arma antes de empezar.}}</p></details>
+        <details data-radar-si="pregunta4"><summary>{{pregunta4|¿Se puede vivir en la casa durante la obra?}}</summary><p>{{respuesta4|En muchas reformas sí: organizamos la obra por etapas para que la casa siga funcionando.}}</p></details>
+        <details data-radar-si="pregunta5"><summary>{{pregunta5|¿Trabajan con muebles que ya tengo?}}</summary><p>{{respuesta5|Sí. Relevamos lo que se queda, lo que se restaura y lo que conviene cambiar.}}</p></details>
+      </div>
+    </div>
+  </div>
+
+  <div class="seccion oscura cierre">
+    <div class="contenedor">
+      <div class="arco-decor"></div>
+      <h2 data-dividir>Empecemos por <em>una visita</em></h2>
+      <p class="bajada-seccion" style="margin-inline:auto">Recorremos el lugar, escuchamos la idea y salimos con un primer camino y un presupuesto estimado.</p>
+      <div class="acciones">
+        <a class="boton boton-marca" href="#contacto" data-ir="contacto"><svg class="i"><use href="#i-calendario"/></svg>Agendar visita</a>
+        <a class="boton boton-borde" data-solo-whatsapp href="https://wa.me/5491100000000?text=Hola%2C%20quiero%20consultar%20por%20un%20proyecto%20de%20interiorismo." target="_blank" rel="noopener"><svg class="i"><use href="#i-chat"/></svg>WhatsApp</a>
+        <a class="boton boton-borde" data-sin-whatsapp hidden href="tel:+5491100000000"><svg class="i"><use href="#i-tel"/></svg>Llamar</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PROYECTOS ============ -->
+<section data-pagina="proyectos" aria-label="Proyectos" hidden>
+  <div class="contenedor pagina-cabeza">
+    <p class="sobretitulo">Proyectos</p>
+    <h1 tabindex="-1" data-dividir>Interiores <em>reales</em></h1>
+    <p class="bajada-seccion">Casas completas, cocinas, baños, livings y locales. Cada uno con su paleta y sus materiales.</p>
+  </div>
+  <div class="contenedor" style="padding-bottom:clamp(4rem,8vw,6rem)">
+    <div class="filtros" id="filtro-proyectos" role="group" aria-label="Ambiente">
+      <button type="button" class="chip" data-v="todos" aria-pressed="true">Todos</button>
+      <button type="button" class="chip" data-v="casa" aria-pressed="false">Casas completas</button>
+      <button type="button" class="chip" data-v="cocina" aria-pressed="false">Cocinas</button>
+      <button type="button" class="chip" data-v="bano" aria-pressed="false">Baños</button>
+      <button type="button" class="chip" data-v="living" aria-pressed="false"><span data-p="Livings">Livings</span></button>
+      <button type="button" class="chip" data-v="dormitorio" aria-pressed="false">Dormitorios</button>
+      <button type="button" class="chip" data-v="local" aria-pressed="false">Locales</button>
+    </div>
+    <div class="galeria-proyectos" id="galeria-proyectos"></div>
+    <p class="nota-ejemplo">Proyectos e imágenes de ejemplo para esta propuesta</p>
+  </div>
+</section>
+
+<!-- ============ FICHA DE PROYECTO ============ -->
+<section data-pagina="proyecto" aria-label="Proyecto" hidden>
+  <div class="contenedor">
+    <div class="ficha-cabeza">
+      <div><a class="enlace" href="#proyectos" data-ir="proyectos"><svg class="i" style="transform:rotate(180deg)"><use href="#i-flecha"/></svg>Proyectos</a><h1 tabindex="-1" id="fp-nombre">Proyecto</h1></div>
+      <div><p id="fp-texto"></p><div class="paleta" id="fp-paleta" style="margin-top:1.2rem"></div></div>
+    </div>
+    <dl class="ficha-datos" id="fp-datos"></dl>
+  </div>
+  <div class="seccion" style="padding-top:clamp(2.5rem,5vw,4rem)">
+    <div class="contenedor">
+      <div class="cabeza"><div><p class="sobretitulo">Materiales</p><h2 class="titulo-seccion" style="font-size:clamp(2rem,4vw,3.2rem)">Punto por <em>punto</em></h2></div><p class="bajada-seccion" style="margin:0;max-width:36ch">Cada punto muestra el material o la pieza elegida para ese lugar.</p></div>
+      <div class="puntos-foto" id="fp-puntos"><img id="fp-foto" alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw="></div>
+      <div class="materiales-lista" id="fp-materiales" style="margin-top:1.4rem"></div>
+    </div>
+  </div>
+  <div class="seccion arena">
+    <div class="contenedor">
+      <div class="cabeza"><div><p class="sobretitulo">Antes y después</p><h2 class="titulo-seccion" style="font-size:clamp(2rem,4vw,3.2rem)">La <em>transformación</em></h2></div></div>
+      <div class="comparador" id="fp-comparador">
+        <img id="fp-despues" alt="Después" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">
+        <img class="antes" id="fp-antes" alt="Antes" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">
+        <span class="etiqueta e-antes">Antes</span><span class="etiqueta e-despues">Después</span>
+        <span class="linea"></span><span class="tirador"><svg class="i"><use href="#i-flechas"/></svg></span>
+        <input type="range" min="0" max="100" value="50" aria-label="Comparar antes y después">
+      </div>
+      <p class="nota-ejemplo">Imágenes de ejemplo</p>
+    </div>
+  </div>
+  <div class="seccion">
+    <div class="contenedor">
+      <div class="galeria-ficha" id="fp-galeria"></div>
+    </div>
+  </div>
+  <div class="seccion oscura cierre">
+    <div class="contenedor">
+      <h2 id="fp-cta-titulo">Algo <em>así</em> en casa</h2>
+      <div class="acciones">
+        <a class="boton boton-marca" id="fp-consultar" data-solo-whatsapp href="https://wa.me/5491100000000" target="_blank" rel="noopener"><svg class="i"><use href="#i-chat"/></svg>Quiero algo así</a>
+        <a class="boton boton-marca" data-sin-whatsapp hidden href="tel:+5491100000000"><svg class="i"><use href="#i-tel"/></svg>Llamar</a>
+        <a class="boton boton-borde" href="#presupuesto" data-ir="presupuesto">Calcular la reforma</a>
+      </div>
+    </div>
+  </div>
+  <div class="contenedor" style="padding:2rem 0 3rem"><nav class="otros" id="fp-otros" aria-label="Otros proyectos"></nav></div>
+</section>
+
+<!-- ============ ANTES Y DESPUÉS ============ -->
+<section data-pagina="antes" aria-label="Antes y después" hidden>
+  <div class="contenedor pagina-cabeza">
+    <p class="sobretitulo">Transformaciones</p>
+    <h1 tabindex="-1" data-dividir>Antes y <em>después</em></h1>
+    <p class="bajada-seccion">Deslizar sobre cada foto muestra cómo estaba y cómo quedó.</p>
+  </div>
+  <div class="contenedor" style="padding-bottom:clamp(4rem,8vw,6rem)">
+    <div class="pares" id="pares"></div>
+    <p class="nota-ejemplo">Imágenes de ejemplo: en el sitio publicado van las fotos de cada obra</p>
+    <div class="acciones" style="justify-content:center;margin-top:2.5rem"><a class="boton boton-marca" href="#presupuesto" data-ir="presupuesto">Calcular mi reforma<svg class="i"><use href="#i-flecha"/></svg></a><a class="boton boton-borde" href="#contacto" data-ir="contacto">Agendar visita</a></div>
+  </div>
+</section>
+
+<!-- ============ TEST DE ESTILO Y MOODBOARD ============ -->
+<section data-pagina="estilo" aria-label="Test de estilo" hidden>
+  <div class="contenedor pagina-cabeza">
+    <p class="sobretitulo">Test de estilo</p>
+    <h1 tabindex="-1" data-dividir>¿Qué <em>estilo</em> va con la casa?</h1>
+    <p class="bajada-seccion">Seis elecciones, una por pantalla. Sin pensar mucho: la primera que guste.</p>
+  </div>
+  <div class="contenedor test" id="test">
+    <div class="test-progreso" id="test-progreso" aria-hidden="true"></div>
+    <p class="centrada" id="test-pregunta" style="font:italic 400 1.5rem/1.3 var(--display);margin-bottom:1.4rem">¿Cuál gusta más?</p>
+    <div class="opciones-test" id="test-opciones"></div>
+  </div>
+  <div class="contenedor" id="test-resultado" hidden>
+    <div class="resultado-estilo">
+      <div class="arco-foto"><img id="re-foto" alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw="></div>
+      <div style="display:grid;gap:1.1rem;justify-items:start">
+        <p class="sobretitulo">El estilo de la casa</p>
+        <h2 id="re-nombre">Estilo</h2>
+        <p id="re-texto" style="color:var(--tinta-2);font-size:1.1rem"></p>
+        <div class="paleta" id="re-paleta"></div>
+        <p id="re-materiales" style="color:var(--tinta-2)"></p>
+        <div class="acciones" style="margin-top:.5rem">
+          <a class="boton boton-marca" id="re-consultar" data-solo-whatsapp href="https://wa.me/5491100000000" target="_blank" rel="noopener"><svg class="i"><use href="#i-chat"/></svg>Quiero mi casa en este estilo</a>
+          <a class="boton boton-marca" data-sin-whatsapp hidden href="tel:+5491100000000"><svg class="i"><use href="#i-tel"/></svg>Llamar</a>
+          <button type="button" class="boton boton-borde" id="re-repetir">Repetir el test</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="seccion">
+    <div class="contenedor">
+      <div class="cabeza"><div><p class="sobretitulo">Moodboard</p><h2 class="titulo-seccion" data-dividir>Un tablero de <em>materiales</em></h2></div><p class="bajada-seccion" style="margin:0;max-width:40ch">Hasta ocho materiales y colores. El tablero se arma solo y se manda por mensaje.</p></div>
+      <div class="moodboard">
+        <div class="biblioteca" id="biblioteca"></div>
+        <div class="tablero">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:1rem"><b style="font:500 1.6rem/1 var(--display)">Mi moodboard</b><span id="tablero-cuenta" style="color:var(--tinta-3);font-size:.9rem">0 de 8</span></div>
+          <div class="tablero-grilla" id="tablero"></div>
+          <div class="acciones" style="margin:0">
+            <button type="button" class="boton boton-marca boton-chico" id="tablero-enviar" data-solo-whatsapp><svg class="i"><use href="#i-chat"/></svg>Enviar el moodboard</button>
+            <button type="button" class="boton boton-borde boton-chico" id="tablero-limpiar">Vaciar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ AMBIENTE EN 3D ============ -->
+<section data-pagina="ambiente" aria-label="Ambiente en 3D" hidden>
+  <div class="contenedor pagina-cabeza">
+    <p class="sobretitulo">Ambiente en 3D</p>
+    <h1 tabindex="-1" data-dividir>Un living, <em>mil versiones</em></h1>
+    <p class="bajada-seccion">Paredes, piso, sofá y la luz del día. El ambiente se gira arrastrando, como una maqueta.</p>
+  </div>
+  <div class="contenedor ambiente" style="padding-bottom:clamp(4rem,8vw,6rem)">
+    <div>
+      <div class="escenario" id="escenario">
+        <div class="habitacion" id="habitacion"></div>
+        <div class="noche-capa"></div>
+        <div class="brillo" id="brillo"></div>
+        <p class="pista-3d" id="pista-3d">Arrastrar para girar el ambiente</p>
+        <div class="vistas-3d" role="group" aria-label="Vista">
+          <button type="button" class="chip" data-vista="frente" aria-pressed="true">Frente</button>
+          <button type="button" class="chip" data-vista="ventana" aria-pressed="false">De costado</button>
+          <button type="button" class="chip" data-vista="arriba" aria-pressed="false">Desde arriba</button>
+        </div>
+      </div>
+      <p class="nota-ejemplo">Ambiente ilustrativo para elegir combinaciones</p>
+    </div>
+    <div class="controles-3d">
+      <div class="control-3d"><span>Paredes</span><div class="colores" id="c-paredes"></div><p class="elegido" id="c-paredes-nombre"></p></div>
+      <div class="control-3d"><span>Piso</span><div class="colores" id="c-piso"></div><p class="elegido" id="c-piso-nombre"></p></div>
+      <div class="control-3d"><span>Sofá</span><div class="colores" id="c-sofa"></div><p class="elegido" id="c-sofa-nombre"></p></div>
+      <div class="control-3d"><span>Luz</span><div class="grupo" id="c-luz" role="group" aria-label="Luz"><button type="button" class="chip" data-v="manana" aria-pressed="false">Mañana</button><button type="button" class="chip" data-v="tarde" aria-pressed="true">Tarde</button><button type="button" class="chip" data-v="noche" aria-pressed="false">Noche</button></div></div>
+      <div class="acciones" style="margin-top:.4rem">
+        <a class="boton boton-marca" id="c-enviar" data-solo-whatsapp href="https://wa.me/5491100000000" target="_blank" rel="noopener"><svg class="i"><use href="#i-chat"/></svg>Me gusta esta combinación</a>
+        <a class="boton boton-marca" data-sin-whatsapp hidden href="tel:+5491100000000"><svg class="i"><use href="#i-tel"/></svg>Llamar</a>
+        <button type="button" class="boton boton-borde" id="c-azar">Sorprenderme</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SERVICIOS Y PRECIOS ============ -->
+<section data-pagina="servicios" aria-label="Servicios y precios" hidden>
+  <div class="contenedor pagina-cabeza">
+    <p class="sobretitulo">Servicios y precios</p>
+    <h1 tabindex="-1" data-dividir>Tres formas de <em>trabajar</em></h1>
+    <p class="bajada-seccion">De una asesoría para un ambiente a la reforma llave en mano. Precios desde, de referencia.</p>
+  </div>
+  <div class="contenedor">
+    <div class="paquetes" id="paquetes">
+      <article class="paquete"><h3>Asesoría</h3><p style="color:var(--tinta-2)">Para un ambiente: ideas claras para hacerlo por cuenta propia.</p><p class="precio" data-precio="asesoria">—<small>por ambiente</small></p><ul><li>Visita o videollamada de 2 horas</li><li>Moodboard y paleta</li><li>Distribución del mobiliario</li><li>Lista de compras con links</li></ul><a class="boton boton-borde" data-paquete="Asesoría" href="#contacto" data-ir="contacto">Pedir asesoría</a></article>
+      <article class="paquete destacado"><span class="etiqueta-p">El más pedido</span><h3>Proyecto de interiorismo</h3><p>La casa diseñada en detalle, lista para construir o para que la hagamos.</p><p class="precio" data-precio="proyecto">—<small>por m² · mínimo <span data-precio="minimo"></span></small></p><ul><li>Relevamiento y planos</li><li>Renders 3D de cada ambiente</li><li>Detalles de muebles a medida</li><li>Iluminación y materiales</li><li>Presupuesto de obra cerrado</li></ul><a class="boton boton-marca" data-paquete="Proyecto de interiorismo" href="#contacto" data-ir="contacto">Empezar el proyecto</a></article>
+      <article class="paquete"><h3>Llave en mano</h3><p style="color:var(--tinta-2)">Diseño, obra, compras y styling con un solo responsable.</p><p class="precio" data-precio="llave">—<small>de honorarios sobre la obra</small></p><ul><li>Todo lo del proyecto</li><li>Dirección y coordinación de gremios</li><li>Compras y seguimiento</li><li>Cronograma semanal</li><li>Styling y entrega</li></ul><a class="boton boton-borde" data-paquete="Llave en mano" href="#presupuesto" data-ir="presupuesto">Calcular la obra</a></article>
+    </div>
+    <p class="nota-ejemplo">Precios de referencia de ejemplo, en la moneda del país. El presupuesto final se arma después de la visita</p>
+  </div>
+  <div class="seccion">
+    <div class="contenedor">
+      <div class="cabeza"><div><p class="sobretitulo">El proceso</p><h2 class="titulo-seccion" data-dividir>Qué pasa en <em>cada paso</em></h2></div></div>
+      <div class="proceso">
+        <svg class="curva" viewBox="0 0 1000 60" preserveAspectRatio="none" aria-hidden="true"><path d="M20 30 C 120 -10, 220 70, 320 30 S 520 -10, 620 30 S 820 70, 980 30" fill="none" stroke="var(--arcilla)" stroke-width="1.5" stroke-dasharray="4 6"/></svg>
+        <div class="paso"><span class="numero">i</span><small>Semana 1</small><h3>Visita y medición</h3><p>Recorrida, medidas, fotos y charla sobre cómo se vive. Sale un presupuesto estimado.</p></div>
+        <div class="paso"><span class="numero">ii</span><small>2 semanas</small><h3>Concepto</h3><p>Moodboard, paleta y dos distribuciones posibles para elegir.</p></div>
+        <div class="paso"><span class="numero">iii</span><small>2 a 3 semanas</small><h3>Proyecto 3D</h3><p>Renders, planos de detalle, iluminación y el presupuesto cerrado de la obra.</p></div>
+        <div class="paso"><span class="numero">iv</span><small>Según la obra</small><h3>Obra</h3><p>Cronograma semanal, fotos de avance y pagos por etapa.</p></div>
+        <div class="paso"><span class="numero">v</span><small>Al final</small><h3>Styling</h3><p>Montaje de muebles, cortinas, objetos y limpieza final.</p></div>
+      </div>
+    </div>
+  </div>
+  <div class="seccion arena">
+    <div class="contenedor">
+      <div class="garantias">
+        <div class="garantia"><svg class="i"><use href="#i-escudo"/></svg><div><h3>Presupuesto por escrito</h3><p>Cada etapa con su precio y lo que incluye, antes de empezar.</p></div></div>
+        <div class="garantia"><svg class="i"><use href="#i-reloj"/></svg><div><h3>Cronograma compartido</h3><p>Qué se hace cada semana y quién lo hace.</p></div></div>
+        <div class="garantia"><svg class="i"><use href="#i-hoja"/></svg><div><h3>Garantía de obra</h3><p>Por escrito, con los plazos que cubre cada trabajo.</p></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PRESUPUESTO DE REFORMA ============ -->
+<section data-pagina="presupuesto" aria-label="Presupuesto de reforma" hidden>
+  <div class="contenedor pagina-cabeza">
+    <p class="sobretitulo">Presupuesto de reforma</p>
+    <h1 tabindex="-1" data-dividir>¿Cuánto cuesta <em>reformar</em>?</h1>
+    <p class="bajada-seccion">Ambiente por ambiente, con el nivel de terminación y lo que se cambia. Sale el costo estimado y el cronograma.</p>
+  </div>
+  <div class="contenedor calculadora" style="padding-bottom:clamp(4rem,8vw,6rem)">
+    <div style="display:grid;gap:2rem">
+      <div class="bloque-form"><span>Ambientes</span><div class="ambientes-calc" id="ambientes-calc"></div></div>
+      <div class="bloque-form"><span>Terminaciones</span><div class="grupo" id="calc-nivel" role="group" aria-label="Terminaciones"><button type="button" class="chip" data-v="0" aria-pressed="false">Esencial</button><button type="button" class="chip" data-v="1" aria-pressed="true">Media</button><button type="button" class="chip" data-v="2" aria-pressed="false">Premium</button></div></div>
+      <div class="bloque-form"><span>Qué se hace</span><div class="grupo" id="calc-trabajos"></div></div>
+      <div class="bloque-form"><span>Diseño</span><div class="grupo" id="calc-diseno" role="group" aria-label="Diseño"><button type="button" class="chip" data-v="con" aria-pressed="true">Con proyecto de interiorismo</button><button type="button" class="chip" data-v="sin" aria-pressed="false">Solo la obra</button></div></div>
+    </div>
+    <aside class="resultado" aria-live="polite">
+      <div><p class="sobretitulo">Obra estimada</p><p class="cifra" id="calc-total">—<small id="calc-detalle"></small></p></div>
+      <div><p class="sobretitulo">Diseño y dirección</p><p class="cifra" style="font-size:clamp(1.6rem,3vw,2.2rem)" id="calc-diseno-total">—</p></div>
+      <div><p class="sobretitulo" style="margin-bottom:.8rem">Cronograma · <span id="calc-semanas"></span></p><div class="cronograma" id="calc-crono"></div></div>
+      <a class="boton boton-marca" id="calc-enviar" data-solo-whatsapp href="https://wa.me/5491100000000" target="_blank" rel="noopener"><svg class="i"><use href="#i-chat"/></svg>Pedir el presupuesto formal</a>
+      <a class="boton boton-marca" data-sin-whatsapp hidden href="tel:+5491100000000"><svg class="i"><use href="#i-tel"/></svg>Llamar para el presupuesto</a>
+      <p class="nota-ejemplo">Valores de referencia de ejemplo. El presupuesto final se arma en la visita</p>
+    </aside>
+  </div>
+</section>
+
+<!-- ============ CONTACTO ============ -->
+<section data-pagina="contacto" aria-label="Contacto" hidden>
+  <div class="contenedor pagina-cabeza">
+    <p class="sobretitulo">Contacto y visitas</p>
+    <h1 tabindex="-1" data-dividir>Agendar una <em>visita</em></h1>
+    <p class="bajada-seccion">Un día, un horario y algunos datos. La visita se confirma por mensaje.</p>
+  </div>
+  <div class="contenedor visita" style="padding-bottom:clamp(3rem,6vw,5rem)">
+    <div class="calendario">
+      <div class="cal-cabeza"><button type="button" id="cal-ant" aria-label="Mes anterior">‹</button><b id="cal-mes"></b><button type="button" id="cal-sig" aria-label="Mes siguiente">›</button></div>
+      <div class="cal-grilla" id="cal-grilla"></div>
+      <div class="horas" id="cal-horas" role="group" aria-label="Horario"><button type="button" class="chip" data-v="9:30" aria-pressed="false">9:30</button><button type="button" class="chip" data-v="11:00" aria-pressed="false">11:00</button><button type="button" class="chip" data-v="14:30" aria-pressed="false">14:30</button><button type="button" class="chip" data-v="16:00" aria-pressed="false">16:00</button><button type="button" class="chip" data-v="17:30" aria-pressed="false">17:30</button></div>
+    </div>
+    <div class="form-visita">
+      <div class="bloque-form"><span>Tipo de visita</span><div class="grupo" id="v-modo" role="group" aria-label="Tipo de visita"><button type="button" class="chip" data-v="en la casa" aria-pressed="true">En la casa</button><button type="button" class="chip" data-v="en el estudio" aria-pressed="false">En el estudio</button><button type="button" class="chip" data-v="por videollamada" aria-pressed="false">Videollamada</button></div></div>
+      <div class="bloque-form"><span>Qué proyecto</span><div class="grupo" id="v-tipo" role="group" aria-label="Proyecto"><button type="button" class="chip" data-v="una casa completa" aria-pressed="false">Casa completa</button><button type="button" class="chip" data-v="una cocina" aria-pressed="false">Cocina</button><button type="button" class="chip" data-v="un baño" aria-pressed="false">Baño</button><button type="button" class="chip" data-v="un ambiente" aria-pressed="false">Un ambiente</button><button type="button" class="chip" data-v="un local u oficina" aria-pressed="false">Local u oficina</button></div></div>
+      <div class="entrada"><label for="v-zona">Barrio o ciudad</label><input id="v-zona" autocomplete="address-level2"></div>
+      <div class="entrada"><label for="v-nombre">Nombre</label><input id="v-nombre" autocomplete="name"></div>
+      <div class="entrada"><label for="v-notas">Algo más (opcional)</label><textarea id="v-notas" placeholder="Por ejemplo, queremos integrar la cocina al living"></textarea></div>
+      <p class="error" id="v-error" role="alert" hidden>Falta elegir el día y el horario.</p>
+      <div class="acciones" style="margin:0"><button type="button" class="boton boton-marca" id="v-enviar" data-solo-whatsapp><svg class="i"><use href="#i-calendario"/></svg>Pedir la visita</button><a class="boton boton-marca" data-sin-whatsapp hidden href="tel:+5491100000000"><svg class="i"><use href="#i-tel"/></svg>Llamar para agendar</a></div>
+    </div>
+  </div>
+  <div class="seccion arena">
+    <div class="contenedor datos-contacto">
+      <div class="dato-contacto"><svg class="i"><use href="#i-chat"/></svg><span style="color:var(--tinta-3);font-size:.8rem;letter-spacing:.14em;text-transform:uppercase">Escribir</span><a data-solo-whatsapp href="https://wa.me/5491100000000" target="_blank" rel="noopener"><b>WhatsApp</b></a><a href="tel:+5491100000000">{{telefono|Llamar}}</a></div>
+      <div class="dato-contacto"><svg class="i"><use href="#i-pin"/></svg><span style="color:var(--tinta-3);font-size:.8rem;letter-spacing:.14em;text-transform:uppercase">Estudio</span><b>{{direccion|Con cita previa}}</b><a class="enlace" style="justify-self:start" href="https://www.google.com/maps/search/?api=1&query={{nombre}}" target="_blank" rel="noopener">Cómo llegar<svg class="i"><use href="#i-flecha"/></svg></a></div>
+      <div class="dato-contacto"><svg class="i"><use href="#i-reloj"/></svg><span style="color:var(--tinta-3);font-size:.8rem;letter-spacing:.14em;text-transform:uppercase">Horario</span><b>Lunes a viernes</b><span>De 9 a 18 h. Sábados, visitas con cita.</span></div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="pie">
+  <div class="contenedor">
+    <p class="pie-nombre"><span data-radar="logo">{{nombre}}</span></p>
+    <div class="pie-grilla">
+      <div><h3>Estudio</h3><p style="color:#cdc3b4">{{sobre|Interiorismo y reformas para casas, departamentos y locales, con diseño propio y una obra ordenada de principio a fin.}}</p></div>
+      <div><h3>Sitio</h3><ul><li><a href="#proyectos" data-ir="proyectos">Proyectos</a></li><li><a href="#antes" data-ir="antes">Antes y después</a></li><li><a href="#estilo" data-ir="estilo">Test de estilo</a></li><li><a href="#servicios" data-ir="servicios">Servicios y precios</a></li></ul></div>
+      <div><h3>Contacto</h3><ul><li data-solo-whatsapp><a href="https://wa.me/5491100000000" target="_blank" rel="noopener">WhatsApp</a></li><li><a href="tel:+5491100000000">{{telefono|Llamar}}</a></li><li data-radar-si="direccion">{{direccion}}</li></ul></div>
+      <div><h3>Google</h3><p data-radar-si="puntaje">{{puntaje}} ★ · {{resenas}} reseñas</p></div>
+    </div>
+    <div class="pie-legal">
+      <span>© {{año}} {{nombre}}. Proyectos, imágenes y precios de ejemplo para esta propuesta.</span>
+      <span data-radar-si="marca">Sitio diseñado por {{marca}}</span>
+    </div>
+  </div>
+</footer>
+
+<nav class="barra-movil" aria-label="Contacto rápido">
+  <a class="boton boton-marca" data-solo-whatsapp href="https://wa.me/5491100000000?text=Hola%2C%20quiero%20consultar%20por%20un%20proyecto%20de%20interiorismo." target="_blank" rel="noopener"><svg class="i"><use href="#i-chat"/></svg>WhatsApp</a>
+  <a class="boton boton-borde" data-sin-whatsapp hidden href="tel:+5491100000000"><svg class="i"><use href="#i-tel"/></svg>Llamar</a>
+  <a class="boton boton-borde" href="#contacto" data-ir="contacto"><svg class="i"><use href="#i-calendario"/></svg>Visita</a>
+</nav>
+
+<dialog class="ventana" id="ventana-foto" aria-label="Foto ampliada">
+  <figure><img id="vf-img" alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw="><figcaption class="controles"><button type="button" id="vf-ant">Anterior</button><span id="vf-texto"></span><span style="display:flex;gap:.5rem"><button type="button" id="vf-sig">Siguiente</button><button type="button" data-cerrar>Cerrar</button></span></figcaption></figure>
+</dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/SplitText.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/Flip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/motion@11.18.2/dist/motion.js"></script>
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const raiz = document.documentElement;
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const MOVIMIENTO = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const G = window.gsap && window.ScrollTrigger ? window.gsap : null;
+  const M = window.Motion && window.Motion.animate ? window.Motion : null;
+  if (G) G.registerPlugin(...[window.ScrollTrigger, window.SplitText, window.Flip].filter(Boolean));
+  const ANIMAR = Boolean(G) && MOVIMIENTO;
+  const conMouse = matchMedia('(hover: hover) and (pointer: fine)').matches;
+  const color = (hex) => `#${hex}`;
+
+  // País y moneda: precios de referencia (de ejemplo) y palabras de cada país.
+  const PAIS = /^[A-Z]{2}$/.test(raiz.dataset.pais || '') ? raiz.dataset.pais : 'AR';
+  const MONEDA = /^[A-Z]{3}$/.test(raiz.dataset.moneda || '') ? raiz.dataset.moneda : 'USD';
+  const LOCALE = { AR: 'es-AR', ES: 'es-ES', MX: 'es-MX', US: 'es-US', CA: 'es-US' }[PAIS] || 'es-AR';
+  const TARIFAS = {
+    AR: { general: [180, 300, 480], cocina: [650, 1000, 1600], bano: [800, 1200, 1900], asesoria: 250, proyecto: 22, minimo: 1500 },
+    ES: { general: [350, 550, 900], cocina: [900, 1400, 2300], bano: [1000, 1500, 2400], asesoria: 350, proyecto: 35, minimo: 2000 },
+    MX: { general: [3500, 6000, 10000], cocina: [11000, 18000, 30000], bano: [13000, 20000, 32000], asesoria: 5500, proyecto: 450, minimo: 30000 },
+    US: { general: [600, 1000, 1700], cocina: [2000, 3200, 5200], bano: [2500, 3800, 6000], asesoria: 600, proyecto: 85, minimo: 5000 },
+    CA: { general: [750, 1200, 2000], cocina: [2400, 3800, 6200], bano: [3000, 4500, 7000], asesoria: 700, proyecto: 100, minimo: 6000 },
+  };
+  const T = TARIFAS[PAIS] || TARIFAS.AR;
+  const PALABRAS = {
+    mesadas: { ES: 'encimeras', MX: 'cubiertas' }, mesada: { ES: 'encimera', MX: 'cubierta' },
+    placares: { ES: 'armarios', MX: 'clósets', US: 'clósets', CA: 'clósets' }, placard: { ES: 'armario', MX: 'clóset', US: 'clóset', CA: 'clóset' },
+    Livings: { ES: 'Salones', MX: 'Salas', US: 'Salas', CA: 'Salas' }, Living: { ES: 'Salón', MX: 'Sala', US: 'Sala', CA: 'Sala' },
+  };
+  const palabra = (k, base) => PALABRAS[k]?.[PAIS] || base || k;
+  $$('[data-p]').forEach((el) => { const p = PALABRAS[el.dataset.p]?.[PAIS]; if (p) el.textContent = p; });
+  const dinero = (n) => new Intl.NumberFormat(LOCALE, { style: 'currency', currency: MONEDA, maximumFractionDigits: 0 }).format(n);
+  const redondo = (n) => { const paso = T.general[0] > 2000 ? 1000 : 100; return Math.round(n / paso) * paso; };
+
+  // Sin WhatsApp, lo que solo sirve con WhatsApp se saca y aparece la opción de llamar.
+  const principal = $('#whatsapp-principal');
+  const conWhatsapp = /wa\.me|whatsapp\.com|^whatsapp:/i.test(principal.getAttribute('href') || '');
+  if (!conWhatsapp) {
+    $$('[data-solo-whatsapp]').forEach((el) => el.remove());
+    $$('[data-sin-whatsapp]').forEach((el) => { el.hidden = false; });
+    $$('a[href^="tel:"] use[href="#i-chat"]').forEach((u) => u.setAttribute('href', '#i-tel'));
+  }
+  const linkWhatsapp = (texto) => `${(principal.getAttribute('href') || '').split('?')[0]}?text=${encodeURIComponent(texto)}`;
+  const abrir = (texto) => {
+    let destino = principal.getAttribute('href') || '';
+    if (!destino || destino === '#') return;
+    const web = /^https?:/i.test(destino);
+    if (web) destino = linkWhatsapp(texto);
+    const a = document.createElement('a');
+    a.href = destino;
+    a.target = web ? '_blank' : '_self';
+    a.rel = 'noopener';
+    document.body.append(a);
+    a.click();
+    a.remove();
+  };
+  const FOTO = (id, w = 1200) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${w}&q=72`;
+
+  /* ---------- Datos de ejemplo ---------- */
+  const MATERIALES = {
+    roble: ['Roble claro', 't-roble', 'Piso de madera maciza, aceitado'], nogal: ['Nogal', 't-nogal', 'Madera oscura para muebles a medida'],
+    travertino: ['Travertino', 't-travertino', 'Piedra natural, cálida y porosa'], marmol: ['Mármol blanco', 't-marmol', `Para ${palabra('mesadas', 'mesadas')} y baños`],
+    terrazo: ['Terrazo', 't-terrazo', 'Granilla en tonos tierra'], microcemento: ['Microcemento', 't-microcemento', 'Continuo, sin juntas'],
+    lino: ['Lino', 't-lino', 'Textil natural para cortinas y tapizados'], boucle: ['Bouclé', 't-boucle', 'Tapizado con textura'],
+    laton: ['Latón', 't-laton', 'Grifería, herrajes y luminarias'], hierro: ['Hierro negro', 't-hierro', 'Perfilería y lámparas'],
+    terracota: ['Terracota', 't-terracota', 'Cerámica artesanal'], ceramica: ['Cerámica verde', 't-ceramica', 'Revestimiento esmaltado'],
+    ratan: ['Ratán', 't-ratan', 'Respaldos y lámparas tejidas'], salvia: ['Pintura salvia', 't-salvia', 'Verde grisáceo, mate'],
+    cal: ['Pintura a la cal', 't-cal', 'Blanco cálido con textura'], arcilla: ['Pintura arcilla', 't-arcilla', 'Rosa tierra, mate'],
+    azul: ['Azul niebla', 't-azul', 'Azul grisáceo suave'], grafito: ['Grafito', 't-grafito', 'Gris profundo para contrastes'],
+  };
+  const PROYECTOS = [
+    { id: 'arces', nombre: 'Casa Arces', tipo: 'casa', tipoNombre: 'Casa completa', m2: 140, semanas: 14, estilo: 'Mediterráneo cálido', foto: '1772797583328-f83bc3f94f80', antes: '1630699144867-37acec97df5a', galeria: ['1618220179428-22790b461013', '1618219908412-a29a1bb7b86e', '1724920190056-8746b87686b3'], fondo: 'efe2d4',
+      paleta: [['e8dccb', 'Lino'], ['c07a4f', 'Terracota'], ['8a8a66', 'Oliva'], ['3b332b', 'Nogal'], ['f4efe7', 'Cal']], puntos: [[28, 86, 'roble'], [52, 62, 'lino'], [74, 30, 'laton'], [12, 45, 'terracota']],
+      texto: 'Una casa de los años 70 que se abrió a la luz: tabiques que se fueron, pisos de roble y una paleta de tierra y lino.' },
+    { id: 'patio', nombre: 'Casa Patio', tipo: 'casa', tipoNombre: 'Casa completa', m2: 210, semanas: 18, estilo: 'Mediterráneo', foto: '1505576391880-b3f9d713dc4f', antes: '1444419988131-046ed4e5ffd6', galeria: ['1632399593434-b9989f293eff', '1762755647813-017e128a4ba0', '1773408026782-318f0fdffd8d'], fondo: 'f0dccd',
+      paleta: [['c4704a', 'Terracota'], ['e7d3bd', 'Arena'], ['5f6b45', 'Oliva'], ['3a2f27', 'Nogal'], ['f2e8db', 'Cal']], puntos: [[50, 30, 'arcilla'], [30, 88, 'terracota'], [70, 60, 'hierro']],
+      texto: 'Arcos, paredes de arcilla y un patio con plantas que ordena toda la casa. Luz cálida durante todo el día.' },
+    { id: 'olmo', nombre: 'Cocina Olmo', tipo: 'cocina', tipoNombre: 'Cocina', m2: 18, semanas: 6, estilo: 'Contemporáneo cálido', foto: '1600585152220-90363fe7e115', antes: '1618832515490-e181c4794a45', galeria: ['1556912172-45b7abe8b7e1', '1588854337236-6889d631faa8', '1600566752229-250ed79470f8'], fondo: 'e6e7da',
+      paleta: [['f3efe8', 'Blanco'], ['c9b59a', 'Roble'], ['7c8a7a', 'Salvia'], ['2f2f2c', 'Grafito'], ['d8cfc2', 'Piedra']], puntos: [[42, 72, 'marmol'], [64, 55, 'roble'], [48, 18, 'laton']],
+      texto: `Una cocina cerrada que pasó a ser el centro de la casa: isla de piedra, muebles de roble hasta el techo y luz cálida sobre la ${palabra('mesada', 'mesada')}.` },
+    { id: 'tilos', nombre: `${palabra('Living', 'Living')} Tilos`, tipo: 'living', tipoNombre: palabra('Living', 'Living'), m2: 32, semanas: 5, estilo: 'Cálido bohemio', foto: '1554995207-c18c203602cb', antes: '1444419988131-046ed4e5ffd6', galeria: ['1567016432779-094069958ea5', '1615529182904-14819c35db37', '1613545325278-f24b0cae1224'], fondo: 'eee3d3',
+      paleta: [['efe6da', 'Arena'], ['c26a3f', 'Terracota'], ['6f7a4c', 'Oliva'], ['e2c9a6', 'Ratán'], ['3d352c', 'Nogal']], puntos: [[45, 64, 'terracota'], [76, 40, 'ratan'], [22, 88, 'roble']],
+      texto: 'Un sofá terracota como protagonista, fibras naturales y muchas plantas para un ambiente que invita a quedarse.' },
+    { id: 'nube', nombre: 'Baño Nube', tipo: 'bano', tipoNombre: 'Baño', m2: 7, semanas: 4, estilo: 'Spa', foto: '1638799869566-b17fa794c4de', antes: '1517581177682-a085bb7ffb15', galeria: ['1521783593447-5702b9bfd267', '1595514535415-dae8580c416c', '1552321554-5fefe8c9ef14'], fondo: 'eceae6',
+      paleta: [['f1eee9', 'Cal'], ['d9d4cc', 'Mármol'], ['b9a58a', 'Roble'], ['8c8f86', 'Piedra'], ['3a3836', 'Grafito']], puntos: [[50, 40, 'marmol'], [30, 78, 'microcemento'], [70, 55, 'laton']],
+      texto: 'Un baño chico que parece más grande: mármol continuo, grifería de latón y un mueble flotante de roble.' },
+    { id: 'lino', nombre: 'Dormitorio Lino', tipo: 'dormitorio', tipoNombre: 'Dormitorio', m2: 16, semanas: 3, estilo: 'Sereno', foto: '1616594039964-ae9021a400a0', antes: '1634586648651-f1fb9ec10d90', galeria: ['1531835551805-16d864c8d311', '1556020685-ae41abfc9365', '1611489704434-2612dc89c992'], fondo: 'ebe6df',
+      paleta: [['f2eee8', 'Blanco'], ['cfc6ba', 'Lino'], ['8e8e8a', 'Gris'], ['5a4a3c', 'Nogal'], ['c9a77c', 'Latón']], puntos: [[45, 62, 'lino'], [20, 48, 'boucle'], [72, 25, 'laton']],
+      texto: `Un dormitorio en suite con ${palabra('placard', 'placard')} a medida, cabecero tapizado y luz indirecta para descansar.` },
+    { id: 'origen', nombre: 'Café Origen', tipo: 'local', tipoNombre: 'Local', m2: 85, semanas: 8, estilo: 'Industrial cálido', foto: '1538334421852-687c439c92f4', antes: '1783987597078-84d5ac51d518', galeria: ['1538688525198-9b88f6f53126', '1604578762246-41134e37f9cc', '1682778418768-16081e4470a1'], fondo: 'e9dfcf',
+      paleta: [['e9dfcf', 'Arena'], ['a8643f', 'Arcilla'], ['55623f', 'Oliva'], ['2c2722', 'Hierro'], ['d6b98c', 'Ratán']], puntos: [[40, 75, 'terrazo'], [60, 30, 'hierro'], [25, 52, 'ratan']],
+      texto: 'Un café de barrio con barra de terrazo, lámparas de hierro y madera, listo en ocho semanas para abrir.' },
+    { id: 'arcos', nombre: 'Departamento Arcos', tipo: 'casa', tipoNombre: 'Casa completa', m2: 78, semanas: 10, estilo: 'Clásico suave', foto: '1631679706909-1844bbd07221', antes: '1630699144867-37acec97df5a', galeria: ['1616046229478-9901c5536a45', '1605774337664-7a846e9cdf17', '1586023492125-27b2c045efd7'], fondo: 'f1e9de',
+      paleta: [['f3ece2', 'Cal'], ['d8c3a5', 'Arena'], ['b98b62', 'Madera'], ['8c8f72', 'Salvia'], ['efe2d0', 'Bouclé']], puntos: [[50, 70, 'boucle'], [30, 40, 'travertino'], [70, 25, 'cal']],
+      texto: 'Un departamento antiguo con molduras, renovado con tonos arena, bouclé y espejos redondos que multiplican la luz.' },
+  ];
+  const PARES = [
+    ['Cocina integrada', 'La cocina cerrada se abrió al comedor, con isla y guardado hasta el techo.', '1618832515490-e181c4794a45', '1556912172-45b7abe8b7e1'],
+    [`${palabra('Living', 'Living')} luminoso`, 'Se demolieron dos tabiques y se recuperó la luz de tres ventanas.', '1444419988131-046ed4e5ffd6', '1600210492486-724fe5c67fb0'],
+    ['Dormitorio en suite', `Instalaciones nuevas, ${palabra('placard', 'placard')} a medida y un baño propio.`, '1634586648651-f1fb9ec10d90', '1616594039964-ae9021a400a0'],
+    ['Ambiente nuevo', 'Un espacio vacío convertido en estar con biblioteca.', '1630699144867-37acec97df5a', '1605774337664-7a846e9cdf17'],
+  ];
+  const ESTILOS = {
+    calido: { nombre: 'Mediterráneo cálido', texto: 'Paredes a la cal, terracota, maderas y fibras naturales. Una casa luminosa, con objetos hechos a mano y mucha textura.', paleta: [['f2e8db', 'Cal'], ['c4704a', 'Terracota'], ['e2c9a6', 'Ratán'], ['8a8a66', 'Oliva'], ['3a2f27', 'Nogal']], materiales: ['terracota', 'cal', 'ratan', 'lino', 'roble'], foto: '1505576391880-b3f9d713dc4f' },
+    japandi: { nombre: 'Japandi', texto: 'Lo esencial de lo japonés y lo nórdico: pocas piezas, maderas claras, tonos suaves y mucho orden.', paleta: [['efebe4', 'Papel'], ['cbb8a0', 'Roble'], ['8e9682', 'Salvia'], ['5b5048', 'Té'], ['2f2c29', 'Carbón']], materiales: ['roble', 'lino', 'salvia', 'ceramica'], foto: '1724920190056-8746b87686b3' },
+    nordico: { nombre: 'Nórdico', texto: 'Blancos, maderas claras y textiles cálidos. Luz por todas partes y muebles cómodos.', paleta: [['f6f5f2', 'Blanco'], ['e1d9cc', 'Arena'], ['b8c3c9', 'Niebla'], ['d2b48c', 'Haya'], ['5d6066', 'Pizarra']], materiales: ['roble', 'boucle', 'azul', 'cal'], foto: '1493809842364-78817add7ffb' },
+    industrial: { nombre: 'Industrial cálido', texto: 'Hierro, ladrillo y hormigón suavizados con cuero, madera y luz cálida.', paleta: [['d9d5cf', 'Hormigón'], ['8b5a3c', 'Cuero'], ['2b2a28', 'Hierro'], ['b07a4f', 'Cobre'], ['e7e1d6', 'Lino']], materiales: ['microcemento', 'hierro', 'nogal', 'terrazo'], foto: '1600508774634-4e11d34730e2' },
+    contemporaneo: { nombre: 'Contemporáneo', texto: 'Líneas limpias, grandes aberturas y piezas de diseño con el contraste justo.', paleta: [['f1efec', 'Blanco roto'], ['bdb7ae', 'Piedra'], ['6e6a64', 'Topo'], ['1f1e1c', 'Negro'], ['c7a77a', 'Latón']], materiales: ['marmol', 'laton', 'grafito', 'microcemento'], foto: '1600566753086-00f18fb6b3ea' },
+    clasico: { nombre: 'Clásico renovado', texto: 'Molduras, arcos y piezas con historia, mezcladas con color y diseño actual.', paleta: [['f3ede4', 'Marfil'], ['c9b8a3', 'Avena'], ['7b8a74', 'Salvia'], ['9a5b46', 'Ladrillo'], ['2f3a3c', 'Petróleo']], materiales: ['marmol', 'nogal', 'salvia', 'laton'], foto: '1600210491892-03d54c0aaf87' },
+  };
+  const RONDAS = [
+    [['calido', '1554995207-c18c203602cb'], ['nordico', '1513694203232-719a280e022f']],
+    [['japandi', '1605774337664-7a846e9cdf17'], ['industrial', '1600508774634-4e11d34730e2']],
+    [['contemporaneo', '1593696140826-c58b021acf8b'], ['clasico', '1600210492486-724fe5c67fb0']],
+    [['calido', '1618220179428-22790b461013'], ['japandi', '1735448213858-6bdfdf78967a']],
+    [['industrial', '1622372738946-62e02505feb3'], ['contemporaneo', '1600566753086-00f18fb6b3ea']],
+    [['nordico', '1562663474-6cbb3eaa4d14'], ['clasico', '1616594039964-ae9021a400a0']],
+  ];
+  const textura = (k) => `<span class="textura ${MATERIALES[k][1]}"></span>`;
+  const paletaHtml = (p) => p.map(([h, n]) => `<span style="background:${color(h)}" data-nombre="${esc(n)}" title="${esc(n)}"></span>`).join('');
+
+  /* ---------- Navegación entre páginas ---------- */
+  const paginas = $$('[data-pagina]');
+  const menu = $('#menu-completo');
+  const botonMenu = $('#boton-menu');
+  const cabecera = $('.cabecera');
+  let actual = null;
+  let contexto = null;
+  let paradas = [];
+  let divisiones = [];
+  const cerrarMenu = () => {
+    menu.classList.remove('abierto');
+    document.body.classList.remove('menu-abierto');
+    botonMenu.setAttribute('aria-expanded', 'false');
+    $('#texto-menu').textContent = 'Menú';
+  };
+  botonMenu.addEventListener('click', () => {
+    const abierto = menu.classList.toggle('abierto');
+    document.body.classList.toggle('menu-abierto', abierto);
+    botonMenu.setAttribute('aria-expanded', String(abierto));
+    $('#texto-menu').textContent = abierto ? 'Cerrar' : 'Menú';
+    if (abierto && ANIMAR) {
+      G.from($$('.menu-lista a', menu), { y: 50, opacity: 0, duration: .8, stagger: .05, ease: 'expo.out', delay: .1 });
+      G.from('.menu-foto', { clipPath: 'inset(100% 0% 0% 0% round 999px 999px 0 0)', duration: 1.1, ease: 'expo.inOut' });
+    }
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') cerrarMenu(); });
+  $$('.menu-lista a').forEach((a) => a.addEventListener('pointerenter', () => {
+    const img = $('#menu-img');
+    const src = FOTO(a.dataset.foto, 700);
+    if (img.getAttribute('src') === src) return;
+    if (ANIMAR) G.timeline().to(img, { opacity: 0, scale: 1.06, duration: .2 }).add(() => { img.src = src; }).to(img, { opacity: 1, scale: 1, duration: .5, ease: 'power2.out' });
+    else img.src = src;
+  }));
+
+  function mostrar(nombre, { foco = true } = {}) {
+    const destino = paginas.find((p) => p.dataset.pagina === nombre) || paginas[0];
+    salirDePagina();
+    paginas.forEach((p) => { p.hidden = p !== destino; });
+    actual = destino.dataset.pagina;
+    $$('.nav-corta a, .menu-lista a').forEach((a) => {
+      const activo = a.dataset.ir === actual || (actual === 'proyecto' && a.dataset.ir === 'proyectos');
+      if (activo) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
+    cerrarMenu();
+    if (G) G.killTweensOf(document.body);
+    document.body.style.backgroundColor = '';
+    window.scrollTo(0, 0);
+    if (foco) destino.querySelector('h1')?.focus({ preventScroll: true });
+    if (actual === 'ambiente') ajustarHabitacion();
+    entrarAPagina(destino);
+  }
+  const telon = document.createElement('div');
+  telon.className = 'telon';
+  telon.setAttribute('aria-hidden', 'true');
+  document.body.append(telon);
+  let enTransicion = false;
+  function ir(nombre) {
+    if (!ANIMAR || enTransicion || !actual) { mostrar(nombre); return; }
+    enTransicion = true;
+    G.timeline({ onComplete: () => { enTransicion = false; } })
+      .set(telon, { clipPath: 'ellipse(90% 0% at 50% 100%)', visibility: 'visible' })
+      .to(telon, { clipPath: 'ellipse(160% 160% at 50% 100%)', duration: .6, ease: 'power3.in' })
+      .add(() => mostrar(nombre))
+      .set(telon, { clipPath: 'ellipse(160% 160% at 50% 0%)' })
+      .to(telon, { clipPath: 'ellipse(90% 0% at 50% 0%)', duration: .75, ease: 'power3.out' })
+      .set(telon, { visibility: 'hidden' });
+  }
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('[data-ir]');
+    if (!a) return;
+    e.preventDefault();
+    if (a.dataset.proyecto) abrirFicha(a.dataset.proyecto);
+    if (a.dataset.paquete) paqueteElegido = a.dataset.paquete;
+    if (a.dataset.material) agregarAlTablero(a.dataset.material);
+    ir(a.dataset.ir);
+  });
+  window.addEventListener('scroll', () => cabecera.classList.toggle('con-borde', window.scrollY > 8), { passive: true });
+
+  /* ---------- Animaciones ---------- */
+  function salirDePagina() {
+    paradas.forEach((f) => { try { f(); } catch {} });
+    paradas = [];
+    if (contexto) { contexto.revert(); contexto = null; }
+    divisiones.forEach((s) => { try { s.revert(); } catch {} });
+    divisiones = [];
+  }
+  function aparecerConMotion(selector, pagina) {
+    if (!M || !MOVIMIENTO || !M.inView) return;
+    const elementos = $$(selector, pagina);
+    elementos.forEach((el) => { el.style.opacity = '0'; el.style.transform = 'translateY(36px)'; });
+    const parar = M.inView(elementos, (entrada) => {
+      const el = entrada.target || entrada;
+      const i = elementos.indexOf(el) % 3;
+      M.animate(el, { opacity: [0, 1], y: [36, 0] }, { delay: i * 0.1, type: 'spring', stiffness: 90, damping: 18 });
+    }, { margin: '0px 0px -10% 0px' });
+    paradas.push(() => { parar(); elementos.forEach((el) => { el.style.opacity = ''; el.style.transform = ''; }); });
+  }
+  let primeraVez = true;
+  function entrarAPagina(pagina) {
+    if (!ANIMAR) { primeraVez = false; return; }
+    const nombre = pagina.dataset.pagina;
+    contexto = G.context(() => {
+      // Portada: el título palabra por palabra, el collage se arma y el sello gira.
+      const titulo = $('#titulo-portada', pagina);
+      if (titulo && window.SplitText) {
+        divisiones.push(window.SplitText.create(titulo, { type: 'words', mask: 'words', onSplit: (self) => G.from(self.words, { yPercent: 115, rotate: 4, duration: 1.2, stagger: .07, ease: 'expo.out', delay: primeraVez ? .35 : .1 }) }));
+        G.from($$('.hero-texto > :not(h1)', pagina), { y: 26, opacity: 0, duration: 1, stagger: .08, ease: 'expo.out', delay: primeraVez ? .6 : .3 });
+        G.from($$('.collage figure', pagina), { clipPath: 'inset(100% 0% 0% 0% round 999px 999px 0 0)', duration: 1.5, stagger: .15, ease: 'expo.inOut', delay: primeraVez ? .2 : 0 });
+        G.from($$('.collage img', pagina), { scale: 1.3, duration: 2, stagger: .15, ease: 'expo.out', delay: primeraVez ? .4 : .1 });
+        G.from(['.sello', '.muestra-flotante'], { scale: 0, rotate: -40, duration: 1.1, stagger: .15, ease: 'back.out(1.6)', delay: primeraVez ? 1.1 : .6 });
+        const giro = G.to('#sello', { rotate: 360, duration: 22, repeat: -1, ease: 'none', transformOrigin: '50% 50%' });
+        window.ScrollTrigger.create({ onUpdate: (st) => { const v = Math.min(6, 1 + Math.abs(st.getVelocity()) / 400); G.to(giro, { timeScale: v, duration: .2, overwrite: true }); G.to(giro, { timeScale: 1, duration: 1.2, delay: .2 }); } });
+        $$('.collage [data-profundidad]', pagina).forEach((el) => {
+          G.to(el, { yPercent: -Number(el.dataset.profundidad) / 3, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
+        });
+      }
+      if (window.SplitText) {
+        $$('[data-dividir]', pagina).forEach((el) => {
+          divisiones.push(window.SplitText.create(el, {
+            type: 'words', mask: 'words', autoSplit: true,
+            onSplit: (self) => G.from(self.words, { yPercent: 110, duration: 1.1, stagger: .06, ease: 'expo.out', scrollTrigger: { trigger: el, start: 'top 88%', once: true } }),
+          }));
+        });
+        $$('[data-palabras]', pagina).forEach((el) => {
+          divisiones.push(window.SplitText.create(el, {
+            type: 'words', autoSplit: true,
+            onSplit: (self) => G.fromTo(self.words, { opacity: .12, filter: 'blur(3px)' }, { opacity: 1, filter: 'blur(0px)', stagger: .08, ease: 'none', scrollTrigger: { trigger: el, start: 'top 82%', end: 'bottom 55%', scrub: true } }),
+          }));
+        });
+      }
+      // Arcos que se abren.
+      $$('.revelar', pagina).forEach((caja) => {
+        G.timeline({ scrollTrigger: { trigger: caja, start: 'top 88%', once: true } })
+          .fromTo(caja, { clipPath: 'inset(100% 0% 0% 0% round 999px 999px 0 0)' }, { clipPath: 'inset(0% 0% 0% 0% round 999px 999px 0 0)', duration: 1.4, ease: 'expo.inOut' })
+          .from(caja.querySelector('img'), { scale: 1.3, duration: 1.6, ease: 'expo.out' }, '<.15');
+      });
+      // Proyectos destacados: el fondo toma el tono de cada uno.
+      $$('.vitrina-item', pagina).forEach((item) => {
+        const tono = color(item.dataset.fondo);
+        window.ScrollTrigger.create({ trigger: item, start: 'top 55%', end: 'bottom 45%', onToggle: (st) => { if (st.isActive) G.to([document.body], { backgroundColor: tono, duration: .9, ease: 'power2.out' }); } });
+        const img = item.querySelector('.vitrina-foto img');
+        G.fromTo(img, { yPercent: -6 }, { yPercent: 6, ease: 'none', scrollTrigger: { trigger: item, start: 'top bottom', end: 'bottom top', scrub: true } });
+        G.from(item.querySelector('.vitrina-foto'), { clipPath: 'inset(100% 0% 0% 0% round 999px 999px 0 0)', duration: 1.5, ease: 'expo.inOut', scrollTrigger: { trigger: item, start: 'top 80%', once: true } });
+      });
+      if ($('#vitrina-seccion', pagina)) {
+        window.ScrollTrigger.create({ trigger: '#vitrina-seccion', start: 'top 60%', end: 'bottom 40%', onLeave: () => G.to(document.body, { backgroundColor: '#f4ede3', duration: .8 }), onLeaveBack: () => G.to(document.body, { backgroundColor: '#f4ede3', duration: .8 }) });
+      }
+      // La curva del proceso se dibuja.
+      $$('.proceso svg.curva', pagina).forEach((s) => G.fromTo(s, { clipPath: 'inset(0% 100% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', ease: 'none', scrollTrigger: { trigger: s.parentElement, start: 'top 80%', end: 'bottom 60%', scrub: true } }));
+      $$('.paso .numero', pagina).forEach((n, i) => G.from(n, { y: 40, opacity: 0, duration: .9, ease: 'back.out(1.7)', delay: i * .08, scrollTrigger: { trigger: n, start: 'top 90%', once: true } }));
+      // Los comparadores se mueven solos una vez, para mostrar que se pueden deslizar.
+      $$('.comparador', pagina).forEach((c) => {
+        const o = { v: 50 };
+        G.timeline({ scrollTrigger: { trigger: c, start: 'top 70%', once: true }, onUpdate: () => c.style.setProperty('--corte', `${o.v}%`) })
+          .to(o, { v: 78, duration: .7, ease: 'power2.inOut' }).to(o, { v: 28, duration: .9, ease: 'power2.inOut' }).to(o, { v: 50, duration: .7, ease: 'power2.inOut' });
+      });
+      if (nombre === 'proyecto') {
+        G.from('#fp-nombre', { yPercent: 40, opacity: 0, duration: 1.1, ease: 'expo.out' });
+        G.from('#fp-paleta span', { scale: 0, duration: .6, stagger: .06, ease: 'back.out(2)', delay: .3 });
+        G.from('#fp-puntos', { clipPath: 'inset(8% 8% 8% 8% round 28px)', duration: 1.3, ease: 'expo.inOut', scrollTrigger: { trigger: '#fp-puntos', start: 'top 85%', once: true } });
+      }
+      if (nombre === 'ambiente') G.from('#habitacion', { opacity: 0, duration: 1.2, ease: 'power2.out', delay: .1 });
+      $$('.pagina-cabeza .sobretitulo, .pagina-cabeza .bajada-seccion', pagina).forEach((el, i) => G.from(el, { y: 20, opacity: 0, duration: .9, ease: 'expo.out', delay: .15 + i * .1 }));
+    }, pagina);
+    aparecerConMotion('.servicio, .valor, .invitacion, .paquete, .par, .tarjeta-proyecto, .garantia, .dato-contacto, .preguntas details, .material-item', pagina);
+    primeraVez = false;
+    requestAnimationFrame(() => window.ScrollTrigger.refresh());
+  }
+
+  /* ---------- Cursor y botones magnéticos (solo con mouse) ---------- */
+  if (G && conMouse && MOVIMIENTO) {
+    raiz.classList.add('con-cursor');
+    const cursor = $('.cursor');
+    const cx = G.quickTo(cursor, 'x', { duration: .45, ease: 'power3' });
+    const cy = G.quickTo(cursor, 'y', { duration: .45, ease: 'power3' });
+    window.addEventListener('pointermove', (e) => { cx(e.clientX); cy(e.clientY); }, { passive: true });
+    let sobre = '';
+    document.addEventListener('pointerover', (e) => {
+      const ver = e.target.closest('.tarjeta-proyecto, .vitrina-foto, .invitacion, .opcion-test, .galeria-ficha button, .servicio .arco-foto');
+      const arrastrar = e.target.closest('.escenario, .comparador');
+      const texto = ver ? 'Ver' : arrastrar ? 'Mover' : '';
+      if (texto === sobre) return;
+      sobre = texto;
+      if (texto) cursor.textContent = texto;
+      G.to(cursor, { scale: texto ? 1 : 0, duration: .45, ease: texto ? 'back.out(1.8)' : 'power3.out', overwrite: 'auto' });
+    });
+    // El collage sigue un poco al mouse.
+    const collage = $('#collage');
+    $$('[data-profundidad]', collage).forEach((el) => {
+      const p = Number(el.dataset.profundidad) / 3;
+      const mx = G.quickTo(el, 'x', { duration: 1.2, ease: 'power3' });
+      const my = G.quickTo(el, 'y', { duration: 1.2, ease: 'power3' });
+      collage.addEventListener('pointermove', (e) => {
+        const r = collage.getBoundingClientRect();
+        mx(((e.clientX - r.left) / r.width - .5) * p);
+        my(((e.clientY - r.top) / r.height - .5) * p);
+      });
+      collage.addEventListener('pointerleave', () => { mx(0); my(0); });
+    });
+    // Botones que se acercan al mouse.
+    $$('.boton-marca, .boton-tinta').forEach((b) => {
+      const bx = G.quickTo(b, 'x', { duration: .5, ease: 'elastic.out(1, .5)' });
+      const by = G.quickTo(b, 'y', { duration: .5, ease: 'elastic.out(1, .5)' });
+      b.addEventListener('pointermove', (e) => { const r = b.getBoundingClientRect(); bx((e.clientX - r.left - r.width / 2) * .22); by((e.clientY - r.top - r.height / 2) * .3); });
+      b.addEventListener('pointerleave', () => { bx(0); by(0); });
+    });
+  }
+
+  /* ---------- Portada ---------- */
+  // El título termina en itálica.
+  const titulo = $('#titulo-portada');
+  const palabras = titulo.textContent.trim().split(/\s+/);
+  if (palabras.length >= 3) {
+    const n = palabras.length > 5 ? 2 : 1;
+    titulo.innerHTML = `${esc(palabras.slice(0, -n).join(' '))} <em>${esc(palabras.slice(-n).join(' '))}</em>`;
+  }
+  const claves = Object.keys(MATERIALES);
+  $('#cinta-materiales').innerHTML = [...claves, ...claves].map((k, i) => `<a class="ficha-material" href="#estilo" data-ir="estilo" data-material="${k}"${i >= claves.length ? ' aria-hidden="true" tabindex="-1"' : ''}>${textura(k)}${esc(MATERIALES[k][0])}</a>`).join('');
+  $('#vitrina').innerHTML = PROYECTOS.slice(0, 4).map((p) => `
+    <article class="vitrina-item" data-fondo="${p.fondo}">
+      <a class="vitrina-foto" href="#proyecto" data-ir="proyecto" data-proyecto="${p.id}" aria-label="Ver ${esc(p.nombre)}"><img loading="lazy" src="${FOTO(p.foto, 1100)}" alt="${esc(p.nombre)}"></a>
+      <div class="vitrina-texto">
+        <p class="sobretitulo">${esc(p.tipoNombre)} · ${esc(p.estilo)}</p>
+        <h3>${esc(p.nombre)}</h3>
+        <p>${esc(p.texto)}</p>
+        <div class="datos-linea"><span><b>${p.m2} m²</b></span><span><b>${p.semanas} semanas</b> de obra</span></div>
+        <div class="paleta">${paletaHtml(p.paleta)}</div>
+        <a class="enlace" href="#proyecto" data-ir="proyecto" data-proyecto="${p.id}">Ver el proyecto<svg class="i"><use href="#i-flecha"/></svg></a>
+      </div>
+    </article>`).join('');
+
+  // Comparadores.
+  document.addEventListener('input', (e) => {
+    if (e.target.matches('.comparador input')) e.target.closest('.comparador').style.setProperty('--corte', `${e.target.value}%`);
+  });
+
+  /* ---------- Proyectos ---------- */
+  const galeria = $('#galeria-proyectos');
+  const ALTOS = [5, 4, 6, 4, 5, 6, 4, 5];
+  galeria.innerHTML = PROYECTOS.map((p, i) => `
+    <a class="tarjeta-proyecto" href="#proyecto" data-ir="proyecto" data-proyecto="${p.id}" data-tipo="${p.tipo}" data-flip-id="${p.id}">
+      <span class="foto"><img loading="lazy" src="https://images.unsplash.com/photo-${p.foto}?auto=format&fit=crop&w=800&h=${ALTOS[i] * 160}&q=70" width="800" height="${ALTOS[i] * 160}" alt="${esc(p.nombre)}"><span class="tipo">${esc(p.tipoNombre)}</span></span>
+      <h3>${esc(p.nombre)}</h3>
+      <span class="meta"><span>${esc(p.estilo)}</span><span>${p.m2} m² · ${p.semanas} sem.</span></span>
+    </a>`).join('');
+  $$('#filtro-proyectos button').forEach((b) => b.addEventListener('click', () => {
+    $$('#filtro-proyectos button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    const tarjetas = $$('.tarjeta-proyecto', galeria);
+    const estado = ANIMAR && window.Flip ? window.Flip.getState(tarjetas) : null;
+    tarjetas.forEach((t) => { t.style.display = b.dataset.v === 'todos' || t.dataset.tipo === b.dataset.v ? '' : 'none'; });
+    if (estado) window.Flip.from(estado, { duration: .7, ease: 'expo.inOut', absolute: true, stagger: .03, onEnter: (els) => G.fromTo(els, { opacity: 0, scale: .9 }, { opacity: 1, scale: 1, duration: .6 }), onLeave: (els) => G.to(els, { opacity: 0, scale: .9, duration: .4 }), onComplete: () => window.ScrollTrigger.refresh() });
+  }));
+
+  /* ---------- Ficha de proyecto ---------- */
+  let fichaAbierta = PROYECTOS[0];
+  let galeriaActual = [];
+  function abrirFicha(id) {
+    const p = PROYECTOS.find((x) => x.id === id) || PROYECTOS[0];
+    fichaAbierta = p;
+    $('#fp-nombre').textContent = p.nombre;
+    $('#fp-texto').textContent = p.texto;
+    $('#fp-paleta').innerHTML = paletaHtml(p.paleta);
+    $('#fp-datos').innerHTML = [['Ambiente', p.tipoNombre], ['Superficie', `${p.m2} m²`], ['Obra', `${p.semanas} semanas`], ['Estilo', p.estilo]].map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('');
+    $('#fp-foto').src = FOTO(p.foto, 1800);
+    $('#fp-foto').alt = p.nombre;
+    $$('#fp-puntos .punto, #fp-puntos .globo').forEach((x) => x.remove());
+    $('#fp-puntos').insertAdjacentHTML('beforeend', p.puntos.map(([x, y, k], i) => `<button type="button" class="punto" style="left:${x}%;top:${y}%" data-k="${k}" data-i="${i}" aria-expanded="false" aria-label="${esc(MATERIALES[k][0])}">+</button>`).join(''));
+    $('#fp-materiales').innerHTML = [...new Set(p.puntos.map(([, , k]) => k))].map((k) => `<div class="material-item">${textura(k)}<span><b>${esc(MATERIALES[k][0])}</b><small>${esc(MATERIALES[k][2])}</small></span></div>`).join('');
+    $('#fp-despues').src = FOTO(p.foto, 1600);
+    $('#fp-antes').src = FOTO(p.antes, 1600);
+    $('#fp-comparador').style.setProperty('--corte', '50%');
+    $('#fp-comparador input').value = 50;
+    galeriaActual = [p.foto, ...p.galeria];
+    $('#fp-galeria').innerHTML = p.galeria.map((g, i) => `<button type="button" data-i="${i + 1}" aria-label="Ver la foto ${i + 1}"><img loading="lazy" src="${FOTO(g, 1100)}" alt=""></button>`).join('');
+    const consultar = $('#fp-consultar');
+    if (consultar) consultar.href = linkWhatsapp(`Hola, vi el proyecto "${p.nombre}" (${p.tipoNombre.toLowerCase()}, estilo ${p.estilo.toLowerCase()}) y quiero algo así.`);
+    const i = PROYECTOS.indexOf(p);
+    const ant = PROYECTOS[(i - 1 + PROYECTOS.length) % PROYECTOS.length];
+    const sig = PROYECTOS[(i + 1) % PROYECTOS.length];
+    $('#fp-otros').innerHTML = `<a href="#proyecto" data-ir="proyecto" data-proyecto="${ant.id}"><small>Anterior</small><b>${esc(ant.nombre)}</b></a><a href="#proyecto" data-ir="proyecto" data-proyecto="${sig.id}"><small>Siguiente</small><b>${esc(sig.nombre)}</b></a>`;
+  }
+  $('#fp-puntos').addEventListener('click', (e) => {
+    const b = e.target.closest('.punto');
+    const caja = $('#fp-puntos');
+    $$('.globo', caja).forEach((g) => g.remove());
+    const abierto = b && b.getAttribute('aria-expanded') === 'true';
+    $$('.punto', caja).forEach((x) => x.setAttribute('aria-expanded', 'false'));
+    if (!b || abierto) return;
+    b.setAttribute('aria-expanded', 'true');
+    const [nombre, clase, texto] = MATERIALES[b.dataset.k];
+    const g = document.createElement('div');
+    g.className = 'globo';
+    g.setAttribute('role', 'status');
+    g.innerHTML = `<span class="textura ${clase}"></span><b>${esc(nombre)}</b><small>${esc(texto)}</small>`;
+    const x = parseFloat(b.style.left);
+    const y = parseFloat(b.style.top);
+    g.style.left = x > 60 ? 'auto' : `calc(${x}% + 1.6rem)`;
+    g.style.right = x > 60 ? `calc(${100 - x}% + 1.6rem)` : 'auto';
+    g.style.top = y > 55 ? 'auto' : `calc(${y}% - 1rem)`;
+    g.style.bottom = y > 55 ? `calc(${100 - y}% - 1rem)` : 'auto';
+    caja.append(g);
+    if (M && MOVIMIENTO) M.animate(g, { opacity: [0, 1], scale: [.85, 1] }, { type: 'spring', stiffness: 260, damping: 18 });
+  });
+  const ventana = $('#ventana-foto');
+  let fotoActual = 0;
+  const verFoto = (i) => {
+    fotoActual = (i + galeriaActual.length) % galeriaActual.length;
+    $('#vf-img').src = FOTO(galeriaActual[fotoActual], 1800);
+    $('#vf-texto').textContent = `${fichaAbierta.nombre} · ${fotoActual + 1} de ${galeriaActual.length} · imagen de ejemplo`;
+  };
+  $('#fp-galeria').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-i]');
+    if (!b) return;
+    verFoto(Number(b.dataset.i));
+    if (ventana.showModal) ventana.showModal(); else ventana.setAttribute('open', '');
+  });
+  $('#vf-ant').addEventListener('click', () => verFoto(fotoActual - 1));
+  $('#vf-sig').addEventListener('click', () => verFoto(fotoActual + 1));
+  ventana.addEventListener('click', (e) => { if (e.target === ventana || e.target.closest('[data-cerrar]')) (ventana.close ? ventana.close() : ventana.removeAttribute('open')); });
+  ventana.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') verFoto(fotoActual - 1); if (e.key === 'ArrowRight') verFoto(fotoActual + 1); });
+
+  /* ---------- Antes y después ---------- */
+  $('#pares').innerHTML = PARES.map(([t, x, antes, despues]) => `
+    <article class="par">
+      <div class="comparador"><img loading="lazy" src="${FOTO(despues, 1200)}" alt="Después: ${esc(t)}"><img class="antes" loading="lazy" src="${FOTO(antes, 1200)}" alt="Antes: ${esc(t)}"><span class="etiqueta e-antes">Antes</span><span class="etiqueta e-despues">Después</span><span class="linea"></span><span class="tirador"><svg class="i"><use href="#i-flechas"/></svg></span><input type="range" min="0" max="100" value="50" aria-label="Comparar antes y después: ${esc(t)}"></div>
+      <h3>${esc(t)}</h3><p>${esc(x)}</p>
+    </article>`).join('');
+
+  /* ---------- Test de estilo ---------- */
+  const puntos = {};
+  let ronda = 0;
+  $('#test-progreso').innerHTML = RONDAS.map(() => '<span></span>').join('');
+  function pintarRonda() {
+    $$('#test-progreso span').forEach((s, i) => s.classList.toggle('hecho', i < ronda));
+    $('#test-pregunta').textContent = `${ronda + 1} de ${RONDAS.length} · ¿Cuál gusta más?`;
+    $('#test-opciones').innerHTML = RONDAS[ronda].map(([k, id]) => `<button type="button" class="opcion-test" data-k="${k}"><img src="${FOTO(id, 800)}" alt=""><span>Esta</span></button>`).join('');
+    if (M && MOVIMIENTO) $$('#test-opciones .opcion-test').forEach((b, i) => M.animate(b, { opacity: [0, 1], y: [30, 0] }, { delay: i * .08, type: 'spring', stiffness: 140, damping: 18 }));
+  }
+  $('#test-opciones').addEventListener('click', (e) => {
+    const b = e.target.closest('.opcion-test');
+    if (!b) return;
+    puntos[b.dataset.k] = (puntos[b.dataset.k] || 0) + 1;
+    ronda += 1;
+    if (ronda < RONDAS.length) { pintarRonda(); return; }
+    const orden = Object.keys(ESTILOS).sort((a, c) => (puntos[c] || 0) - (puntos[a] || 0));
+    mostrarEstilo(orden[0]);
+  });
+  function mostrarEstilo(k) {
+    const e = ESTILOS[k];
+    $('#test').hidden = true;
+    $('#test-resultado').hidden = false;
+    $('#re-foto').src = FOTO(e.foto, 900);
+    $('#re-nombre').innerHTML = `<em>${esc(e.nombre)}</em>`;
+    $('#re-texto').textContent = e.texto;
+    $('#re-paleta').innerHTML = paletaHtml(e.paleta);
+    $('#re-materiales').textContent = `Materiales: ${e.materiales.map((m) => MATERIALES[m][0].toLowerCase()).join(', ')}.`;
+    const consultar = $('#re-consultar');
+    if (consultar) consultar.href = linkWhatsapp(`Hola, hice el test de estilo de la web y me salió ${e.nombre}. Quiero un proyecto para mi casa en este estilo.`);
+    e.materiales.forEach((m) => agregarAlTablero(m, { animar: false }));
+    if (ANIMAR) {
+      G.from('#test-resultado .arco-foto', { clipPath: 'inset(100% 0% 0% 0% round 999px 999px 0 0)', duration: 1.3, ease: 'expo.inOut' });
+      G.from('#test-resultado .resultado-estilo > div:last-child > *', { y: 30, opacity: 0, duration: .9, stagger: .07, ease: 'expo.out', delay: .3 });
+    }
+  }
+  $('#re-repetir').addEventListener('click', () => {
+    Object.keys(puntos).forEach((k) => delete puntos[k]);
+    ronda = 0;
+    $('#test').hidden = false;
+    $('#test-resultado').hidden = true;
+    pintarRonda();
+  });
+  pintarRonda();
+
+  /* ---------- Moodboard ---------- */
+  const tablero = [];
+  $('#biblioteca').innerHTML = claves.map((k) => `<button type="button" class="muestra" data-k="${k}" aria-pressed="false">${textura(k)}${esc(MATERIALES[k][0])}</button>`).join('');
+  function pintarTablero() {
+    const grilla = $('#tablero');
+    const estado = ANIMAR && window.Flip ? window.Flip.getState($$('.pieza', grilla)) : null;
+    grilla.innerHTML = tablero.length ? tablero.map((k) => `<div class="pieza ${MATERIALES[k][1]}" data-flip-id="${k}"><span>${esc(MATERIALES[k][0])}</span></div>`).join('') : '<p class="tablero-vacio" style="grid-column:1/-1">Los materiales elegidos aparecen acá.</p>';
+    $$('#biblioteca .muestra').forEach((b) => b.setAttribute('aria-pressed', String(tablero.includes(b.dataset.k))));
+    $('#tablero-cuenta').textContent = `${tablero.length} de 8`;
+    if (estado) window.Flip.from(estado, { duration: .6, ease: 'expo.out', targets: $$('.pieza', grilla), onEnter: (els) => G.fromTo(els, { scale: .4, opacity: 0 }, { scale: 1, opacity: 1, duration: .6, ease: 'back.out(1.7)' }) });
+  }
+  function agregarAlTablero(k, { quitar = false } = {}) {
+    const i = tablero.indexOf(k);
+    if (i >= 0) { if (quitar) tablero.splice(i, 1); }
+    else { if (tablero.length >= 8) tablero.shift(); tablero.push(k); }
+    pintarTablero();
+  }
+  $('#biblioteca').addEventListener('click', (e) => { const b = e.target.closest('.muestra'); if (b) agregarAlTablero(b.dataset.k, { quitar: true }); });
+  $('#tablero-limpiar').addEventListener('click', () => { tablero.length = 0; pintarTablero(); });
+  $('#tablero-enviar')?.addEventListener('click', () => {
+    if (!tablero.length) { if (M) M.animate('#tablero', { x: [0, -8, 8, 0] }, { duration: .35 }); return; }
+    abrir(`Hola, armé este moodboard en la web y quiero un proyecto con estos materiales: ${tablero.map((k) => MATERIALES[k][0]).join(', ')}.`);
+  });
+  pintarTablero();
+
+  /* ---------- Ambiente en 3D (hecho con CSS) ---------- */
+  const PAREDES = [['f0ebe3', 'Cal'], ['e2d3bd', 'Arena'], ['b9c0a3', 'Salvia'], ['d1977a', 'Arcilla'], ['aebfc6', 'Azul niebla'], ['6a6863', 'Grafito']];
+  const PISOS = [
+    ['Roble claro', 'repeating-linear-gradient(90deg, hsl(32 42% 70%) 0 54px, hsl(30 36% 60%) 54px 56px)', 'hsl(32 40% 66%)'],
+    ['Nogal', 'repeating-linear-gradient(90deg, hsl(25 34% 34%) 0 54px, hsl(24 30% 25%) 54px 56px)', 'hsl(25 34% 32%)'],
+    ['Microcemento', 'radial-gradient(circle at 30% 40%, hsl(30 5% 76%), transparent 55%), radial-gradient(circle at 70% 70%, hsl(30 5% 62%), transparent 50%), hsl(30 5% 70%)', 'hsl(30 5% 70%)'],
+    ['Porcelanato', 'linear-gradient(90deg, hsl(30 6% 66%) 2px, transparent 2px) 0 0 / 112px 112px, linear-gradient(0deg, hsl(30 6% 66%) 2px, transparent 2px) 0 0 / 112px 112px, hsl(36 12% 85%)', 'hsl(36 12% 84%)'],
+    ['Damero', 'conic-gradient(hsl(40 22% 92%) 90deg, hsl(30 8% 28%) 90deg 180deg, hsl(40 22% 92%) 180deg 270deg, hsl(30 8% 28%) 270deg) 0 0 / 76px 76px', 'conic-gradient(hsl(40 22% 92%) 90deg, hsl(30 8% 28%) 90deg 180deg, hsl(40 22% 92%) 180deg 270deg, hsl(30 8% 28%) 270deg)'],
+    ['Terrazo', 'radial-gradient(circle at 20% 30%, hsl(18 50% 55%) 0 4px, transparent 5px) 0 0 / 34px 34px, radial-gradient(circle at 70% 60%, hsl(95 15% 45%) 0 3px, transparent 4px) 0 0 / 40px 40px, radial-gradient(circle at 45% 80%, hsl(30 10% 40%) 0 3px, transparent 4px) 0 0 / 28px 28px, hsl(40 25% 86%)', 'hsl(40 25% 86%)'],
+  ];
+  const SOFAS = [['e7e0d3', 'Lino'], ['b8673f', 'Terracota'], ['6f7650', 'Oliva'], ['f2efe9', 'Bouclé'], ['3e5c66', 'Petróleo']];
+  const LUCES = { manana: { sol: .55, noche: 0, nombre: 'mañana' }, tarde: { sol: 1, noche: 0, nombre: 'tarde' }, noche: { sol: 0, noche: 1, nombre: 'noche' } };
+  const amb = { pared: 0, piso: 0, sofa: 0, luz: 'tarde' };
+  const hab = $('#habitacion');
+  const sombra = (a) => `linear-gradient(rgba(0, 0, 0, ${a}), rgba(0, 0, 0, ${a}))`;
+  function caja3d({ x, y, z, w, h, d, c, clase = '' }) {
+    const cara = (ancho, alto, t, oscuro) => `<span style="width:${ancho}px;height:${alto}px;margin:${-alto / 2}px 0 0 ${-ancho / 2}px;transform:${t};background:${oscuro ? `${sombra(oscuro)}, ` : ''}var(--c)"></span>`;
+    return `<div class="caja-3d ${clase}" style="--c:${c};transform:translate3d(${x}px,${y}px,${z}px)">
+      ${cara(w, h, `translateZ(${d / 2}px)`, 0)}${cara(w, h, `rotateY(180deg) translateZ(${d / 2}px)`, .3)}
+      ${cara(d, h, `rotateY(-90deg) translateZ(${w / 2}px)`, .14)}${cara(d, h, `rotateY(90deg) translateZ(${w / 2}px)`, .2)}
+      ${cara(w, d, `rotateX(90deg) translateZ(${h / 2}px)`, -0)}</div>`;
+  }
+  hab.innerHTML = `
+    <div class="cara piso" id="h-piso"><div class="luz-piso"></div></div>
+    <div class="cara fondo"><div class="cuadro-3d"></div><div class="estante-3d"></div><div class="zocalo"></div></div>
+    <div class="cara izq"><div class="ventana-3d"></div><div class="zocalo"></div></div>
+    <div class="alfombra-3d"></div>
+    ${caja3d({ x: 0, y: 129, z: -138, w: 222, h: 42, d: 72, c: 'var(--sofa)', clase: 'sofa' })}
+    ${caja3d({ x: 0, y: 110, z: -186, w: 270, h: 80, d: 24, c: 'var(--sofa)', clase: 'sofa' })}
+    ${caja3d({ x: -123, y: 122, z: -138, w: 24, h: 56, d: 72, c: 'var(--sofa)', clase: 'sofa' })}
+    ${caja3d({ x: 123, y: 122, z: -138, w: 24, h: 56, d: 72, c: 'var(--sofa)', clase: 'sofa' })}
+    ${caja3d({ x: 10, y: 133, z: 20, w: 120, h: 34, d: 64, c: 'hsl(27 34% 38%)' })}
+    ${caja3d({ x: 200, y: 64, z: -170, w: 6, h: 172, d: 6, c: 'hsl(30 6% 20%)' })}
+    ${caja3d({ x: 200, y: -26, z: -170, w: 54, h: 38, d: 54, c: 'hsl(40 30% 90%)', clase: 'pantalla' })}
+    ${caja3d({ x: -218, y: 128, z: -176, w: 46, h: 44, d: 46, c: 'hsl(18 48% 52%)' })}
+    <svg class="planta-3d" id="planta-3d" viewBox="0 0 90 150" style="transform:translate3d(-218px,106px,-176px)"><g fill="hsl(110 22% 34%)"><path d="M45 150 C 40 110, 10 100, 6 70 C 22 78, 38 96, 45 120Z"/><path d="M45 150 C 50 104, 80 96, 86 64 C 70 74, 52 92, 45 118Z"/><path d="M45 150 C 44 96, 30 50, 44 6 C 56 44, 52 100, 45 150Z" fill="hsl(105 25% 40%)"/><path d="M45 140 C 30 120, 14 112, 2 104 C 18 100, 36 110, 45 126Z" fill="hsl(115 20% 30%)"/><path d="M45 140 C 60 118, 76 110, 90 98 C 74 96, 56 108, 45 124Z" fill="hsl(100 22% 38%)"/></g></svg>
+    <div class="lampara-luz" style="transform:translate3d(200px,-20px,-160px)"></div>`;
+  const pintarColores = (id, lista, k, nombreFn) => {
+    $(id).innerHTML = lista.map((x, i) => `<button type="button" class="color" data-i="${i}" aria-pressed="${i === amb[k]}" aria-label="${esc(nombreFn(x))}" style="background:${x[1].startsWith?.('repeating') || x[1].includes?.('gradient') ? x[2] : color(x[0])}"></button>`).join('');
+  };
+  pintarColores('#c-paredes', PAREDES, 'pared', (x) => x[1]);
+  pintarColores('#c-sofa', SOFAS, 'sofa', (x) => x[1]);
+  $('#c-piso').innerHTML = PISOS.map((x, i) => `<button type="button" class="color" data-i="${i}" aria-pressed="${i === amb.piso}" aria-label="${esc(x[0])}" style="background:${x[2]}"></button>`).join('');
+  function aplicarAmbiente({ suave = true } = {}) {
+    const pared = color(PAREDES[amb.pared][0]);
+    const sofa = color(SOFAS[amb.sofa][0]);
+    const luz = LUCES[amb.luz];
+    const destino = { '--pared': pared, '--sofa': sofa, '--sol': luz.sol, '--noche': luz.noche };
+    if (ANIMAR && suave) G.to(hab, { ...destino, duration: .8, ease: 'power2.out' });
+    else Object.entries(destino).forEach(([k, v]) => hab.style.setProperty(k, v));
+    const escenario = $('#escenario');
+    escenario.style.setProperty('--noche', luz.noche);
+    $('#h-piso').style.background = PISOS[amb.piso][1];
+    $('#c-paredes-nombre').textContent = PAREDES[amb.pared][1];
+    $('#c-piso-nombre').textContent = PISOS[amb.piso][0];
+    $('#c-sofa-nombre').textContent = `Sofá ${SOFAS[amb.sofa][1].toLowerCase()}`;
+    [['#c-paredes', 'pared'], ['#c-piso', 'piso'], ['#c-sofa', 'sofa']].forEach(([id, k]) => $$(`${id} button`).forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.i) === amb[k]))));
+    $$('#c-luz button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === amb.luz)));
+    const enviar = $('#c-enviar');
+    if (enviar) enviar.href = linkWhatsapp(`Hola, armé este ambiente en la web: paredes ${PAREDES[amb.pared][1].toLowerCase()}, piso ${PISOS[amb.piso][0].toLowerCase()}, sofá ${SOFAS[amb.sofa][1].toLowerCase()}, con luz de ${luz.nombre}. Quiero un proyecto así.`);
+  }
+  [['#c-paredes', 'pared'], ['#c-piso', 'piso'], ['#c-sofa', 'sofa']].forEach(([id, k]) => $(id).addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; amb[k] = Number(b.dataset.i); aplicarAmbiente(); }));
+  $('#c-luz').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; amb.luz = b.dataset.v; aplicarAmbiente(); });
+  $('#c-azar').addEventListener('click', () => {
+    amb.pared = Math.floor(Math.random() * PAREDES.length);
+    amb.piso = Math.floor(Math.random() * PISOS.length);
+    amb.sofa = Math.floor(Math.random() * SOFAS.length);
+    aplicarAmbiente();
+    if (M && MOVIMIENTO) M.animate('#habitacion', { opacity: [.6, 1] }, { duration: .5 });
+  });
+  // Girar el ambiente arrastrando.
+  const giro = { rx: -14, ry: -24 };
+  const meta = { ...giro };
+  let escala = 1;
+  const VISTAS = { frente: { rx: -14, ry: -24 }, ventana: { rx: -10, ry: -54 }, arriba: { rx: -58, ry: -30 } };
+  function ajustarHabitacion() {
+    const r = $('#escenario').getBoundingClientRect();
+    if (!r.width) return;
+    escala = Math.min(1, r.width / 720, r.height / 520);
+    pintarGiro();
+  }
+  function pintarGiro() {
+    hab.style.transform = `scale(${escala}) rotateX(${giro.rx}deg) rotateY(${giro.ry}deg)`;
+    const planta = $('#planta-3d');
+    planta.style.transform = `translate3d(-218px,106px,-176px) rotateY(${-giro.ry}deg) rotateX(${-giro.rx * .3}deg)`;
+    const pantalla = $('.pantalla > span', hab);
+    const base = $('#escenario').getBoundingClientRect();
+    if (pantalla && base.width) { const r = pantalla.getBoundingClientRect(); $('#brillo').style.transform = `translate(${r.left + r.width / 2 - base.left}px, ${r.top + r.height / 2 - base.top}px) scale(${escala})`; }
+  }
+  const escenario = $('#escenario');
+  let arrastre = null;
+  escenario.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; arrastre = [e.clientX, e.clientY, meta.rx, meta.ry]; escenario.setPointerCapture(e.pointerId); $('#pista-3d').style.opacity = '0'; });
+  escenario.addEventListener('pointermove', (e) => {
+    if (!arrastre) return;
+    meta.ry = Math.max(-64, Math.min(8, arrastre[3] + (e.clientX - arrastre[0]) * .25));
+    meta.rx = Math.max(-62, Math.min(-4, arrastre[2] - (e.clientY - arrastre[1]) * .2));
+    if (G) G.to(giro, { ...meta, duration: .6, ease: 'power3.out', overwrite: true, onUpdate: pintarGiro }); else { Object.assign(giro, meta); pintarGiro(); }
+  });
+  const soltar = () => { arrastre = null; };
+  escenario.addEventListener('pointerup', soltar);
+  escenario.addEventListener('pointercancel', soltar);
+  $$('.vistas-3d button').forEach((b) => b.addEventListener('click', () => {
+    $$('.vistas-3d button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    Object.assign(meta, VISTAS[b.dataset.vista]);
+    if (G && MOVIMIENTO) G.to(giro, { ...meta, duration: 1.3, ease: 'expo.inOut', overwrite: true, onUpdate: pintarGiro }); else { Object.assign(giro, meta); pintarGiro(); }
+  }));
+  new ResizeObserver(ajustarHabitacion).observe(escenario);
+  aplicarAmbiente({ suave: false });
+  ajustarHabitacion();
+
+  /* ---------- Servicios y precios ---------- */
+  let paqueteElegido = '';
+  $$('[data-precio="asesoria"]').forEach((el) => { el.firstChild.nodeValue = dinero(T.asesoria); });
+  $$('[data-precio="proyecto"]').forEach((el) => { el.firstChild.nodeValue = dinero(T.proyecto); });
+  $$('[data-precio="minimo"]').forEach((el) => { el.textContent = dinero(T.minimo); });
+  $$('[data-precio="llave"]').forEach((el) => { el.firstChild.nodeValue = '12 %'; });
+
+  /* ---------- Presupuesto de reforma ---------- */
+  const AMBIENTES = [
+    ['living', `${palabra('Living', 'Living')} y comedor`, 'general', 28, true, 3], ['cocina', 'Cocina', 'cocina', 12, true, 5], ['bano', 'Baño', 'bano', 5, true, 4],
+    ['principal', 'Dormitorio principal', 'general', 16, false, 2], ['dormitorio', 'Dormitorio', 'general', 12, false, 2], ['toilette', 'Toilette', 'bano', 2.5, false, 2],
+  ];
+  const TRABAJOS = [['demolicion', 'Demolición y tabiques', .1], ['electrica', 'Electricidad nueva', .12], ['agua', 'Cañerías nuevas', .1], ['pisos', 'Pisos nuevos', .12], ['muebles', 'Muebles a medida', .18], ['iluminacion', 'Iluminación de diseño', .07], ['pintura', 'Pintura completa', .05]];
+  const estadoCalc = Object.fromEntries(AMBIENTES.map(([k, , , m2, on]) => [k, { m2, on }]));
+  $('#ambientes-calc').innerHTML = AMBIENTES.map(([k, n, tipo]) => `
+    <div class="fila-amb" data-k="${k}">
+      <input type="checkbox" aria-label="Incluir ${esc(n)}">
+      <span><b>${esc(n)}</b><small>${tipo === 'general' ? 'Terminaciones, piso y pintura' : tipo === 'cocina' ? 'Muebles, mesada, revestimientos e instalaciones'.replace('mesada', palabra('mesada', 'mesada')) : 'Revestimientos, sanitarios, grifería e instalaciones'}</small></span>
+      <span class="m2"><button type="button" data-d="-1" aria-label="Menos metros">−</button><output>0 m²</output><button type="button" data-d="1" aria-label="Más metros">+</button></span>
+    </div>`).join('');
+  $('#calc-trabajos').innerHTML = TRABAJOS.map(([k, n]) => `<button type="button" class="chip" data-v="${k}" aria-pressed="${['demolicion', 'pisos', 'pintura'].includes(k)}">${esc(n)}</button>`).join('');
+  $('#ambientes-calc').addEventListener('click', (e) => {
+    const fila = e.target.closest('.fila-amb');
+    if (!fila) return;
+    const s = estadoCalc[fila.dataset.k];
+    const b = e.target.closest('button[data-d]');
+    if (b) { const paso = s.m2 < 6 ? .5 : 1; s.m2 = Math.max(1, Math.min(120, s.m2 + Number(b.dataset.d) * paso)); }
+    else if (e.target.matches('input')) s.on = e.target.checked;
+    else if (!e.target.closest('.m2')) s.on = !s.on;
+    calcularReforma();
+  });
+  $('#calc-trabajos').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); calcularReforma(); } });
+  ['#calc-nivel', '#calc-diseno'].forEach((g) => $(g).addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; $$(`${g} button`).forEach((x) => x.setAttribute('aria-pressed', String(x === b))); calcularReforma(); }));
+  const anterior = { obra: 0, diseno: 0 };
+  function numeroAnimado(el, clave, valor, formato) {
+    const nodo = el.firstChild;
+    if (!ANIMAR) { nodo.nodeValue = formato(valor); anterior[clave] = valor; return; }
+    const o = { v: anterior[clave] || valor };
+    G.to(o, { v: valor, duration: .7, ease: 'power3.out', overwrite: true, onUpdate: () => { nodo.nodeValue = formato(o.v); } });
+    anterior[clave] = valor;
+  }
+  function calcularReforma() {
+    const nivel = Number($('#calc-nivel [aria-pressed="true"]').dataset.v);
+    const trabajos = $$('#calc-trabajos [aria-pressed="true"]').map((b) => b.dataset.v);
+    const conDiseno = $('#calc-diseno [aria-pressed="true"]').dataset.v === 'con';
+    let obra = 0;
+    let m2Total = 0;
+    const activos = [];
+    AMBIENTES.forEach(([k, n, tipo, , , semanas]) => {
+      const s = estadoCalc[k];
+      const fila = $(`.fila-amb[data-k="${k}"]`);
+      fila.classList.toggle('activo', s.on);
+      fila.classList.toggle('inactivo', !s.on);
+      fila.querySelector('input').checked = s.on;
+      fila.querySelector('output').textContent = `${String(s.m2).replace('.', ',')} m²`;
+      if (!s.on) return;
+      const extra = trabajos.reduce((a, t) => { const pct = TRABAJOS.find((x) => x[0] === t)[2]; return a + (tipo === 'general' ? pct : t === 'agua' || t === 'electrica' ? 0 : pct * .5); }, 0);
+      obra += s.m2 * T[tipo][nivel] * (1 + extra);
+      m2Total += s.m2;
+      activos.push([n, semanas]);
+    });
+    const ordenados = activos.map(([, s]) => s).sort((a, b) => b - a);
+    const semanas = ordenados.length ? Math.round(ordenados[0] + ordenados.slice(1).reduce((a, s) => a + s * .45, 0) + (trabajos.includes('muebles') ? 1 : 0)) : 0;
+    const diseno = conDiseno ? Math.max(T.minimo, m2Total * T.proyecto) + obra * .08 : obra * .06;
+    const rango = (n) => (n ? `${dinero(redondo(n * .9))} a ${dinero(redondo(n * 1.1))}` : '—');
+    numeroAnimado($('#calc-total'), 'obra', obra, rango);
+    numeroAnimado($('#calc-diseno-total'), 'diseno', diseno, (n) => (n ? dinero(redondo(n)) : '—'));
+    $('#calc-detalle').textContent = activos.length ? `${String(m2Total).replace('.', ',')} m² en ${activos.length === 1 ? 'un ambiente' : `${activos.length} ambientes`}, terminación ${['esencial', 'media', 'premium'][nivel]}` : 'Elegir al menos un ambiente';
+    $('#calc-semanas').textContent = semanas ? `unas ${semanas} semanas` : '—';
+    // Cronograma por gremio, en semanas.
+    const S = Math.max(semanas, 1);
+    const hay = (t) => trabajos.includes(t);
+    const humedos = activos.some(([n]) => /cocina|baño|toilette/i.test(n));
+    const filas = [
+      hay('demolicion') && ['Demolición', 0, Math.max(1, S * .12)],
+      (hay('electrica') || hay('agua') || humedos) && ['Instalaciones', S * .1, S * .25],
+      ['Albañilería', S * .2, S * .3],
+      (hay('pisos') || humedos) && ['Pisos y revestimientos', S * .42, S * .25],
+      hay('muebles') && ['Muebles a medida', S * .55, S * .3],
+      ['Pintura', S * .78, S * .14],
+      ['Montaje y limpieza', S * .9, S * .1],
+    ].filter(Boolean);
+    $('#calc-crono').innerHTML = semanas ? filas.map(([n, d, l]) => `<div class="crono-fila"><span>${esc(n)}</span><span class="crono-pista"><span style="left:${(d / S) * 100}%;width:${Math.min(100 - (d / S) * 100, (l / S) * 100)}%"></span></span></div>`).join('') + `<div class="crono-semanas"><span>Semana 1</span><span>Semana ${S}</span></div>` : '';
+    if (ANIMAR && semanas) G.from('#calc-crono .crono-pista span', { scaleX: 0, transformOrigin: 'left', duration: .6, stagger: .05, ease: 'expo.out' });
+    const enviar = $('#calc-enviar');
+    if (enviar) enviar.href = linkWhatsapp([
+      'Hola, quiero un presupuesto de reforma:',
+      ...activos.map(([n]) => { const k = AMBIENTES.find((a) => a[1] === n)[0]; return `- ${n}: ${String(estadoCalc[k].m2).replace('.', ',')} m²`; }),
+      `Terminación ${['esencial', 'media', 'premium'][nivel]}${trabajos.length ? `, con ${trabajos.map((t) => TRABAJOS.find((x) => x[0] === t)[1].toLowerCase()).join(', ')}` : ''}.`,
+      conDiseno ? 'Con proyecto de interiorismo.' : 'Solo la obra.',
+      `La web me estimó ${rango(obra)} de obra y unas ${semanas} semanas.`,
+    ].join('\n'));
+  }
+  calcularReforma();
+
+  /* ---------- Visita con calendario ---------- */
+  const hoy = new Date();
+  hoy.setHours(0, 0, 0, 0);
+  let mesVisto = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
+  let diaElegido = null;
+  const limite = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + 45);
+  function pintarCalendario() {
+    const mes = mesVisto.toLocaleDateString(LOCALE, { month: 'long' });
+    $('#cal-mes').textContent = `${mes.charAt(0).toUpperCase()}${mes.slice(1)} ${mesVisto.getFullYear()}`;
+    const inicio = (mesVisto.getDay() + 6) % 7;
+    const diasMes = new Date(mesVisto.getFullYear(), mesVisto.getMonth() + 1, 0).getDate();
+    const cabeza = ['lu', 'ma', 'mi', 'ju', 'vi', 'sá', 'do'].map((d) => `<span class="dia-sem">${d}</span>`).join('');
+    let celdas = '<span></span>'.repeat(inicio);
+    for (let d = 1; d <= diasMes; d++) {
+      const f = new Date(mesVisto.getFullYear(), mesVisto.getMonth(), d);
+      const libre = f > hoy && f <= limite && f.getDay() !== 0;
+      const elegido = diaElegido && f.getTime() === diaElegido.getTime();
+      celdas += `<button type="button" data-d="${d}" ${libre ? '' : 'disabled'} aria-pressed="${Boolean(elegido)}" aria-label="${f.toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' })}">${d}</button>`;
+    }
+    $('#cal-grilla').innerHTML = cabeza + celdas;
+    $('#cal-ant').disabled = mesVisto <= new Date(hoy.getFullYear(), hoy.getMonth(), 1);
+    $('#cal-sig').disabled = new Date(mesVisto.getFullYear(), mesVisto.getMonth() + 1, 1) > limite;
+  }
+  $('#cal-ant').addEventListener('click', () => { mesVisto = new Date(mesVisto.getFullYear(), mesVisto.getMonth() - 1, 1); pintarCalendario(); });
+  $('#cal-sig').addEventListener('click', () => { mesVisto = new Date(mesVisto.getFullYear(), mesVisto.getMonth() + 1, 1); pintarCalendario(); });
+  $('#cal-grilla').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-d]');
+    if (!b || b.disabled) return;
+    diaElegido = new Date(mesVisto.getFullYear(), mesVisto.getMonth(), Number(b.dataset.d));
+    $('#v-error').hidden = true;
+    pintarCalendario();
+  });
+  ['#cal-horas', '#v-modo', '#v-tipo'].forEach((g) => $(g).addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; $$(`${g} button`).forEach((x) => x.setAttribute('aria-pressed', String(x === b))); $('#v-error').hidden = true; }));
+  $('#v-enviar')?.addEventListener('click', () => {
+    const hora = $('#cal-horas [aria-pressed="true"]')?.dataset.v;
+    if (!diaElegido || !hora) { $('#v-error').hidden = false; if (M) M.animate('.calendario', { x: [0, -8, 8, 0] }, { duration: .35 }); return; }
+    const tipo = $('#v-tipo [aria-pressed="true"]')?.dataset.v;
+    abrir([
+      `Hola, quiero agendar una visita ${$('#v-modo [aria-pressed="true"]').dataset.v} el ${diaElegido.toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' })} a las ${hora}.`,
+      tipo ? `Es para ${tipo}${$('#v-zona').value.trim() ? `, en ${$('#v-zona').value.trim()}` : ''}.` : $('#v-zona').value.trim() ? `Zona: ${$('#v-zona').value.trim()}.` : '',
+      paqueteElegido ? `Me interesa: ${paqueteElegido}.` : '',
+      $('#v-nombre').value.trim() ? `Mi nombre es ${$('#v-nombre').value.trim()}.` : '',
+      $('#v-notas').value.trim(),
+    ].filter(Boolean).join('\n'));
+  });
+  pintarCalendario();
+
+  window.addEventListener('load', () => window.ScrollTrigger?.refresh());
+  mostrar('inicio', { foco: false });
+})();
+</script>
+</body>
+</html>
