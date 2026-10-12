@@ -288,7 +288,7 @@ function agregarLeads(lista) {
   const nuevos = [];
   for (const l of lista) {
     if (!l?.id || !l.nombre || E.leads[l.id]) continue;
-    E.leads[l.id] = { ...l, creado: ahora(), auditoria: null, analisis: null, pipeline: pipelineNuevo() };
+    E.leads[l.id] = { ...l, creado: ahora(), encontrado_por: E.ajustes.quien || null, auditoria: null, analisis: null, pipeline: pipelineNuevo() };
     nuevos.push(l.id);
   }
   return nuevos;
@@ -519,8 +519,9 @@ function plantillaDe(lead) {
   return buscar(elegida) || (asignada?.activa ? asignada : null) || plantillaAutomatica(lead);
 }
 // Al preparar los mensajes cada negocio queda con una plantilla fija (analisis.plantilla). Entre las que empatan se
-// turnan: le toca la que menos negocios tiene, así las del mismo rubro se reparten parejo.
-function asignarPlantillas(lista) {
+// turnan: le toca la que menos negocios tiene, así las del mismo rubro se reparten parejo. mantener: al rehacer un
+// mensaje, el negocio sigue con la que tenía si todavía es de las que le tocan.
+function asignarPlantillas(lista, { mantener = false } = {}) {
   const usos = {};
   const preparando = new Set(lista.map((l) => l.id));
   for (const l of leads()) {
@@ -534,7 +535,8 @@ function asignarPlantillas(lista) {
     if (!p && elegida !== 'basica') {
       const opciones = mejoresPara(l);
       const inicio = opciones.length ? giro(l.id, opciones.length) : 0;
-      p = [...opciones.slice(inicio), ...opciones.slice(0, inicio)].sort((a, b) => (usos[a.id] || 0) - (usos[b.id] || 0))[0] || null;
+      p = (mantener && opciones.find((x) => x.id === l.analisis?.plantilla))
+        || [...opciones.slice(inicio), ...opciones.slice(0, inicio)].sort((a, b) => (usos[a.id] || 0) - (usos[b.id] || 0))[0] || null;
     }
     if (p) usos[p.id] = (usos[p.id] || 0) + 1;
     asignadas.set(l.id, p);
@@ -617,6 +619,10 @@ function filaPlanilla(l) {
     Notas: notas.map((n) => `${fechaHora(n.fecha)} ${n.quien ? `${n.quien}: ` : ''}${n.texto}`).join(' | '),
     Demo: demo,
     'Mensaje WhatsApp': an ? (an.mensaje_whatsapp || '').replaceAll('{DEMO_URL}', demo) : '',
+    'Mensaje preparado': an ? fechaHora(an.creado) : '',
+    'Preparó': an?.quien || '',
+    'Plantilla de la demo': an ? plantillaDe(l)?.nombre || 'Demo básica' : '',
+    Textos: an ? origenTextos(an).t : '',
     Creado: fechaHora(l.creado),
     Actualizado: actualizadoLead(l),
     ID: l.id,
@@ -668,6 +674,180 @@ async function enviarPlanilla(forzar) {
 }
 const estadoPlanilla = () => (PLANILLA.error ? `Último envío con error: ${PLANILLA.error}`
   : PLANILLA.ultimo ? `Último envío: ${new Date(PLANILLA.ultimo).toLocaleString('es-AR')}.` : 'Todavía no se mandó nada.');
+
+/* ---------- trazabilidad: qué se hizo con cada negocio, cuándo, con qué plantilla y dónde quedó ---------- */
+// "hoy 14:32", "ayer 9:05" o "12/10 14:32". En una oración (frase), "hoy a las 14:32" o "el 12/10 a las 14:32".
+function cuandoCorto(iso, frase = false) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  const hora = `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
+  const dia = fechaLocal(d) === hoy() ? 'hoy' : fechaLocal(d) === enDias(-1) ? 'ayer' : d.toLocaleDateString('es-AR', { day: 'numeric', month: 'numeric', ...(d.getFullYear() === new Date().getFullYear() ? {} : { year: '2-digit' }) });
+  if (!frase) return `${dia} ${hora}`;
+  return `${/^\d/.test(dia) ? `el ${dia}` : dia} a las ${hora}`;
+}
+const nombresDe = (lista, max = 4) => {
+  const n = lista.map((l) => l.nombre);
+  return n.length <= max ? n.join(', ') : `${n.slice(0, max).join(', ')} y ${num(n.length - max)} más`;
+};
+
+// De dónde sale la plantilla de su demo: la de su rubro, la de su categoría, la general (para cualquier rubro) o ninguna.
+const NIVEL_PLANTILLA = { rubro: 'de su rubro', categoria: 'de su categoría', general: 'la general', basica: 'sin plantilla' };
+function nivelPlantilla(l, p) {
+  if (!p) return 'basica';
+  const cat = NICHOS[l.nicho]?.cat;
+  return p.rubros?.includes(l.nicho) ? 'rubro' : cat && p.categorias?.includes(cat) ? 'categoria' : 'general';
+}
+function textoPlantilla(l, p = plantillaDe(l)) {
+  const rubro = nombreNicho(l.nicho);
+  if (!p) return l.demo?.plantilla === 'basica' ? 'elegida a mano' : `${rubro} no tiene plantilla`;
+  const nivel = nivelPlantilla(l, p);
+  const por = nivel === 'rubro' ? 'la de su rubro' : `la ${nivel === 'categoria' ? 'de su categoría' : 'general'}: ${rubro} no tiene una propia`;
+  return `${por}${l.demo?.plantilla === p.id ? ', elegida a mano' : ''}`;
+}
+// Quién escribió los textos del mensaje y de la demo.
+function origenTextos(an) {
+  if (!an) return null;
+  if (an.modelo === 'plantilla') return { ia: false, t: an.error ? 'textos base (Claude falló)' : 'textos base del rubro, sin Claude' };
+  if (String(an.modelo || '').endsWith('+plantilla')) return { ia: false, t: 'textos base (Claude no los devolvió)' };
+  return { ia: true, t: 'textos escritos por Claude para este negocio' };
+}
+// Qué tan hecha a medida está su demo: la plantilla de su rubro y los textos escritos para él. null: sin mensaje.
+function adaptacion(l, p = plantillaDe(l)) {
+  if (!l.analisis) return null;
+  const nivel = nivelPlantilla(l, p);
+  const propia = nivel === 'rubro';
+  const ia = origenTextos(l.analisis).ia;
+  const otra = nivel === 'basica' ? 'la demo básica (su rubro no tiene plantilla)' : 'una plantilla que no es de su rubro';
+  if (propia && ia) return { clase: 'a-medida', t: 'A su medida', x: 'Plantilla de su rubro y textos escritos por Claude para este negocio.' };
+  if (propia) return { clase: 'a-medias', t: 'A medias', x: 'Plantilla de su rubro, pero con sus textos de ejemplo: de este negocio solo tiene el nombre, el contacto y la ciudad.' };
+  if (ia) return { clase: 'a-medias', t: 'A medias', x: `Textos escritos por Claude para este negocio, pero sobre ${otra}.` };
+  return { clase: 'generica', t: 'Genérica', x: `Textos base, iguales para todo el rubro, sobre ${otra}.` };
+}
+const chipAdaptacion = (ad) => (ad ? `<span class="chip ${ad.clase}" title="${esc(ad.x)}">${ad.t}</span>` : '');
+
+// Lo que hace falta una sola vez por pantalla: el orden de Contactar y los que esperan un batch.
+const colaContactar = () => new Map(listosParaContactar(leads().filter((l) => filtroResponsable(l, 'mios'))).sort((a, b) => prioridad(b) - prioridad(a)).map((l, i) => [l.id, i]));
+const contextoTraza = () => ({ cola: colaContactar(), batch: enBatchPendiente() });
+// Dónde está cada negocio ahora: la pantalla donde aparece (href) o la pestaña de Seguimiento (pestana).
+function dondeEsta(l, ctx = contextoTraza()) {
+  const p = l.pipeline;
+  if (p.etapa === 'nuevo') {
+    if (!l.auditoria) return { t: 'Falta revisar su web (paso 2)', href: '#auditar' };
+    if (ctx.batch.has(l.id)) return { t: 'Esperando el batch de Claude (paso 3)', href: '#analizar' };
+    if (prioridad(l) < umbral()) return { t: `Debajo de la prioridad mínima (${umbral()}): no se contacta` };
+    if (!l.analisis) return { t: 'Prioritario sin mensaje (paso 3)', href: '#analizar' };
+    if (p.responsable && p.responsable !== E.ajustes.quien) return { t: `Para contactar: lo tiene ${p.responsable}`, pestana: 'contactar' };
+    const i = ctx.cola.get(l.id) ?? 0;
+    return i < tamanoLote() ? { t: `En Contactar ahora (puesto ${i + 1})`, href: '#lote' }
+      : { t: `En la fila para contactar (puesto ${i + 1}, en unos ${cuenta(Math.floor(i / tamanoLote()) + 1, 'día', 'días')})`, pestana: 'contactar' };
+  }
+  if (p.etapa === 'contactado') {
+    const cuando = p.contactado_el ? ` el ${new Date(`${p.contactado_el}T12:00`).toLocaleDateString('es-AR', { day: 'numeric', month: 'numeric' })}` : '';
+    if (p.proximo && p.proximo <= hoy() && l.analisis) return { t: `Contactado${cuando}: el seguimiento es hoy`, href: '#lote' };
+    return { t: `Contactado${cuando}${p.proximo ? `: seguimiento el ${new Date(`${p.proximo}T12:00`).toLocaleDateString('es-AR', { day: 'numeric', month: 'numeric' })}` : ', sin más seguimientos'}`, pestana: 'contactados' };
+  }
+  if (['respondio', 'llamada', 'propuesta'].includes(p.etapa)) return { t: `En conversación: ${NOMBRE_ETAPA[p.etapa]}`, pestana: 'conversacion' };
+  if (p.etapa === 'ganado') return { t: 'Cliente', pestana: 'clientes' };
+  return { t: `Descartado: ${NOMBRE_ETAPA[p.etapa]}`, pestana: 'descartados' };
+}
+// En Seguimiento abre la pestaña justa con el negocio buscado (lo resuelve el clic en data-planilla-buscar).
+const enlaceDonde = (l, d) => (d.pestana ? `<a href="#planilla" data-planilla-buscar="${esc(l.id)}" data-pestana-ir="${d.pestana}">${esc(d.t)}</a>`
+  : d.href ? `<a href="${d.href}">${esc(d.t)}</a>` : esc(d.t));
+
+// El recorrido de un negocio, de punta a punta: cuándo se encontró, se revisó, se preparó y se contactó, y quién.
+function recorrido(l) {
+  const a = l.auditoria;
+  const an = l.analisis;
+  const p = l.pipeline;
+  const pasos = [];
+  if (l.creado) pasos.push({ f: l.creado, q: l.encontrado_por, t: l.fuente === 'csv' ? 'Importado de un CSV' : `Encontrado en Google Maps${l.busqueda ? ` buscando "${l.busqueda}"` : ''}` });
+  if (a?.auditado) pasos.push({ f: a.auditado, q: a.quien, t: `Web revisada: prioridad ${a.prioridad ?? '–'}${a.prioridad >= umbral() ? ', quedó prioritario' : `, debajo de la mínima (${umbral()})`}` });
+  if (an?.creado) {
+    const pl = an.plantilla ? PLANTILLAS.lista.find((x) => x.id === an.plantilla) : null;
+    const con = an.plantilla ? (pl ? `la plantilla ${pl.nombre}` : 'una plantilla que ya no está') : 'la demo básica';
+    pasos.push({ f: an.creado, q: an.quien, t: `Mensaje y demo preparados${an.via_batch ? ' en batch' : ''}, con ${con} y ${origenTextos(an).t}` });
+  }
+  if (l.demo?.actualizado) pasos.push({ f: l.demo.actualizado, t: 'Demo cambiada a mano (plantilla, color o logo)' });
+  // Los cambios de etapa y de la planilla quedan en la actividad con su autor: acá van los de este negocio.
+  for (const ev of E.eventos) if (ev.texto.startsWith(`${l.nombre}: `)) pasos.push({ f: ev.fecha, q: ev.quien, t: ev.texto.slice(l.nombre.length + 2) });
+  if (p.contactado_el && !pasos.some((x) => x.t.startsWith('Contactado'))) pasos.push({ f: `${p.contactado_el}T12:00`, dia: true, q: p.contacto_por, t: 'Contactado' });
+  const v = vistasDe(l);
+  if (v) pasos.push({ f: v.ultima, t: `Abrió su demo${v.vistas > 1 ? ` (${num(v.vistas)} veces, esta es la última)` : ''}` });
+  return pasos.sort((x, y) => new Date(x.f) - new Date(y.f));
+}
+
+// Rubros con negocios para contactar que no tienen plantilla propia en su idioma: sus demos salen con la básica o con
+// una que no es de su rubro. Primero los que más negocios tienen.
+function rubrosSinPlantilla() {
+  const grupos = {};
+  for (const l of leads()) {
+    if (l.pipeline.etapa !== 'nuevo' || !l.auditoria || prioridad(l) < umbral() || l.demo?.plantilla) continue;
+    const p = plantillaDe(l);
+    if (nivelPlantilla(l, p) === 'rubro') continue;
+    const idioma = idiomaDe(l);
+    const g = (grupos[`${l.nicho}|${idioma}`] ??= { nicho: l.nicho, idioma, n: 0, conMensaje: 0, usan: new Set() });
+    g.n++;
+    if (l.analisis) g.conMensaje++;
+    g.usan.add(p ? p.nombre : 'la demo básica');
+  }
+  return Object.values(grupos).sort((a, b) => b.n - a.n);
+}
+const nombreRubroIdioma = (g) => `${nombreRubro(g.nicho)}${g.idioma === 'en' ? ' (en inglés)' : ''}`;
+// Para un rubro escrito a mano no hay plantilla propia posible: lo cubre la general.
+const botonArmar = (nicho, texto = 'Cómo armarla', clase = 'enlace-chico') => (NICHOS[nicho] ? `<button type="button" class="${clase}" data-armar-plantilla="${esc(nicho)}">${texto}</button>` : '<span class="tenue">(rubro escrito a mano: lo cubre la plantilla general)</span>');
+// Mensajes sin mandar con textos base: con Claude se pueden rehacer con los datos de cada negocio.
+const conTextosBase = () => {
+  const enBatch = enBatchPendiente();
+  return leads().filter((l) => l.analisis && l.pipeline.etapa === 'nuevo' && prioridad(l) >= umbral() && !origenTextos(l.analisis).ia && !enBatch.has(l.id))
+    .sort((a, b) => prioridad(b) - prioridad(a));
+};
+
+// Columnas de las listas de lo hecho (encontrados, revisados, preparados): cada una sabe qué mostrar de un negocio.
+const celdaFecha = (iso, quien) => (iso ? `<span class="cuando" title="${esc(fechaHora(iso))}">${esc(cuandoCorto(iso))}</span>${quien ? `<small>${esc(quien)}</small>` : ''}` : '–');
+const COL_TRAZA = {
+  encontrado: { t: 'Encontrado', c: (l) => celdaFecha(l.creado, l.encontrado_por) },
+  revisada: { t: 'Revisada', c: (l) => celdaFecha(l.auditoria?.auditado, l.auditoria?.quien) },
+  preparado: { t: 'Preparado', c: (l) => celdaFecha(l.analisis?.creado, l.analisis?.quien) },
+  negocio: { t: 'Negocio', c: (l) => `<button type="button" class="enlace-chico" data-ver="${esc(l.id)}" title="Ver el detalle">${esc(l.nombre)}</button><small>${esc(nombreNicho(l.nicho))}${l.localidad ? `, ${esc(localidadCorta(l))}` : ''}</small>` },
+  busqueda: { t: 'Cómo se encontró', c: (l) => esc(l.fuente === 'csv' ? 'Importado de un CSV' : l.busqueda || '–') },
+  web: { t: 'Su web', c: (l) => (l.web ? `<a href="${esc(l.web)}" target="_blank" rel="noopener">${esc(dominioDe(l.web))}</a>${l.auditoria ? `<small>${esc(ESTADO_WEB[l.auditoria.estado_web] || '')}</small>` : ''}` : 'Sin web') },
+  prioridad: { t: 'Prio.', num: true, c: (l) => (prioridad(l) < 0 ? '–' : `<span class="prio ${prioridad(l) >= 75 ? 'alta' : ''}">${prioridad(l)}</span>`) },
+  problemas: { t: 'Qué tiene mal', c: (l) => esc((l.auditoria?.motivos || []).slice(0, 2).join('; ') || '–') },
+  demo: { t: 'Plantilla de la demo', c: (l) => { const p = plantillaDe(l); return `${esc(p ? p.nombre : 'Demo básica')} ${chipAdaptacion(adaptacion(l, p))}<small>${esc(textoPlantilla(l, p))}</small>`; } },
+  textos: { t: 'Textos', c: (l) => esc(origenTextos(l.analisis)?.t || '–') },
+  donde: { t: 'Dónde está ahora', c: (l, ctx) => enlaceDonde(l, dondeEsta(l, ctx)) },
+  ver: { t: '', c: (l) => `<span class="acciones-fila"><button type="button" class="boton chico" data-ver="${esc(l.id)}">Detalle</button>${l.analisis ? `<button type="button" class="boton chico" data-ver-demo="${esc(l.id)}">Demo</button>` : ''}</span>` },
+};
+// Tabla de negocios con lo que se hizo con cada uno. Muestra los primeros y se puede buscar uno o ver todos (filtrarTraza).
+function tablaTraza(lista, columnas, { visibles = 15, vacio = 'Todavía no hay nada acá.' } = {}) {
+  if (!lista.length) return `<p class="vacio">${vacio}</p>`;
+  const ctx = contextoTraza();
+  const filas = lista.slice(0, 300);
+  const th = (k) => `<th${COL_TRAZA[k].num ? ' class="num"' : ''}>${COL_TRAZA[k].t}</th>`;
+  const td = (k, l) => `<td${COL_TRAZA[k].num ? ' class="num"' : ''}>${COL_TRAZA[k].c(l, ctx)}</td>`;
+  return `<div class="traza" data-traza>
+    ${filas.length > visibles ? `<div class="barra-traza"><label>Buscar un negocio<input type="search" data-traza-buscar placeholder="Nombre, rubro o localidad" autocomplete="off"></label><span class="tenue" data-traza-cuenta>Los ${num(visibles)} más recientes de ${num(filas.length)}.</span></div>` : ''}
+    <div class="tabla-scroll"><table><thead><tr>${columnas.map(th).join('')}</tr></thead>
+    <tbody>${filas.map((l, i) => `<tr data-texto="${esc(sinTildes(`${l.nombre} ${nombreNicho(l.nicho)} ${l.localidad || ''}`))}"${i >= visibles ? ' hidden' : ''}>${columnas.map((k) => td(k, l)).join('')}</tr>`).join('')}</tbody></table></div>
+    ${filas.length > visibles ? `<p><button type="button" class="boton chico" data-traza-mas data-visibles="${visibles}">Ver todos (${num(filas.length)})</button></p>` : ''}
+    ${lista.length > filas.length ? `<p class="tenue">Se muestran los 300 más recientes. El resto, en <a href="#crm">Todos los negocios</a>.</p>` : ''}
+  </div>`;
+}
+function filtrarTraza(caja) {
+  const q = sinTildes($('[data-traza-buscar]', caja)?.value || '').trim();
+  const todos = caja.dataset.todos === '1';
+  const visibles = Number($('[data-traza-mas]', caja)?.dataset.visibles || 15);
+  let n = 0;
+  for (const tr of $$('tbody tr', caja)) {
+    const coincide = !q || tr.dataset.texto.includes(q);
+    if (coincide) n++;
+    tr.hidden = !coincide || (!q && !todos && n > visibles);
+  }
+  const mas = $('[data-traza-mas]', caja);
+  if (mas) mas.hidden = todos || Boolean(q);
+  const cuentaEl = $('[data-traza-cuenta]', caja);
+  if (cuentaEl) cuentaEl.textContent = q ? (n ? `${cuenta(n, 'coincide', 'coinciden')}.` : 'Ninguno coincide.') : todos ? `Todos: ${num($$('tbody tr', caja).length)}.` : `Los ${num(visibles)} más recientes de ${num($$('tbody tr', caja).length)}.`;
+}
 
 /* ---------- tareas largas en tandas ---------- */
 let TAREA = null;
@@ -761,6 +941,8 @@ function estadoProceso() {
     porPreparar: candidatosAnalisis(false).length,
     // Listos para contactar con el mensaje y la demo de antes de las plantillas nuevas.
     viejos: listosParaContactar(mios).filter(esViejo).length,
+    // Del lote de hoy (lo que muestra Contactar), los que tienen textos base aunque ahora hay Claude.
+    baseLote: CONF?.claves.anthropic ? (() => { const cola = colaContactar(); return conTextosBase().filter((l) => (cola.get(l.id) ?? Infinity) < tamanoLote()).length; })() : 0,
     conversacion: enConversacion(L).length,
     lote: tamanoLote(),
     u: usoGoogle(),
@@ -773,6 +955,7 @@ function siguientePaso(s = estadoProceso()) {
   if (!s.L.length && CONF && !CONF.claves.google) return { id: 'config', titulo: 'Falta la clave de Google', texto: 'Sin ella no se puede buscar. Se carga en Vercel; mientras tanto se puede importar un CSV en Buscar.', boton: 'Ver qué falta' };
   if (s.viejos && !TAREA) return { id: 'inicio', accion: 'limpieza', titulo: `Rehacé ${cuenta(s.viejos, 'mensaje y demo viejos', 'mensajes y demos viejos')}`, texto: 'Están listos para contactar pero se prepararon antes de las plantillas nuevas. Antes de mandarlos, rehacelos: cada negocio queda con la plantilla de su tipo. Lo ya contactado no se toca.', boton: 'Limpiar y rehacer' };
   if (s.seg) return { id: 'lote', titulo: `Hacé ${cuenta(s.seg, 'seguimiento', 'seguimientos')}`, texto: 'Son negocios que contactaste hace unos días y no respondieron. Van primero: el segundo mensaje suele traer respuestas que el primero no trajo.', boton: 'Ir a Contactar' };
+  if (s.baseLote && !TAREA) return { id: 'analizar', bloque: 'bloque-rehacer', titulo: `Rehacé con Claude ${cuenta(s.baseLote, 'mensaje', 'mensajes')} del lote de hoy`, texto: `Están listos para mandar, pero se prepararon sin Claude: ni el mensaje ni la demo dicen algo propio del negocio. Con Claude salen con lo que dice su web (unos USD ${num(costoEstimado(s.baseLote), 2)}).`, boton: 'Ir a rehacerlos' };
   if (s.listos && faltanHoy > 0) return { id: 'lote', titulo: `Contactá ${cuenta(Math.min(s.listos, faltanHoy), 'negocio', 'negocios')}`, texto: `Ya tienen el mensaje y la demo listos. Hoy llevás ${num(s.hechosHoy)} de ${num(s.lote)}.`, boton: 'Ir a Contactar' };
   if (s.batch) return { id: 'analizar', titulo: 'Traé los mensajes del batch', texto: 'Hay un pedido a Claude en proceso. Tocá "Traer resultados": si todavía no terminó, el panel te avisa.', boton: 'Ir a Preparar mensajes' };
   if (s.sinAuditar) return { id: 'auditar', titulo: `Revisá ${cuenta(s.sinAuditar, 'web', 'webs')}`, texto: 'Son negocios encontrados que todavía no tienen prioridad. Es gratis.', boton: 'Ir a Revisar webs' };
@@ -785,7 +968,7 @@ function siguientePaso(s = estadoProceso()) {
 function estadoDePaso(id, s) {
   if (id === 'buscar') return `Hoy quedan ${num(s.u.restan)} de ${num(s.u.diario)} búsquedas`;
   if (id === 'auditar') return s.sinAuditar ? `${num(s.sinAuditar)} sin revisar` : 'Al día';
-  if (id === 'analizar') return s.batch ? 'Hay un batch en proceso' : s.porPreparar ? `${num(s.porPreparar)} prioritarios sin mensaje` : 'Al día';
+  if (id === 'analizar') return s.batch ? 'Hay un batch en proceso' : s.baseLote ? `${num(s.baseLote)} del lote para rehacer con Claude` : s.porPreparar ? `${num(s.porPreparar)} prioritarios sin mensaje` : 'Al día';
   if (id === 'lote') return `${cuenta(s.seg, 'seguimiento', 'seguimientos')} y ${num(s.listos)} listos. Hoy: ${num(s.hechosHoy)} de ${num(s.lote)}`;
   return `${num(s.conversacion)} en conversación`;
 }
@@ -798,7 +981,7 @@ function pintarNav() {
   const sig = siguientePaso(s);
   const pendientes = {
     auditar: s.sinAuditar,
-    analizar: s.batch || Math.min(s.porPreparar, Math.max(0, s.lote - s.listos)),
+    analizar: s.batch || s.baseLote || Math.min(s.porPreparar, Math.max(0, s.lote - s.listos)),
     lote: s.seg + Math.min(s.listos, Math.max(0, s.lote - s.hechosHoy)),
     planilla: s.conversacion,
   };
@@ -822,7 +1005,7 @@ function cabeceraPaso(id, extra = '') {
   const sig = siguientePaso();
   return `
   <div class="cabecera"><div><p class="paso-num">Paso ${numeroPaso(id)} de ${PROCESO.length}</p><h1>${p.t}</h1><p>${p.que}</p></div><div class="cabecera-acciones">${extra}${botonAyuda(id)}</div></div>
-  ${sig.id !== id ? `<p class="banner-proximo">Ahora conviene: <b>${esc(sig.titulo)}</b>. ${sig.accion === 'limpieza' ? `<button type="button" class="enlace-chico" data-limpieza>${esc(sig.boton)} →</button>` : `<a href="#${sig.id}">${esc(sig.boton)} →</a>`}</p>` : ''}
+  ${sig.id !== id ? `<p class="banner-proximo">Ahora conviene: <b>${esc(sig.titulo)}</b>. ${sig.accion === 'limpieza' ? `<button type="button" class="enlace-chico" data-limpieza>${esc(sig.boton)} →</button>` : `<a href="#${sig.id}"${sig.bloque ? ` data-ir-bloque="${sig.bloque}"` : ''}>${esc(sig.boton)} →</a>`}</p>` : ''}
   <details class="ayuda-paso" data-ayuda="${id}"${ayudaCerrada(id) ? '' : ' open'}>
     <summary>Cuándo usar este paso, cuándo no y sus límites</summary>
     <div class="ayuda-grilla">
@@ -869,7 +1052,8 @@ const TOURS = {
     { vista: 'inicio', el: '#avisos', titulo: 'Para tener en cuenta', texto: '<p>Lo que falta configurar o salió mal (por ejemplo, la base o la planilla de Google).</p>', opcional: true },
     { vista: 'inicio', el: '#tablero-contactos', titulo: 'Contactos que quedan', texto: '<p>De dónde salen los próximos: los listos para mandar, los prioritarios sin mensaje y las webs sin revisar. Con menos de 3 días de trabajo, toca buscar.</p>' },
     { vista: 'inicio', el: '#tablero-cupos', titulo: 'Cupos y servicios', texto: '<p>Lo que queda de las búsquedas de Google (del día y del mes), el espacio de la base y lo gastado en Claude.</p>' },
-    { vista: 'inicio', el: '#tablero-demos', titulo: 'Demos', texto: '<p>Qué plantilla usa cada demo y, si hay mensajes hechos antes de las plantillas nuevas, el botón para limpiarlos y rehacerlos.</p>' },
+    { vista: 'inicio', el: '#ultimos-preparados', titulo: 'Lo último preparado', texto: '<p>Los últimos mensajes, con la plantilla de su demo y dónde está cada negocio. "Ver todos" lleva a la lista completa.</p>', opcional: true },
+    { vista: 'inicio', el: '#tablero-demos', titulo: 'Demos', texto: '<p>Qué plantilla usa cada demo, qué rubros no tienen una propia (con el botón para armarla) y, si hay mensajes viejos o sin Claude, el botón para rehacerlos.</p>' },
   ],
   buscar: [
     { vista: 'buscar', el: '#donde-buscar', titulo: 'País y zona', texto: '<p>El país define el idioma y el tono de los mensajes. "Todas las zonas" busca en todas las ciudades de la lista (gasta más); mejor una zona por vez.</p>' },
@@ -878,17 +1062,21 @@ const TOURS = {
     { vista: 'buscar', el: '#campo-modo', titulo: 'Modo y páginas', texto: '<p><b>Muestra</b>: las 2 búsquedas principales de cada rubro y 20 resultados por búsqueda. Alcanza casi siempre. <b>Completo</b> usa todas las búsquedas del rubro y hasta 3 páginas: gasta mucho más.</p>' },
     { vista: 'buscar', el: '#resumen-busqueda', titulo: 'Cuánto gasta', texto: '<p>Cada localidad por cada búsqueda es una búsqueda de Google. Quedan 30 por día y 1.000 por mes entre los dos; el día de Google arranca a las 4 o 5 de la mañana. Si no entra, el botón no se activa.</p>' },
     { vista: 'buscar', el: '#opcion-revisar', titulo: 'Revisar al terminar', texto: '<p>Dejalo tildado: al terminar revisa las webs de los nuevos y te deja todo listo para preparar los mensajes.</p>' },
+    { vista: 'buscar', el: '#bloque-encontrados', titulo: 'Lo que se encontró', texto: '<p>Los últimos negocios encontrados, con quién los buscó, con qué búsqueda y dónde está cada uno ahora. Tocá un nombre para ver todo su recorrido.</p>' },
     { vista: 'buscar', el: '#bloque-csv', titulo: 'Importar un CSV', texto: '<p>Si conseguís una lista en otro lado (Outscraper, Apify, una planilla), se carga acá. No gasta búsquedas.</p>' },
   ],
   auditar: [
     { vista: 'auditar', el: '#pendientes-auditar', titulo: 'Qué falta revisar', texto: '<p>Los negocios encontrados que todavía no tienen prioridad.</p>' },
     { vista: 'auditar', el: '#campo-psi', titulo: 'PageSpeed', texto: '<p>Mide la velocidad real en el celular y guarda una captura que después usa Claude. Tarda unos 20 segundos por web: usalo con los pocos que vas a contactar.</p>' },
     { vista: 'auditar', el: '#btn-auditar', titulo: 'Revisar', texto: '<p>Revisa primero los que tienen más reseñas. Se puede detener en cualquier momento: lo revisado queda guardado.</p>' },
+    { vista: 'auditar', el: '#bloque-revisadas', titulo: 'Qué se revisó', texto: '<p>Cada web revisada, la última primero: qué tiene mal, la prioridad que le quedó y a dónde pasó el negocio (a Preparar mensajes o debajo de la prioridad mínima).</p>' },
   ],
   analizar: [
     { vista: 'analizar', el: '#cantidad-analizar', titulo: 'Cuántos', texto: '<p>El panel sugiere lo que falta para completar el lote de hoy. Más que eso suele ser desperdicio.</p>' },
     { vista: 'analizar', el: '#campo-modo-analisis', titulo: 'Directo o batch', texto: '<p><b>Directo</b>: listo en un minuto, para mandar hoy. <b>Batch</b>: mitad de precio, pero tarda (suele ser menos de una hora, puede llegar a 24). Ideal a la noche para el día siguiente.</p>' },
     { vista: 'analizar', el: '#costo-analisis', titulo: 'Cuánto cuesta', texto: '<p>La estimación antes de empezar. Sin clave de Claude es gratis porque se usan plantillas. El costo real queda registrado abajo, en Consumo.</p>' },
+    { vista: 'analizar', el: '#previa-analizar', titulo: 'Con qué plantilla', texto: '<p>Antes de empezar, qué plantilla le toca a cada uno y qué rubros no tienen una propia (sus demos salen genéricas). Si son muchos, conviene armar la plantilla primero.</p>', opcional: true },
+    { vista: 'analizar', el: '#bloque-preparados', titulo: 'Dónde quedó cada mensaje', texto: '<p>Todos los mensajes preparados, el último primero: cuándo y quién, con qué plantilla, si la demo está <b>a su medida</b> (plantilla de su rubro y textos de Claude) y dónde está el negocio ahora. Tocá el nombre para leer el mensaje.</p>' },
     { vista: 'analizar', el: '#bloque-batches', titulo: 'Batches', texto: '<p>Si mandaste un batch, volvé acá y tocá <b>Traer resultados</b>. Hoy te avisa cuando hay uno pendiente.</p>' },
   ],
   lote: [
@@ -904,7 +1092,7 @@ const TOURS = {
     { vista: 'planilla', el: '.hoja thead', titulo: 'Las columnas', texto: '<p>Se edita en la misma celda: estado, quién contactó, fechas, a cargo, cómo va su web y notas (Enter para guardar la nota). Tocá un título para ordenar.</p>', opcional: true },
   ],
   crm: [
-    { vista: 'crm', el: '#filtros-crm', titulo: 'Todos los negocios', texto: '<p>Los encontrados, revisados o no, con su etapa. Sirve para buscar uno puntual. Tocá cualquiera para ver su detalle, su mensaje y su demo.</p>' },
+    { vista: 'crm', el: '#filtros-crm', titulo: 'Todos los negocios', texto: '<p>Los encontrados, revisados o no, con su etapa, cuándo se preparó su mensaje, con qué plantilla y dónde está. Filtrá por paso ("Con demo genérica o a medias", por ejemplo) u ordená por lo más reciente para encontrar lo último que hiciste. Tocá cualquiera para ver su detalle y su recorrido.</p>' },
   ],
   brecha: [
     { vista: 'brecha', el: '.vista .bloque', titulo: 'Dónde hay más oportunidad', texto: '<p>Qué rubros y zonas tienen peores webs y más negocios prioritarios. Sirve para decidir qué buscar la próxima vez.</p>', opcional: true },
@@ -915,6 +1103,7 @@ const TOURS = {
     { vista: 'config', el: '#bloque-datos', titulo: 'Datos', texto: '<p>Copias de seguridad y borrado. Borrar todo pide escribir BORRAR para que no pase por error.</p>' },
   ],
   plantillas: [
+    { vista: 'plantillas', el: '#faltan-plantilla', titulo: 'Qué rubros necesitan una', texto: '<p>Los rubros con negocios para contactar que no tienen plantilla propia, el que más tiene primero. "Instrucciones para la IA" te da el pedido listo para ese rubro y "Cargar la plantilla" la sube.</p>' },
     { vista: 'plantillas', el: '#bloque-plantillas', titulo: 'Plantillas de demo', texto: '<p>Páginas completas por rubro, armadas por nosotros. La demo de cada negocio sale de la plantilla de su rubro, con su nombre, su contacto, su ciudad, los textos de su mensaje y el color de su marca.</p>' },
     { vista: 'plantillas', el: '#btn-nueva-plantilla', titulo: 'Agregar una', texto: '<p>Subí el archivo HTML, pegá el código o traela de un link. Elegí los rubros y probala con un negocio real antes de guardar.</p>' },
     { vista: 'plantillas', el: '#cobertura', titulo: 'Qué rubros tienen', texto: '<p>Cada rubro, en español y en inglés, con la plantilla que usa. Los que no tienen salen con la demo básica.</p><p>"Conviene armar primero" marca los rubros con más negocios para contactar.</p>' },
@@ -1036,6 +1225,8 @@ function tareasDeHoy(s, t) {
     { hecho: !t.abrieron.length, t: t.abrieron.length ? `Escribirles o llamar a ${cuenta(t.abrieron.length, 'negocio que abrió', 'negocios que abrieron')} su demo` : 'Nadie abrió su demo sin respuesta', x: 'Abrieron la demo y todavía no respondieron: es el mejor momento.', href: '#tablero-vistas' },
     { hecho: !s.conversacion, t: s.conversacion ? `Responder a ${cuenta(s.conversacion, 'negocio en conversación', 'negocios en conversación')}` : 'Sin conversaciones pendientes', x: 'Respondieron, hay una llamada o una propuesta en curso.', href: '#planilla' },
     { hecho: !t.viejos.length, t: t.viejos.length ? `Rehacer ${cuenta(t.viejos.length, 'mensaje y demo viejos', 'mensajes y demos viejos')}` : 'Mensajes y demos al día', x: 'Preparados antes de las plantillas nuevas: el botón los limpia y los rehace.', boton: t.viejos.length ? '<button type="button" class="boton chico" data-limpieza>Limpiar y rehacer</button>' : '' },
+    ...(CONF?.claves.anthropic ? [{ hecho: !s.baseLote, t: s.baseLote ? `Rehacer con Claude ${cuenta(s.baseLote, 'mensaje del lote de hoy', 'mensajes del lote de hoy')}` : 'El lote de hoy tiene los textos de Claude', x: `Los preparados sin Claude no dicen nada propio del negocio: conviene rehacerlos antes de mandarlos.${t.base.length > s.baseLote ? ` En total hay ${num(t.base.length)} sin mandar con textos base.` : ''}`, href: '#analizar', bloque: 'bloque-rehacer' }] : []),
+    { hecho: !t.faltan.length, t: t.faltan.length ? `Armar la plantilla de ${nombreRubroIdioma(t.faltan[0])}` : 'Los rubros que vas a contactar tienen plantilla', x: t.faltan.length ? `${cuenta(t.faltan[0].n, 'negocio para contactar sale', 'negocios para contactar salen')} con ${[...t.faltan[0].usan].join(' o ')}.${t.faltan.length > 1 ? ` Hay ${cuenta(t.faltan.length - 1, 'rubro más', 'rubros más')} sin plantilla: mirá Demos, más abajo.` : ''}` : 'Cada demo sale con la página de su rubro.', boton: t.faltan.length ? botonArmar(t.faltan[0].nicho, 'Cómo armarla', 'boton chico') : '' },
     { hecho: !faltanHoy || !t.listos, t: !faltanHoy ? 'Lote de hoy completo' : t.listos ? `Contactar ${cuenta(Math.min(faltanHoy, t.listos), 'negocio', 'negocios')} más hoy` : 'No hay mensajes listos para contactar', x: `Hoy llevás ${num(s.hechosHoy)} de ${num(s.lote)}.`, href: '#lote' },
     { hecho: t.listos >= s.lote || !s.porPreparar, t: t.listos >= s.lote ? 'Mensajes listos para el lote' : s.porPreparar ? `Preparar ${cuenta(Math.min(s.porPreparar, s.lote - t.listos), 'mensaje', 'mensajes')}` : 'No hay prioritarios sin mensaje', x: 'Que siempre haya al menos un lote listo.', href: '#analizar' },
     { hecho: !s.sinAuditar, t: s.sinAuditar ? `Revisar ${cuenta(s.sinAuditar, 'web', 'webs')}` : 'Webs revisadas', x: 'Gratis: les pone la prioridad.', href: '#auditar' },
@@ -1045,7 +1236,7 @@ function tareasDeHoy(s, t) {
   return `<section class="bloque tareas" id="tareas" aria-labelledby="t-tareas">
     <h2 id="t-tareas">Qué hay que hacer${pendientes ? ` <span class="chip">${num(pendientes)} pendientes</span>` : ' <span class="chip ganado">todo al día</span>'}</h2>
     <ol>${tareas.map((x) => `<li class="${x.hecho ? 'hecho' : ''}"><span class="tilde" aria-hidden="true">${x.hecho ? '✓' : ''}</span>
-      <div><b>${x.href && !x.hecho ? `<a href="${x.href}">${esc(x.t)}</a>` : esc(x.t)}</b><span class="tenue">${esc(x.x)}</span></div>${x.hecho ? '' : x.boton || ''}</li>`).join('')}</ol>
+      <div><b>${x.href && !x.hecho ? `<a href="${x.href}"${x.bloque ? ` data-ir-bloque="${x.bloque}"` : ''}>${esc(x.t)}</a>` : esc(x.t)}</b><span class="tenue">${esc(x.x)}</span></div>${x.hecho ? '' : x.boton || ''}</li>`).join('')}</ol>
   </section>`;
 }
 
@@ -1065,6 +1256,8 @@ function datosTablero() {
     dias: (listos + porPreparar) / tamanoLote(),
     bajo: nuevos.filter((l) => l.auditoria && prioridad(l) < umbral()).length,
     viejos: L.filter(esViejo),
+    faltan: rubrosSinPlantilla(),
+    base: conTextosBase(),
     gastoMes: conCosto.filter((l) => (l.analisis.creado || '').startsWith(mes)).reduce((a, l) => a + l.analisis.costo_usd, 0),
     gastoTotal: conCosto.reduce((a, l) => a + l.analisis.costo_usd, 0),
     conCosto: conCosto.length,
@@ -1124,6 +1317,7 @@ function vistaInicio() {
     porPlantilla[p ? p.nombre : 'Demo básica'] = (porPlantilla[p ? p.nombre : 'Demo básica'] || 0) + 1;
   }
   const filasPlantillas = Object.entries(porPlantilla).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([nombre, n]) => ({ t: nombre, n }));
+  const preparados = L.filter((l) => l.analisis).sort((a, b) => (b.analisis.creado || '').localeCompare(a.analisis.creado || ''));
 
   return `
   <div class="cabecera"><div><h1>Hola${E.ajustes.quien ? `, ${esc(E.ajustes.quien)}` : ''}</h1><p>Lo que conviene hacer ahora y cómo viene todo. Si dudás, tocá el botón del próximo paso.</p></div><div class="cabecera-acciones">${botonAyuda('inicio')}</div></div>
@@ -1131,7 +1325,7 @@ function vistaInicio() {
     <p class="paso-num">Tu próximo paso${numeroPaso(sig.id) ? ` · paso ${numeroPaso(sig.id)} de ${PROCESO.length}` : ''}</p>
     <h2 id="t-proximo">${esc(sig.titulo)}</h2>
     <p>${esc(sig.texto)}</p>
-    ${sig.accion === 'limpieza' ? `<button type="button" class="boton primario grande" data-limpieza>${esc(sig.boton)} →</button>` : `<a class="boton primario grande" href="#${sig.id}">${esc(sig.boton)} →</a>`}
+    ${sig.accion === 'limpieza' ? `<button type="button" class="boton primario grande" data-limpieza>${esc(sig.boton)} →</button>` : `<a class="boton primario grande" href="#${sig.id}"${sig.bloque ? ` data-ir-bloque="${sig.bloque}"` : ''}>${esc(sig.boton)} →</a>`}
   </section>
   <ol class="carril" id="carril" aria-label="Los 5 pasos">${PROCESO.map((p, i) => `<li${p.id === sig.id ? ' class="ahora"' : ''}><a href="#${p.id}"><span class="num">${i + 1}</span><b>${p.t}</b><span>${esc(estadoDePaso(p.id, s))}</span></a></li>`).join('')}</ol>
 
@@ -1146,6 +1340,10 @@ function vistaInicio() {
   </div>
 
   ${tareasDeHoy(s, t)}
+  ${preparados.length ? `<section class="bloque" id="ultimos-preparados" aria-labelledby="t-ultimos"><h2 id="t-ultimos">Lo último preparado</h2>
+    <p class="tenue">Los últimos mensajes y demos, con la plantilla que usa cada uno y dónde están ahora. Tocá el nombre para ver el mensaje. <a href="#analizar" data-ir-bloque="bloque-preparados">Ver todos</a></p>
+    ${tablaTraza(preparados.slice(0, 5), ['preparado', 'negocio', 'demo', 'donde', 'ver'], { visibles: 5 })}
+  </section>` : ''}
   ${avisos.length ? `<section class="bloque" id="avisos"><h2>Para tener en cuenta</h2><ul class="acciones-sugeridas">${avisos.map((a) => `<li>${a}</li>`).join('')}</ul></section>` : ''}
 
   <div class="grilla-tablero">
@@ -1167,7 +1365,12 @@ function vistaInicio() {
   <div class="grilla-tablero">
     <section class="bloque" id="tablero-demos" aria-labelledby="t-demos"><h2 id="t-demos">Demos</h2>
       ${t.viejos.length ? `<div class="limpieza"><p><b>${cuenta(t.viejos.length, 'mensaje y demo hechos', 'mensajes y demos hechos')} antes de las plantillas nuevas.</b> Ninguno se mandó todavía: conviene rehacerlos para que salgan con su plantilla.</p><button type="button" class="boton primario" data-limpieza>Limpiar y rehacer</button></div>` : '<p class="tenue">Todos los mensajes sin mandar están hechos con las plantillas actuales.</p>'}
+      ${CONF?.claves.anthropic && t.base.length ? `<div class="limpieza"><p><b>${cuenta(t.base.length, 'mensaje sin mandar tiene', 'mensajes sin mandar tienen')} textos base.</b> Se prepararon sin Claude: rehacelos para que el mensaje y la demo hablen de cada negocio.</p><a class="boton" href="#analizar" data-ir-bloque="bloque-rehacer">Rehacer con Claude</a></div>` : ''}
       ${filasPlantillas.length ? `<h3>Qué plantilla usa cada demo</h3>${barras(filasPlantillas)}<p class="tenue">Las del mismo rubro se turnan: a cada negocio le toca la de su tipo (desarrolladora, viviendas, obras para empresas) y entre las que empatan, la que menos tiene. <a href="#plantillas">Ver plantillas</a></p>` : ''}
+      <h3>Rubros sin plantilla propia</h3>
+      ${t.faltan.length ? `<ul class="lista-vistas">${t.faltan.slice(0, 6).map((g) => `<li><span><b>${esc(nombreRubroIdioma(g))}</b> ${botonArmar(g.nicho)}</span><span class="tenue">${cuenta(g.n, 'negocio para contactar', 'negocios para contactar')}${g.conMensaje ? ` (${num(g.conMensaje)} ya con mensaje)` : ''}: hoy salen con ${esc([...g.usan].join(' o '))}.</span></li>`).join('')}</ul>
+        ${t.faltan.length > 6 ? `<p class="tenue">Y ${cuenta(t.faltan.length - 6, 'rubro más', 'rubros más')}: la lista completa está en <a href="#plantillas" data-ir-bloque="faltan-plantilla">Plantillas</a>.</p>` : ''}`
+        : '<p class="tenue">Todos los negocios para contactar tienen la plantilla de su rubro.</p>'}
     </section>
     <section class="bloque" id="tablero-vistas" aria-labelledby="t-vistas"><h2 id="t-vistas">Abrieron su demo</h2>
       ${t.abrieron.length ? `<ul class="lista-vistas">${t.abrieron.slice(0, 12).map((l) => `<li><button type="button" class="enlace-chico" data-detalle="${esc(l.id)}">${esc(l.nombre)}</button><span class="tenue">${esc(textoVistas(vistasDe(l)))} ${l.pipeline.etapa === 'nuevo' ? 'Todavía no está marcado como contactado.' : ''}</span></li>`).join('')}</ul>`
@@ -1256,9 +1459,11 @@ function abrirLimpieza() {
     try {
       $('#limp-prog').hidden = false;
       const r = await prepararMensajes(lista, { batch, id: 'limp' });
-      registrar(`Limpieza de mensajes viejos: ${lista.length} rehechos${batch ? ' (batch enviado)' : ''}`);
+      registrar(`Limpieza de mensajes viejos: ${lista.length} rehechos${batch ? ' (batch enviado)' : ''}: ${nombresDe(lista)}`);
       guardar();
-      $('#limp-fin').innerHTML = `<p><b>${batch ? `Batch enviado con ${cuenta(lista.length, 'negocio', 'negocios')}: traé los resultados en Preparar mensajes en un rato.` : `Listo: ${cuenta(lista.length, 'mensaje rehecho', 'mensajes rehechos')}${r.conIA ? ` (${num(r.conIA)} con Claude)` : ''}.`}</b>${r.cancelada ? ' Se detuvo antes de terminar: lo que falta sigue en la lista.' : ''}</p><a class="boton primario" href="#lote" data-cerrar-limpieza>Ir a Contactar →</a>`;
+      $('#limp-fin').innerHTML = `<p><b>${batch ? `Batch enviado con ${cuenta(lista.length, 'negocio', 'negocios')}: traé los resultados en Preparar mensajes en un rato.` : `Listo: ${cuenta(lista.length, 'mensaje rehecho', 'mensajes rehechos')}${r.conIA ? ` (${num(r.conIA)} con Claude)` : ''}.`}</b>${r.cancelada ? ' Se detuvo antes de terminar: lo que falta sigue en la lista.' : ''}</p>
+        ${batch ? '' : tablaTraza(lista.filter((l) => E.leads[l.id]), ['negocio', 'demo', 'textos', 'donde'], { visibles: 8 })}
+        <a class="boton primario" href="#lote" data-cerrar-limpieza>Ir a Contactar →</a>`;
       $('#limp-fin').hidden = false;
       aviso('Mensajes y demos al día.');
     } catch (err) { aviso(err.message); pintar(); }
@@ -1360,6 +1565,7 @@ function vistaBuscar() {
         <label>Páginas por búsqueda<select name="paginas">${['1', '2', '3'].map((n) => `<option${s.paginas === n ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
       </div>
       <label class="check" id="opcion-revisar"><input type="checkbox" name="revisar"${s.revisar ? ' checked' : ''}> Al terminar, revisar las webs de los negocios nuevos (paso 2, gratis)</label>
+      <p id="plantillas-busqueda" class="resumen" hidden></p>
       <p id="resumen-busqueda" class="resumen" aria-live="polite"></p>
       <div class="fila">
         <button class="boton primario" type="submit" id="btn-buscar">Buscar</button>
@@ -1368,6 +1574,10 @@ function vistaBuscar() {
     </form>
     ${bloqueProgreso('bus')}
     <div id="bus-fin" class="fin-tarea" hidden></div>
+  </section>
+  <section class="bloque" id="bloque-encontrados"><h2>Últimos negocios encontrados</h2>
+    <p class="tenue">Los más nuevos primero, con quién los buscó, con qué búsqueda y dónde está cada uno ahora. Tocá el nombre para ver su detalle.</p>
+    ${tablaTraza(leads().filter((l) => l.creado).sort((a, b) => b.creado.localeCompare(a.creado)), ['encontrado', 'negocio', 'busqueda', 'web', 'prioridad', 'donde'], { vacio: 'Todavía no se buscó nada.' })}
   </section>
   <section class="bloque" id="bloque-csv">
     <h2>Importar un CSV</h2>
@@ -1417,6 +1627,11 @@ function montarBuscar() {
     else { texto = `Va a usar ${cuenta(llamadas, 'búsqueda', 'búsquedas')} de Google. ${cupo}`; entra = true; }
     $('#resumen-busqueda').textContent = texto;
     $('#resumen-busqueda').classList.toggle('alerta', !entra && Boolean(n));
+    // Los rubros elegidos que no tienen plantilla propia en el idioma de la búsqueda: sus demos salen genéricas.
+    const sinPlantilla = s.rubros.filter((k) => !plantillasDelRubro(k, idioma).some((p) => p.rubros?.includes(k)));
+    const avisoPl = $('#plantillas-busqueda');
+    avisoPl.hidden = !sinPlantilla.length;
+    avisoPl.innerHTML = sinPlantilla.length ? `<b>Sin plantilla propia${idioma === 'en' ? ' en inglés' : ''}:</b> ${sinPlantilla.map((k) => `${esc(nombreRubro(k))}${plantillasDelRubro(k, idioma).length ? ' (sale con la de su categoría o la general)' : ' (sale con la demo básica)'} ${botonArmar(k)}`).join(', ')}. Se puede buscar igual, pero conviene armarla antes de preparar los mensajes.` : '';
     $('#btn-buscar').disabled = Boolean(TAREA) || !entra;
     return { s, consultas, paginas, llamadas, entra };
   };
@@ -1472,7 +1687,7 @@ function montarBuscar() {
         if (r.limite && TAREA && !TAREA.cancelar) { TAREA.cancelar = true; cortada = true; log('bus', 'Se llegó al límite de búsquedas: la búsqueda se detuvo. Lo que falta, mañana.'); }
       } catch (err) { log('bus', err.message); }
     }, (h, t) => progreso('bus', h, t, `Buscando: ${h} de ${t}. ${cuenta(nuevos.length, 'negocio nuevo', 'negocios nuevos')}.`));
-    registrar(`Búsqueda en ${PAISES[pais].nombre} (${donde}): ${nuevos.length} negocios nuevos${cancelada ? ' (detenida)' : ''}`);
+    registrar(`Búsqueda en ${PAISES[pais].nombre} (${donde}): ${nuevos.length} negocios nuevos${cancelada ? ' (detenida)' : ''}${nuevos.length ? `: ${nombresDe(nuevos.map((id) => E.leads[id]).filter(Boolean))}` : ''}`);
     guardar();
     // Conducción: lo nuevo se revisa solo y queda listo para el paso 3.
     let revision = null;
@@ -1484,7 +1699,9 @@ function montarBuscar() {
       resumen();
       const fin = $('#bus-fin');
       const sig = siguientePaso();
-      fin.innerHTML = `<p><b>Listo: ${cuenta(nuevos.length, 'negocio nuevo', 'negocios nuevos')}.</b>${revision ? ` Se revisaron sus webs: ${cuenta(revision.calientes, 'quedó prioritario', 'quedaron prioritarios')}.` : ''}</p>
+      const encontrados = nuevos.map((id) => E.leads[id]).filter(Boolean).sort((a, b) => prioridad(b) - prioridad(a) || a.nombre.localeCompare(b.nombre));
+      fin.innerHTML = `<p><b>Listo: ${cuenta(nuevos.length, 'negocio nuevo', 'negocios nuevos')}.</b>${revision ? ` Se revisaron sus webs: ${cuenta(revision.calientes, 'quedó prioritario', 'quedaron prioritarios')} (los de prioridad ${umbral()} o más pasan a Preparar mensajes).` : ' Sus webs todavía no se revisaron.'}${nuevos.length ? ' Estos son, de mayor a menor prioridad:' : ' Los que aparecieron ya estaban en la lista.'}</p>
+        ${encontrados.length ? tablaTraza(encontrados, ['negocio', 'web', 'prioridad', 'problemas', 'donde'], { visibles: 10 }) : ''}
         <a class="boton primario" href="#${sig.id}">Siguiente: ${esc(sig.titulo)} →</a>`;
       fin.hidden = false;
     }
@@ -1498,10 +1715,12 @@ function montarBuscar() {
     const { pais, idioma } = leerPais(f.get('pais'));
     const filas = leerCsv(await f.get('archivo').text());
     const lista = filas.map((fila) => filaALead(fila, { nicho: f.get('nicho'), zona: f.get('zona') || null, pais, idioma })).filter(Boolean);
-    const nuevos = agregarLeads(lista).length;
-    registrar(`Importación CSV: ${nuevos} negocios nuevos`);
+    const ids = agregarLeads(lista);
+    const nuevos = ids.length;
+    registrar(`Importación CSV: ${nuevos} negocios nuevos${nuevos ? `: ${nombresDe(ids.map((id) => E.leads[id]))}` : ''}`);
     guardar();
     aviso(`Importados ${nuevos} negocios nuevos de ${lista.length} filas. Siguiente: revisar sus webs.`);
+    mostrar({ conservarScroll: true });
   };
 }
 
@@ -1549,20 +1768,22 @@ function filaALead(fila, { nicho, zona, pais, idioma }) {
 /* ---------- Revisar webs (auditar) ---------- */
 // Revisa las webs y les pone prioridad. La usan este paso y Buscar, que revisa solo lo nuevo al terminar.
 async function revisarWebs(lista, { psi = false, id = 'aud' } = {}) {
-  let calientes = 0;
+  const revisados = [];
+  const calientes = () => revisados.filter((l) => prioridad(l) >= umbral());
   const cancelada = await enTandas(lista, psi ? 3 : 10, 3, async (tanda) => {
     try {
       const r = await api('auditar', { psi, leads: tanda.map(({ id: i, web, rating, resenas }) => ({ id: i, web, rating, resenas })) });
       for (const [i, a] of Object.entries(r.resultados)) {
         if (!E.leads[i]) continue;
-        E.leads[i].auditoria = a;
-        if (a.prioridad >= umbral()) calientes++;
+        E.leads[i].auditoria = { ...a, quien: E.ajustes.quien || null };
+        revisados.push(E.leads[i]);
       }
     } catch (err) { log(id, err.message); }
-  }, (h, t) => progreso(id, h, t, `Revisando webs: ${h} de ${t}. ${cuenta(calientes, 'prioritario', 'prioritarios')}.`));
-  registrar(`Revisión de webs: ${lista.length}, ${calientes} prioritarias${cancelada ? ' (detenida)' : ''}`);
+  }, (h, t) => progreso(id, h, t, `Revisando webs: ${h} de ${t}. ${cuenta(calientes().length, 'prioritario', 'prioritarios')}.`));
+  const prioritarios = calientes().sort((a, b) => prioridad(b) - prioridad(a));
+  registrar(`Revisión de webs: ${revisados.length}, ${prioritarios.length} prioritarias${cancelada ? ' (detenida)' : ''}${prioritarios.length ? `: ${nombresDe(prioritarios)}` : ''}`);
   guardar();
-  return { calientes, cancelada };
+  return { calientes: prioritarios.length, cancelada, revisados };
 }
 const minutosRevision = (n, psi) => Math.max(1, Math.ceil(psi ? (n * 25) / 9 / 60 : n / 60));
 
@@ -1582,6 +1803,10 @@ function vistaAuditar() {
     <p class="tenue" id="tiempo-auditar" aria-live="polite"></p>
     ${bloqueProgreso('aud')}
     <div id="aud-fin" class="fin-tarea" hidden></div>
+  </section>
+  <section class="bloque" id="bloque-revisadas"><h2>Webs revisadas</h2>
+    <p class="tenue">Las últimas primero: qué se encontró en cada web, la prioridad que le quedó y a dónde pasó el negocio. Con prioridad ${umbral()} o más va a Preparar mensajes; con menos no se contacta (la mínima se cambia en <a href="#config">Configuración</a>).</p>
+    ${tablaTraza(leads().filter((l) => l.auditoria?.auditado).sort((a, b) => b.auditoria.auditado.localeCompare(a.auditoria.auditado)), ['revisada', 'negocio', 'web', 'prioridad', 'problemas', 'donde'], { vacio: 'Todavía no se revisó ninguna web.' })}
   </section>
   ${pieDePaso('auditar')}`;
 }
@@ -1615,7 +1840,10 @@ function montarAuditar() {
       $('#btn-cancelar').hidden = true;
       pintar();
       const sig = siguientePaso();
-      $('#aud-fin').innerHTML = `<p><b>Listo: ${cuenta(r.calientes, 'negocio quedó prioritario', 'negocios quedaron prioritarios')}.</b></p><a class="boton primario" href="#${sig.id}">Siguiente: ${esc(sig.titulo)} →</a>`;
+      const revisados = r.revisados.slice().sort((a, b) => prioridad(b) - prioridad(a));
+      $('#aud-fin').innerHTML = `<p><b>Listo: ${cuenta(revisados.length, 'web revisada', 'webs revisadas')}, ${cuenta(r.calientes, 'quedó prioritaria', 'quedaron prioritarias')}.</b> Las prioritarias pasan a Preparar mensajes; el resto queda debajo de la prioridad mínima (${umbral()}). De mayor a menor prioridad:</p>
+        ${tablaTraza(revisados, ['negocio', 'web', 'prioridad', 'problemas', 'donde'], { visibles: 10 })}
+        <a class="boton primario" href="#${sig.id}">Siguiente: ${esc(sig.titulo)} →</a>`;
       $('#aud-fin').hidden = false;
     }
     aviso('Revisión terminada.');
@@ -1702,10 +1930,18 @@ function vistaAnalizar() {
   const porModelo = conCosto.reduce((a, l) => { const m = (a[l.analisis.modelo] ??= { n: 0, usd: 0, ti: 0, to: 0 }); m.n++; m.usd += l.analisis.costo_usd; m.ti += l.analisis.tokens_entrada || 0; m.to += l.analisis.tokens_salida || 0; return a; }, {});
   const modelos = CONF?.modelos?.disponibles || [];
   const conIA = Boolean(CONF?.claves.anthropic);
+  const base = conIA ? conTextosBase() : [];
   return `
   ${cabeceraPaso('analizar')}
   ${CONF && !conIA ? '<p class="nota">No hay clave de Anthropic: los mensajes salen de plantillas (gratis, pero menos personalizados). El modo batch necesita la clave.</p>' : ''}
   ${!E.ajustes.marca ? '<p class="nota">Los mensajes van a firmar "de un estudio de diseño web". Para usar el nombre del estudio, completá la <a href="#config">Marca en Configuración</a> antes de preparar.</p>' : ''}
+  ${base.length ? `<section class="limpieza" id="bloque-rehacer" aria-label="Mensajes con textos base"><p id="texto-rehacer">${textoRehacer(base.length, s.baseLote)}</p>
+    <form id="form-rehacer" class="fila">
+      <label>Cuántos<input type="number" name="cantidad" min="1" max="${base.length}" value="${Math.min(base.length, s.baseLote || tamanoLote())}"></label>
+      <label>Modo<select name="modo"><option value="directo">Directo (listo en minutos)</option><option value="batch">Batch (mitad de precio, tarda)</option></select></label>
+      <button class="boton primario" type="submit" id="btn-rehacer-claude"${TAREA ? ' disabled' : ''}>Rehacer con Claude</button>
+      <p class="resumen" id="costo-rehacer" aria-live="polite"></p>
+    </form></section>` : ''}
   <section class="bloque">
     <p id="situacion-analizar">${situacion}</p>
     <form id="form-analizar" class="fila">
@@ -1717,13 +1953,19 @@ function vistaAnalizar() {
       <button class="boton primario" type="submit" id="btn-analizar">Preparar mensajes</button>
     </form>
     <p id="costo-analisis" class="resumen" aria-live="polite"></p>
+    <div id="previa-analizar"></div>
     ${bloqueProgreso('ana')}
     <div id="ana-fin" class="fin-tarea" hidden></div>
+  </section>
+  <section class="bloque" id="bloque-preparados"><h2>Mensajes preparados</h2>
+    <p class="tenue">Los más nuevos primero: cuándo y quién lo preparó, con qué plantilla salió la demo, si está hecha a su medida y dónde está el negocio ahora. Tocá el nombre para leer el mensaje.</p>
+    <p class="tenue leyenda">${chipAdaptacion({ clase: 'a-medida', t: 'A su medida', x: '' })} plantilla de su rubro y textos de Claude. ${chipAdaptacion({ clase: 'a-medias', t: 'A medias', x: '' })} le falta una de las dos. ${chipAdaptacion({ clase: 'generica', t: 'Genérica', x: '' })} ni plantilla de su rubro ni textos de Claude.</p>
+    <div id="lista-preparados">${tablaPreparados()}</div>
   </section>
   <section class="bloque" id="bloque-batches"><h2>Batches</h2>
     <p class="tenue">Un batch suele estar listo en menos de una hora (puede tardar hasta 24). Cuando vuelvas, tocá "Traer resultados": Hoy te avisa si hay uno pendiente.</p>
     ${E.batches.length ? `<div class="tabla-scroll"><table><thead><tr><th>Enviado</th><th class="num">Negocios</th><th>Estado</th><th></th></tr></thead><tbody>
-    ${E.batches.slice().reverse().map((b) => `<tr><td>${new Date(b.creado).toLocaleString('es-AR')}</td><td class="num">${Object.keys(b.mapa).length}</td><td>${b.procesado ? 'Resultados guardados' : esc(b.estado || 'en proceso')}</td><td>${b.procesado ? '' : `<button class="boton chico" data-batch="${esc(b.id)}">Traer resultados</button>`}</td></tr>`).join('')}
+    ${E.batches.slice().reverse().map((b) => { const del = Object.values(b.mapa).map((id) => E.leads[id]).filter(Boolean); return `<tr><td>${new Date(b.creado).toLocaleString('es-AR')}</td><td class="num">${Object.keys(b.mapa).length}<small class="tenue">${esc(nombresDe(del, 3))}</small></td><td>${b.procesado ? 'Resultados guardados' : esc(b.estado || 'en proceso')}</td><td>${b.procesado ? '' : `<button class="boton chico" data-batch="${esc(b.id)}">Traer resultados</button>`}</td></tr>`; }).join('')}
     </tbody></table></div>` : '<p class="tenue">No mandaron batches todavía.</p>'}
   </section>
   <section class="bloque"><h2>Consumo</h2>
@@ -1736,18 +1978,19 @@ function vistaAnalizar() {
 // plantilla: la que se le asignó (asignarPlantillas) y queda fija para su demo; '' si salió con la demo básica.
 function guardarAnalisis(id, datos, plantilla = '') {
   if (!E.leads[id]) return;
-  E.leads[id].analisis = { ...datos, plantilla, version: VERSION_DEMO, creado: ahora() };
+  E.leads[id].analisis = { ...datos, plantilla, version: VERSION_DEMO, creado: ahora(), quien: E.ajustes.quien || null };
 }
 // Prepara el mensaje y la demo de una lista de negocios (Preparar mensajes y la limpieza). Cada uno queda con su plantilla.
 // Directo: en tandas de 3, con el progreso en el bloque "id". Batch: manda el pedido y queda pendiente en E.batches.
-async function prepararMensajes(lista, { batch = false, modelo, id = 'ana' } = {}) {
-  const asignadas = asignarPlantillas(lista);
+// mantener: cada uno sigue con la plantilla que tenía (para rehacer solo los textos).
+async function prepararMensajes(lista, { batch = false, modelo, id = 'ana', mantener = false } = {}) {
+  const asignadas = asignarPlantillas(lista, { mantener });
   const plantillaId = (lid) => asignadas.get(lid)?.id || '';
   const paraApi = (l) => leadParaApi(l, asignadas.get(l.id));
   if (batch) {
     const r = await api('analizar', { accion: 'batch-enviar', leads: lista.map(paraApi), ajustes: ajustesMensaje(), modelo });
     E.batches.push({ id: r.id, creado: ahora(), estado: r.estado, mapa: r.mapa, procesado: false, plantillas: Object.fromEntries(lista.map((l) => [l.id, plantillaId(l.id)])) });
-    registrar(`Batch enviado con ${lista.length} negocios`);
+    registrar(`Batch enviado con ${lista.length} negocios: ${nombresDe(lista)}`);
     guardar();
     return { conIA: 0, batch: true };
   }
@@ -1761,12 +2004,54 @@ async function prepararMensajes(lista, { batch = false, modelo, id = 'ana' } = {
   }, (h, total) => progreso(id, h, total, `Preparando: ${h} de ${total}.`));
   return { conIA, cancelada };
 }
+const textoRehacer = (n, delLote) => `<b>${cuenta(n, 'mensaje sin mandar tiene', 'mensajes sin mandar tienen')} textos base</b>${delLote ? `, ${num(delLote)} del lote de hoy` : ''}. Se prepararon sin Claude: ni el mensaje ni la demo dicen algo propio del negocio. Conviene rehacer solo los que vas a mandar pronto (van primero los de mayor prioridad); cada uno sigue con su plantilla.`;
+// Antes de preparar: qué plantilla le va a tocar a cada uno y qué rubros no tienen una propia.
+function previaPreparar(lista) {
+  if (!lista.length) return '';
+  const asignadas = asignarPlantillas(lista, { mantener: true });
+  const reparto = {};
+  const sinPropia = {};
+  for (const l of lista) {
+    const p = asignadas.get(l.id);
+    const k = p ? p.nombre : 'Demo básica';
+    reparto[k] = (reparto[k] || 0) + 1;
+    if (nivelPlantilla(l, p) !== 'rubro' && l.demo?.plantilla !== 'basica') sinPropia[l.nicho] = (sinPropia[l.nicho] || 0) + 1;
+  }
+  const filas = lista.map((l) => {
+    const p = asignadas.get(l.id);
+    return `<tr><td><button type="button" class="enlace-chico" data-ver="${esc(l.id)}">${esc(l.nombre)}</button><small>${esc(nombreNicho(l.nicho))}${l.localidad ? `, ${esc(localidadCorta(l))}` : ''}</small></td>
+      <td class="num">${prioridad(l)}</td><td>${esc(p ? p.nombre : 'Demo básica')}<small>${esc(textoPlantilla(l, p))}</small></td><td>${l.analisis ? `Se rehace (el anterior es ${esc(cuandoCorto(l.analisis.creado, true))})` : 'Nuevo'}</td></tr>`;
+  }).join('');
+  return `<div class="previa">
+    <p><b>Las demos van a salir con:</b> ${Object.entries(reparto).sort((a, b) => b[1] - a[1]).map(([t, n]) => `${esc(t)} (${num(n)})`).join(', ')}. ${CONF?.claves.anthropic ? 'Claude escribe el mensaje y los textos de la demo de cada uno con lo que dice su web.' : 'Sin Claude: textos base del rubro.'}</p>
+    ${Object.keys(sinPropia).length ? `<p class="aviso-plantilla"><b>Sin plantilla de su rubro:</b> ${Object.entries(sinPropia).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${esc(nombreRubro(k))} (${num(n)}) ${botonArmar(k)}`).join(', ')}. Sus demos salen con la demo básica o con una plantilla que no es de su rubro. Si vas a contactar muchos de estos, conviene armarla antes.</p>` : ''}
+    <details data-previa><summary>Ver a quiénes y con qué plantilla (${num(lista.length)})</summary>
+      <div class="tabla-scroll"><table class="traza"><thead><tr><th>Negocio</th><th class="num">Prio.</th><th>Plantilla que le toca</th><th>Mensaje</th></tr></thead><tbody>${filas}</tbody></table></div>
+    </details>
+  </div>`;
+}
+// Al terminar: cuántos salieron, cuáles fallaron y la lista de los preparados en esta tanda (desde: cuándo empezó).
+function finPreparar(lista, { conIA = 0, cancelada = false } = {}, desde = '') {
+  const hechos = lista.map((l) => E.leads[l.id]).filter((l) => l?.analisis && l.analisis.creado >= desde);
+  const fallaron = hechos.filter((l) => l.analisis.error).length;
+  $('#situacion-analizar').innerHTML = situacionAnalizar().texto;
+  $('#ana-fin').innerHTML = `<p><b>Listo: ${cuenta(hechos.length, 'mensaje preparado', 'mensajes preparados')}${CONF?.claves.anthropic ? `, ${num(conIA)} con Claude` : ''}.</b>${fallaron ? ` ${cuenta(fallaron, 'salió', 'salieron')} con textos base porque Claude falló: el motivo está arriba, en el registro.` : ''}${cancelada ? ' Se detuvo antes de terminar: lo que falta sigue para preparar.' : ''} Están en Contactar y también abajo, en Mensajes preparados.</p>
+    ${tablaTraza(hechos, ['negocio', 'demo', 'textos', 'donde', 'ver'], { visibles: 10 })}
+    <a class="boton primario" href="#lote">Siguiente: 4. Contactar →</a>`;
+  $('#ana-fin').hidden = false;
+  const listaPreparados = $('#lista-preparados');
+  if (listaPreparados) listaPreparados.innerHTML = tablaPreparados();
+}
+const tablaPreparados = () => tablaTraza(leads().filter((l) => l.analisis).sort((a, b) => (b.analisis.creado || '').localeCompare(a.analisis.creado || '')),
+  ['preparado', 'negocio', 'demo', 'textos', 'donde', 'ver'], { vacio: 'Todavía no se preparó ningún mensaje.' });
+
 function montarAnalizar() {
   const form = $('#form-analizar');
   const elegidos = () => candidatosAnalisis(form.rehacer.checked).slice(0, Math.max(0, Number(form.cantidad.value) || 0));
   // Costo antes de empezar, y el botón solo se activa si tiene sentido preparar.
   const pintar = () => {
-    const n = elegidos().length;
+    const lista = elegidos();
+    const n = lista.length;
     const batch = form.modo.value === 'batch';
     const usd = costoEstimado(n, form.modelo.value, batch);
     const bloqueado = form.forzar && !form.forzar.checked && !form.rehacer.checked;
@@ -1775,6 +2060,10 @@ function montarAnalizar() {
         : CONF?.claves.anthropic ? `${cuenta(n, 'mensaje', 'mensajes')}: costo estimado USD ${num(usd, 2)} (unos USD ${num(usd / n, 3)} por negocio${batch ? ', a mitad de precio por ser batch' : ''}).`
           : `${cuenta(n, 'mensaje', 'mensajes')} con plantillas: gratis.`;
     $('#btn-analizar').disabled = Boolean(TAREA) || !n || bloqueado;
+    // Qué plantilla le toca a cada uno, antes de gastar (se mantiene abierta la lista si estaba abierta).
+    const abierta = $('#previa-analizar [data-previa]')?.open;
+    $('#previa-analizar').innerHTML = !TAREA && n && !bloqueado ? previaPreparar(lista) : '';
+    if (abierta && $('#previa-analizar [data-previa]')) $('#previa-analizar [data-previa]').open = true;
     return { n, batch, usd };
   };
   form.oninput = pintar;
@@ -1790,24 +2079,76 @@ function montarAnalizar() {
     $('#btn-analizar').disabled = true;
     try {
       if (batch) {
-        await prepararMensajes(lista, { batch: true, modelo });
+        await prepararMensajes(lista, { batch: true, modelo, mantener: true });
         aviso('Batch enviado. Volvé en un rato y tocá "Traer resultados".');
         mostrar();
         return;
       }
+      $('#previa-analizar').innerHTML = '';
       $('#ana-prog').hidden = false;
       $('#ana-fin').hidden = true;
-      const { conIA } = await prepararMensajes(lista, { modelo });
-      registrar(`Mensajes preparados: ${lista.length} negocios (${conIA} con IA)`);
+      const desde = ahora();
+      const r = await prepararMensajes(lista, { modelo, mantener: true });
+      registrar(`Mensajes preparados para ${cuenta(lista.length, 'negocio', 'negocios')}${CONF?.claves.anthropic ? ` (${r.conIA} con Claude)` : ''}: ${nombresDe(lista)}`);
       guardar();
-      if (form.isConnected) {
-        $('#situacion-analizar').innerHTML = situacionAnalizar().texto;
-        $('#ana-fin').innerHTML = `<p><b>Listo: ${cuenta(lista.length, 'mensaje preparado', 'mensajes preparados')}.</b> Ya están en Contactar.</p><a class="boton primario" href="#lote">Siguiente: 4. Contactar →</a>`;
-        $('#ana-fin').hidden = false;
-      }
+      if (form.isConnected) finPreparar(lista, r, desde);
       aviso('Mensajes listos. Siguiente paso: Contactar.');
     } catch (err) { aviso(err.message); } finally { if (form.isConnected) pintar(); }
   };
+  // Los preparados sin Claude se rehacen con Claude, primero los de mayor prioridad y cada uno con la plantilla que tenía.
+  const formRehacer = $('#form-rehacer');
+  if (formRehacer) {
+    const aRehacer = () => conTextosBase().slice(0, Math.max(0, Number(formRehacer.cantidad.value) || 0));
+    const costoRehacer = () => {
+      const n = aRehacer().length;
+      const batch = formRehacer.modo.value === 'batch';
+      $('#costo-rehacer').textContent = n ? `${cuenta(n, 'mensaje', 'mensajes')}: unos USD ${num(costoEstimado(n, undefined, batch), 2)}${batch ? ', a mitad de precio por ser batch' : ''}. Los primeros: ${nombresDe(aRehacer(), 3)}.` : '';
+      $('#btn-rehacer-claude').disabled = Boolean(TAREA) || !n;
+    };
+    formRehacer.oninput = costoRehacer;
+    formRehacer.onchange = costoRehacer;
+    costoRehacer();
+    formRehacer.onsubmit = async (e) => {
+      e.preventDefault();
+      if (TAREA) return aviso('Hay una tarea corriendo: esperá a que termine.');
+      const lista = aRehacer();
+      const batch = formRehacer.modo.value === 'batch';
+      const usd = costoEstimado(lista.length, undefined, batch);
+      if (!lista.length) return;
+      if (usd >= 0.5 && !confirm(`Rehacer ${num(lista.length)} mensajes con Claude cuesta alrededor de USD ${num(usd, 2)}. ¿Seguir?`)) return;
+      $('#btn-rehacer-claude').disabled = true;
+      $('#btn-analizar').disabled = true;
+      try {
+        if (batch) {
+          await prepararMensajes(lista, { batch: true, mantener: true });
+          aviso('Batch enviado. Volvé en un rato y tocá "Traer resultados".');
+          mostrar();
+          return;
+        }
+        $('#previa-analizar').innerHTML = '';
+        $('#ana-prog').hidden = false;
+        $('#ana-fin').hidden = true;
+        $('#ana-prog').scrollIntoView({ block: 'center', behavior: 'smooth' });
+        const desde = ahora();
+        const r = await prepararMensajes(lista, { mantener: true });
+        registrar(`Mensajes rehechos con Claude para ${cuenta(lista.length, 'negocio', 'negocios')}: ${nombresDe(lista)}`);
+        guardar();
+        if (form.isConnected) finPreparar(lista, r, desde);
+        if (formRehacer.isConnected) {
+          const quedan = conTextosBase().length;
+          if (!quedan) $('#bloque-rehacer').remove();
+          else {
+            const { baseLote } = estadoProceso();
+            $('#texto-rehacer').innerHTML = textoRehacer(quedan, baseLote);
+            formRehacer.cantidad.max = quedan;
+            formRehacer.cantidad.value = Math.min(quedan, baseLote || tamanoLote());
+            costoRehacer();
+          }
+        }
+        aviso('Mensajes rehechos con Claude.');
+      } catch (err) { aviso(err.message); if (formRehacer.isConnected) costoRehacer(); } finally { if (form.isConnected) pintar(); }
+    };
+  }
   $('#vista').onclick = async (e) => {
     const b = e.target.closest('[data-batch]');
     if (!b) return;
@@ -1820,7 +2161,7 @@ function montarAnalizar() {
       if (r.estado !== 'ended') { aviso('Todavía está en proceso. Probá en un rato.'); guardar(); mostrar(); return; }
       for (const [id, datos] of Object.entries(r.resultados)) guardarAnalisis(id, datos, lote.plantillas?.[id] || '');
       lote.procesado = true;
-      registrar(`Batch recibido: ${Object.keys(r.resultados).length} mensajes`);
+      registrar(`Batch recibido: ${Object.keys(r.resultados).length} mensajes: ${nombresDe(Object.keys(r.resultados).map((id) => E.leads[id]).filter(Boolean))}`);
       guardar();
       aviso('Mensajes guardados. Siguiente paso: Contactar.');
       mostrar();
@@ -1864,9 +2205,12 @@ function tarjeta(l, esSeguimiento, conPais) {
   const [wa, conf] = numeroWhatsapp(l);
   const email = a.email_web || l.email;
   const problemas = (l.analisis.problemas || []).slice(0, 3);
+  const an = l.analisis;
+  const p = plantillaDe(l);
   return `<article class="tarjeta${esSeguimiento ? ' seguimiento' : ''}" data-id="${esc(l.id)}" data-seg="${esSeguimiento ? l.pipeline.intentos : ''}" data-etapa="${l.pipeline.etapa}" data-intentos="${l.pipeline.intentos || 0}">
     <header><h3>${esc(l.nombre)}</h3><span class="prio ${prioridad(l) >= 75 ? 'alta' : ''}">${prioridad(l)}</span></header>
     <p class="meta">${esc(nombreNicho(l.nicho))}, ${esc(l.localidad || '')}${conPais ? ` (${esc(paisCorto(l))})` : ''}. ${l.rating ? `${String(l.rating).replace('.', ',')} en Google (${l.resenas} reseñas). ` : ''}${a.url_final && a.estado_web === 'ok' ? `<a href="${esc(a.url_final)}" target="_blank" rel="noopener">Su web</a>. ` : 'Sin web propia. '}${esSeguimiento ? `Intento ${l.pipeline.intentos + 1} de 3.` : ''}</p>
+    <p class="origen">${chipAdaptacion(adaptacion(l, p))} Mensaje preparado ${esc(cuandoCorto(an.creado, true))}${an.quien ? ` por ${esc(an.quien)}` : ''}, con ${esc(origenTextos(an).t)}. Demo: <b>${esc(p ? p.nombre : 'básica')}</b> (${esc(textoPlantilla(l, p))}).</p>
     ${vistasDe(l) ? `<p class="vio-demo">${textoVistas(vistasDe(l))}</p>` : ''}
     ${!esSeguimiento && problemas.length ? `<ul>${problemas.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}
     <label>Mensaje<textarea data-mensaje>Preparando el link de la demo…</textarea></label>
@@ -1944,27 +2288,58 @@ const opcionesFiltro = (claves, actual, nombre) => [...new Set([...claves, actua
 const filtroRubro = (actual) => `<label>Rubro<select name="nicho"><option value="">Todos</option>${opcionesFiltro(leads().map((l) => l.nicho), actual, nombreNicho)}</select></label>`;
 const filtroPais = (actual) => (variosPaises() || actual ? `<label>País<select name="pais"><option value="">Todos</option>${opcionesFiltro(leads().map(paisDe), actual, (k) => PAISES[k]?.nombre || k)}</select></label>` : '');
 
+// En qué paso está cada negocio, para filtrar.
+const PASOS_CRM = {
+  sin_revisar: ['Sin revisar su web', (l) => !l.auditoria],
+  sin_mensaje: ['Prioritarios sin mensaje', (l) => l.auditoria && !l.analisis && l.pipeline.etapa === 'nuevo' && prioridad(l) >= umbral()],
+  con_mensaje: ['Con mensaje, sin contactar', (l) => l.analisis && l.pipeline.etapa === 'nuevo'],
+  genericas: ['Con demo genérica o a medias', (l) => l.analisis && l.pipeline.etapa === 'nuevo' && adaptacion(l)?.clase !== 'a-medida'],
+  contactados: ['Ya contactados', (l) => l.pipeline.etapa !== 'nuevo'],
+  bajos: ['Debajo de la prioridad mínima', (l) => l.auditoria && l.pipeline.etapa === 'nuevo' && prioridad(l) < umbral()],
+};
+const recienteDe = (iso) => (a, b) => (iso(b) || '').localeCompare(iso(a) || '');
+const ORDEN_CRM = {
+  prioridad: ['Prioridad', (a, b) => prioridad(b) - prioridad(a)],
+  preparado: ['Mensaje más reciente', recienteDe((l) => l.analisis?.creado)],
+  revisado: ['Revisado más reciente', recienteDe((l) => l.auditoria?.auditado)],
+  encontrado: ['Encontrado más reciente', recienteDe((l) => l.creado)],
+  cambio: ['Último movimiento', recienteDe(actualizadoLead)],
+};
 function vistaCrm() {
   const f = JSON.parse(sessionStorage.getItem('radar-filtro-crm') || '{}');
   const texto = (f.q || '').toLowerCase();
   const conPais = variosPaises();
+  const paso = PASOS_CRM[f.paso];
+  const orden = ORDEN_CRM[f.orden] || ORDEN_CRM.prioridad;
   const lista = leads().filter((l) => (!f.etapa || l.pipeline.etapa === f.etapa) && (!f.nicho || l.nicho === f.nicho) && (!f.pais || paisDe(l) === f.pais)
-    && (!f.resp || (f.resp === '-' ? !l.pipeline.responsable : l.pipeline.responsable === f.resp))
+    && (!paso || paso[1](l)) && (!f.resp || (f.resp === '-' ? !l.pipeline.responsable : l.pipeline.responsable === f.resp))
     && (!texto || `${l.nombre} ${l.localidad} ${l.web || ''}`.toLowerCase().includes(texto)))
-    .sort((a, b) => prioridad(b) - prioridad(a));
+    .sort(orden[1]);
   const responsables = [...new Set(leads().map((l) => l.pipeline.responsable).filter(Boolean))];
+  const ctx = contextoTraza();
+  const fila = (l) => {
+    const an = l.analisis;
+    const p = an ? plantillaDe(l) : null;
+    return `<tr class="clic" data-id="${esc(l.id)}"><td><b>${esc(l.nombre)}</b><small>${esc(localidadCorta(l))}${conPais ? ` (${esc(paisCorto(l))})` : ''}</small></td><td>${esc(nombreNicho(l.nicho))}</td>
+      <td class="num">${prioridad(l) < 0 ? '–' : prioridad(l)}</td><td><span class="chip ${l.pipeline.etapa}">${NOMBRE_ETAPA[l.pipeline.etapa]}</span>${l.pipeline.responsable ? `<small>${esc(l.pipeline.responsable)}</small>` : ''}</td>
+      <td>${an ? `${esc(cuandoCorto(an.creado))}${an.quien ? `<small>${esc(an.quien)}</small>` : ''}` : '–'}</td>
+      <td>${an ? `${esc(p ? p.nombre : 'Demo básica')} ${chipAdaptacion(adaptacion(l, p))}` : '–'}</td>
+      <td>${enlaceDonde(l, dondeEsta(l, ctx))}</td></tr>`;
+  };
   return `
-  <div class="cabecera"><div><h1>Todos los negocios</h1><p>Los encontrados, revisados o no, con su etapa y responsable. Sirve para buscar uno puntual: tocalo para ver el detalle, su mensaje y su demo. El día a día está en <a href="#planilla">Seguimiento</a>.</p></div><div class="cabecera-acciones">${botonAyuda('crm')}</div></div>
+  <div class="cabecera"><div><h1>Todos los negocios</h1><p>Los encontrados, revisados o no, con su etapa, cuándo se les preparó el mensaje, con qué plantilla y dónde está cada uno. Sirve para buscar uno puntual: tocalo para ver el detalle, su mensaje, su demo y todo su recorrido. El día a día está en <a href="#planilla">Seguimiento</a>.</p></div><div class="cabecera-acciones">${botonAyuda('crm')}</div></div>
   <form id="filtros-crm" class="fila" style="margin-bottom:1rem">
     <label>Buscar<input name="q" value="${esc(f.q || '')}" placeholder="Nombre, localidad o web"></label>
+    <label>En qué paso<select name="paso"><option value="">Todos</option>${Object.entries(PASOS_CRM).map(([k, [t]]) => `<option value="${k}"${f.paso === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
     <label>Etapa<select name="etapa"><option value="">Todas</option>${ETAPAS.map((e) => `<option value="${e}"${f.etapa === e ? ' selected' : ''}>${NOMBRE_ETAPA[e]}</option>`).join('')}</select></label>
     ${filtroRubro(f.nicho)}
     ${filtroPais(f.pais)}
     <label>Responsable<select name="resp"><option value="">Todos</option><option value="-"${f.resp === '-' ? ' selected' : ''}>Sin asignar</option>${responsables.map((r) => `<option${f.resp === r ? ' selected' : ''}>${esc(r)}</option>`).join('')}</select></label>
+    <label>Ordenar por<select name="orden">${Object.entries(ORDEN_CRM).map(([k, [t]]) => `<option value="${k}"${(f.orden || 'prioridad') === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
   </form>
-  ${lista.length ? `<p class="tenue">${num(lista.length)} negocios${lista.length > 300 ? ', mostrando los 300 de mayor prioridad' : ''}.</p>
-  <div class="tabla-scroll"><table><thead><tr><th>Negocio</th><th>Rubro</th><th>Localidad</th>${conPais ? '<th>País</th>' : ''}<th class="num">Prioridad</th><th>Etapa</th><th>Responsable</th><th>Seguimiento</th></tr></thead><tbody>
-  ${lista.slice(0, 300).map((l) => `<tr class="clic" data-id="${esc(l.id)}"><td>${esc(l.nombre)}</td><td>${esc(nombreNicho(l.nicho))}</td><td>${esc(localidadCorta(l))}</td>${conPais ? `<td>${esc(paisCorto(l))}</td>` : ''}<td class="num">${prioridad(l) < 0 ? '–' : prioridad(l)}</td><td><span class="chip ${l.pipeline.etapa}">${NOMBRE_ETAPA[l.pipeline.etapa]}</span></td><td>${esc(l.pipeline.responsable || '')}</td><td>${esc(l.pipeline.proximo || '')}</td></tr>`).join('')}
+  ${lista.length ? `<p class="tenue">${num(lista.length)} negocios${lista.length > 300 ? ', mostrando los primeros 300' : ''}.</p>
+  <div class="tabla-scroll"><table class="traza"><thead><tr><th>Negocio</th><th>Rubro</th><th class="num">Prio.</th><th>Etapa</th><th>Mensaje preparado</th><th>Plantilla de la demo</th><th>Dónde está ahora</th></tr></thead><tbody>
+  ${lista.slice(0, 300).map(fila).join('')}
   </tbody></table></div>` : '<p class="vacio">No hay negocios con esos filtros.</p>'}`;
 }
 function montarCrm() {
@@ -1973,7 +2348,7 @@ function montarCrm() {
   form.onchange = aplicar;
   form.q.oninput = () => { clearTimeout(aplicar.t); aplicar.t = setTimeout(aplicar, 400); };
   form.onsubmit = (e) => { e.preventDefault(); aplicar(); };
-  $('#vista').onclick = (e) => { const tr = e.target.closest('tr[data-id]'); if (tr) abrirDetalle(tr.dataset.id); };
+  $('#vista').onclick = (e) => { const tr = e.target.closest('tr[data-id]'); if (tr && !e.target.closest('a, button')) abrirDetalle(tr.dataset.id); };
 }
 
 /* ---------- Planilla: el CRM ---------- */
@@ -2003,6 +2378,13 @@ const COLUMNAS_PLANILLA = [
     const tel = l.telefono || l.telefono_intl || '';
     return wa ? `<a href="https://wa.me/${wa}" target="_blank" rel="noopener" title="Abrir WhatsApp">${esc(tel || `+${wa}`)}</a>` : esc(tel || '–');
   } },
+  { id: 'preparado', t: 'Mensaje y demo', v: (l) => l.analisis?.creado || '', c: (l) => {
+    const an = l.analisis;
+    if (!an) return '–';
+    const p = plantillaDe(l);
+    const ad = adaptacion(l, p);
+    return `<span title="${esc(`Preparado ${cuandoCorto(an.creado, true)}${an.quien ? ` por ${an.quien}` : ''}, con ${origenTextos(an).t}. Demo: ${p ? p.nombre : 'básica'} (${textoPlantilla(l, p)}). ${ad.x}`)}">${esc(cuandoCorto(an.creado))} ${chipAdaptacion(ad)}<small>${esc(p ? p.nombre : 'Demo básica')}</small></span>`;
+  } },
   { id: 'etapa', t: 'Estado', v: (l) => ETAPAS.indexOf(l.pipeline.etapa), c: (l) => `<select data-campo="etapa" class="etapa ${l.pipeline.etapa}" aria-label="Estado">${opciones(ETAPAS.map((e) => [e, NOMBRE_ETAPA[e]]), l.pipeline.etapa)}</select>` },
   { id: 'contacto_por', t: 'Contactó', v: (l) => l.pipeline.contacto_por || '', c: (l, gente) => `<select data-campo="contacto_por" aria-label="Contactó">${opcionesGente(gente, l.pipeline.contacto_por)}</select>` },
   { id: 'contactado_el', t: 'Fecha de contacto', v: (l) => l.pipeline.contactado_el || '', c: (l) => fechaCelda('contactado_el', l.pipeline.contactado_el, 'Fecha de contacto') },
@@ -2015,7 +2397,7 @@ const COLUMNAS_PLANILLA = [
   } },
   { id: 'actualizado', t: 'Último cambio', v: (l) => l.pipeline.actualizado || '', c: (l) => `${esc(haceCuanto(l.pipeline.actualizado))}${l.pipeline.actualizado_por ? `<small>${esc(l.pipeline.actualizado_por)}</small>` : ''}` },
 ];
-const ORDEN_DESCENDENTE = ['prioridad', 'nota', 'actualizado'];
+const ORDEN_DESCENDENTE = ['prioridad', 'preparado', 'nota', 'actualizado'];
 const columnasPlanilla = () => (variosPaises() ? COLUMNAS_PLANILLA : COLUMNAS_PLANILLA.filter((c) => !c.soloVarios));
 
 function filasPlanilla() {
@@ -2115,6 +2497,8 @@ function descargarPlanilla() {
   const columnas = [
     ['Negocio', (l) => l.nombre], ['Rubro', (l) => nombreNicho(l.nicho)], ['Localidad', localidadCorta], ['País', nombrePais],
     ['Prioridad', (l) => (prioridad(l) < 0 ? '' : prioridad(l))], ['Teléfono', (l) => l.telefono || l.telefono_intl || ''], ['Web actual', (l) => l.web || ''],
+    ['Mensaje preparado', (l) => fechaHora(l.analisis?.creado)], ['Preparó', (l) => l.analisis?.quien || ''],
+    ['Plantilla de la demo', (l) => (l.analisis ? plantillaDe(l)?.nombre || 'Demo básica' : '')], ['Textos', (l) => origenTextos(l.analisis)?.t || ''],
     ['Estado', (l) => NOMBRE_ETAPA[l.pipeline.etapa]], ['Contactó', (l) => l.pipeline.contacto_por || ''], ['Fecha de contacto', (l) => l.pipeline.contactado_el || ''],
     ['Próximo seguimiento', (l) => l.pipeline.proximo || ''], ['A cargo', (l) => l.pipeline.responsable || ''],
     ['Su web nueva', (l) => (l.pipeline.web ? ESTADO_WEB_CLIENTE[l.pipeline.web] : '')],
@@ -2146,11 +2530,16 @@ async function abrirDetalle(id) {
   const vistas = vistasDe(l);
   const detectado = colorDetectado(l);
   const logoLink = /^https?:\/\//i.test(dm.logo || '') ? dm.logo : '';
+  const donde = dondeEsta(l);
+  const textos = origenTextos(an);
+  const ad = adaptacion(l, usada);
+  const pasos = recorrido(l);
   d.classList.remove('ancho');
   d.oncancel = null;
   d.innerHTML = `<div class="interior">
     <button class="boton chico cerrar" data-cerrar>Cerrar</button>
     <h2>${esc(l.nombre)}</h2>
+    <p class="donde"><b>Dónde está ahora:</b> ${enlaceDonde(l, donde)}</p>
     <dl>
       <dt>Rubro</dt><dd>${esc(nombreNicho(l.nicho))}${enfoque ? ` <span class="tenue">(${esc(nombreEnfoque(l.nicho, enfoque))})</span>` : ''}</dd>
       <dt>Localidad</dt><dd>${esc(l.localidad || '')}</dd>
@@ -2163,11 +2552,17 @@ async function abrirDetalle(id) {
       <dt>Prioridad</dt><dd>${a.prioridad ?? '–'}${a.prioridad != null ? ` (web ${a.score_oportunidad}, negocio ${a.score_valor})` : ''}</dd>
     </dl>
     ${a.motivos?.length ? `<h3>Problemas detectados</h3><ul>${a.motivos.map((m) => `<li>${esc(m)}</li>`).join('')}</ul>` : ''}
-    ${an ? `<h3>Mensaje</h3><p style="white-space:pre-wrap">${esc((an.mensaje_whatsapp || '').replaceAll('{DEMO_URL}', demo))}</p>
-      ${an.email_cuerpo ? `<details><summary>Email: ${esc(an.email_asunto)}</summary><p style="white-space:pre-wrap">${esc(an.email_cuerpo.replaceAll('{DEMO_URL}', demo))}</p></details>` : ''}
-      <p class="tenue">Generado con ${esc(an.modelo)}${an.costo_usd != null ? `, USD ${num(an.costo_usd, 4)}` : ''}.</p>` : ''}
+    <h3>Mensaje</h3>
+    ${an ? `<p class="tenue">Preparado ${esc(cuandoCorto(an.creado, true))}${an.quien ? ` por <b>${esc(an.quien)}</b>` : ''}${an.via_batch ? ', en batch' : ''}, con ${esc(textos.t)}${textos.ia ? ` (${esc(an.modelo)}${an.costo_usd != null ? `, USD ${num(an.costo_usd, 4)}` : ''})` : ''}.</p>
+      <p style="white-space:pre-wrap">${esc((an.mensaje_whatsapp || '').replaceAll('{DEMO_URL}', demo))}</p>
+      ${an.email_cuerpo ? `<details><summary>Email: ${esc(an.email_asunto)}</summary><p style="white-space:pre-wrap">${esc(an.email_cuerpo.replaceAll('{DEMO_URL}', demo))}</p></details>` : ''}`
+    : `<p class="tenue">Todavía no tiene mensaje: ${esc(donde.t.charAt(0).toLowerCase() + donde.t.slice(1))}.</p>`}
     <h3>Demo</h3>
-    <p>${demo ? `<a class="boton" href="${esc(verDemo(demo))}" target="_blank" rel="noopener">Ver demo</a> ` : ''}<span class="tenue">${usada ? `Con la plantilla <b>${esc(usada.nombre)}</b>.` : 'Demo básica.'}${demo ? '' : ' El link se arma cuando tiene mensaje (paso 3).'}${esViejo(l) ? ' Está hecha con una versión anterior: se rehace con "Limpiar y rehacer" en Hoy o con "Analizar de nuevo".' : ''}</span></p>
+    <p>${demo ? `<a class="boton" href="${esc(verDemo(demo))}" target="_blank" rel="noopener">Ver demo</a> ` : ''}Plantilla: <b>${esc(usada ? usada.nombre : 'Demo básica')}</b>, ${esc(textoPlantilla(l, usada))}.${demo ? '' : ' <span class="tenue">El link se arma cuando tiene mensaje (paso 3).</span>'}</p>
+    ${ad ? `<p>${chipAdaptacion(ad)} ${esc(ad.x)}</p>` : ''}
+    ${esViejo(l) ? '<p class="tenue">Está hecha con una versión anterior: se rehace con "Limpiar y rehacer" en Hoy o con "Analizar de nuevo".</p>' : ''}
+    ${nivelPlantilla(l, usada) !== 'rubro' && dm.plantilla !== 'basica' ? `<p class="aviso-plantilla">${esc(nombreNicho(l.nicho))} no tiene plantilla propia${idiomaDe(l) === 'en' ? ' en inglés' : ''}: cuando la armes, sus demos (y las de los demás negocios del rubro) la usan. ${botonArmar(l.nicho)}</p>` : ''}
+    ${an && !textos.ia && CONF?.claves.anthropic ? '<p class="tenue">Con "Analizar de nuevo" (abajo de todo) Claude escribe el mensaje y los textos de la demo con lo que dice su web.</p>' : ''}
     ${vistas ? `<p class="vio-demo">${textoVistas(vistas)}</p>` : ''}
     <form id="form-demo" class="fila">
       <label>Página<select name="plantilla">
@@ -2190,6 +2585,8 @@ async function abrirDetalle(id) {
       <button class="boton" type="submit">Guardar demo</button>
     </form>
     ${a.logo ? `<p class="tenue logo-web">Logo encontrado en su web: <img src="${esc(a.logo)}" alt="" loading="lazy" referrerpolicy="no-referrer"> Fijate que sea el logo y no otra imagen antes de usarlo.</p>` : ''}
+    <h3>Recorrido</h3>
+    ${pasos.length ? `<ol class="recorrido">${pasos.map((x) => `<li>${esc(x.t)}<small>${esc(x.dia ? new Date(x.f).toLocaleDateString('es-AR') : cuandoCorto(x.f))}${x.q ? `, ${esc(x.q)}` : ''}</small></li>`).join('')}</ol>` : '<p class="tenue">Sin movimientos todavía.</p>'}
     <h3>Seguimiento</h3>
     ${l.pipeline.actualizado_por ? `<p class="tenue">Último cambio: ${esc(l.pipeline.actualizado_por)}, ${esc(haceCuanto(l.pipeline.actualizado))}.</p>` : ''}
     <form id="form-detalle" class="fila">
@@ -2215,7 +2612,7 @@ async function abrirDetalle(id) {
       if (!l.auditoria) return aviso('Primero hay que auditarlo.');
       e.target.disabled = true;
       try {
-        const [p] = asignarPlantillas([l]).values();
+        const [p] = asignarPlantillas([l], { mantener: true }).values();
         const r = await api('analizar', { accion: 'directo', leads: [leadParaApi(l, p)], ajustes: ajustesMensaje() });
         guardarAnalisis(id, r.resultados[id], p?.id || ''); guardar(); abrirDetalle(id);
       } catch (err) { aviso(err.message); e.target.disabled = false; }
@@ -2352,6 +2749,7 @@ function vistaPlantillas() {
     return `${mismas.length > 1 ? `<span class="chip">${num(mismas.length)} se turnan</span> ` : ''}${mismas.map((x) => `<button type="button" class="enlace-chico" data-pl-editar="${esc(x.id)}">${esc(x.nombre)}</button>`).join(', ')}${por}`;
   };
   const cubiertos = Object.keys(NICHOS).filter((k) => plantillasDelRubro(k, 'es').length).length;
+  const faltan = rubrosSinPlantilla();
   const filas = Object.entries(CATEGORIAS).map(([kc, nc]) => `<tr class="grupo-fila"><th colspan="5">${esc(nc)}</th></tr>
     ${Object.entries(NICHOS).filter(([, n]) => n.cat === kc).map(([k, n]) => `<tr><td>${esc(n.nombre)}</td><td class="num">${num(pendientes[`${k}|es`] || 0)}${pendientes[`${k}|en`] ? ` / ${num(pendientes[`${k}|en`])} en inglés` : ''}</td><td>${celda(k, 'es')}</td><td>${celda(k, 'en')}</td>
       <td><button type="button" class="boton chico" data-pl-nueva="${k}">Agregar</button></td></tr>`).join('')}`).join('');
@@ -2361,6 +2759,15 @@ function vistaPlantillas() {
     <div class="cabecera-acciones"><button type="button" class="boton primario" id="btn-nueva-plantilla"${sinBase ? ' disabled' : ''}>Agregar plantilla</button>${botonAyuda('plantillas')}</div></div>
   ${sinBase ? '<p class="nota">Las plantillas se guardan en la base de datos compartida y falta <code>DATABASE_URL</code> en Vercel.</p>' : ''}
   ${PLANTILLAS.error ? `<p class="nota">No se pudieron traer las plantillas: ${esc(PLANTILLAS.error)}</p>` : ''}
+  <section class="bloque" id="faltan-plantilla"><h2>Rubros que necesitan plantilla</h2>
+    ${faltan.length ? `<p>Tienen negocios prioritarios para contactar, pero no una plantilla de su rubro: sus demos salen con la básica o con una que no es de su rubro. Primero los que más negocios tienen.</p>
+      <div class="tabla-scroll"><table class="traza"><thead><tr><th>Rubro</th><th class="num">Para contactar</th><th class="num">Ya con mensaje</th><th>Hoy salen con</th><th></th></tr></thead><tbody>
+      ${faltan.map((g) => `<tr><td><b>${esc(nombreRubroIdioma(g))}</b></td><td class="num">${num(g.n)}</td><td class="num">${num(g.conMensaje)}</td><td>${esc([...g.usan].join(' o '))}</td>
+        <td><span class="acciones-fila">${NICHOS[g.nicho] ? `${botonArmar(g.nicho, 'Instrucciones para la IA', 'boton chico')}<button type="button" class="boton chico" data-pl-nueva="${esc(g.nicho)}">Cargar la plantilla</button>` : botonArmar(g.nicho)}</span></td></tr>`).join('')}
+      </tbody></table></div>
+      <p class="tenue">Al cargarla, las demos de esos negocios pasan a usarla, también las de los que ya tienen mensaje. Si además querés que Claude escriba los textos para la plantilla nueva, rehacé sus mensajes en Preparar mensajes.</p>`
+    : '<p class="tenue">Todos los negocios prioritarios para contactar tienen la plantilla de su rubro.</p>'}
+  </section>
   <section class="bloque" id="bloque-plantillas"><h2>Plantillas cargadas (${num(lista.length)})</h2>
     ${lista.length ? `<div class="plantillas">${lista.map(tarjetaPlantilla).join('')}</div>` : '<p class="vacio">Todavía no hay plantillas. Armá la primera para el rubro que más vas a contactar (abajo te decimos cuál) y cargala con "Agregar plantilla".</p>'}
   </section>
@@ -2878,6 +3285,7 @@ async function mostrar({ conservarScroll = false } = {}) {
   }
   await montar?.();
   pintarNav();
+  if (!conservarScroll) irABloque();
 }
 let confPromesa = null;
 function cargarConf() {
@@ -2949,12 +3357,63 @@ window.addEventListener('hashchange', () => {
   if (TAREA) aviso('La tarea sigue corriendo en segundo plano.');
   mostrar();
 });
-// "Cómo se usa esta pantalla", "Ver el tutorial" y "Limpiar y rehacer", en cualquier lugar.
+// Para armar la plantilla de un rubro: las instrucciones para la IA, ya elegido el rubro.
+async function armarPlantilla(nicho) {
+  if ($('#detalle').open) $('#detalle').close();
+  try { sessionStorage.setItem('radar-instr-rubro', NICHOS[nicho] ? nicho : ''); } catch { /* queda el que estaba */ }
+  if (vistaActual() === 'plantillas') await mostrar(); else await irA('plantillas');
+  $('#como-plantilla')?.scrollIntoView({ block: 'start' });
+}
+// Lo que se puede tocar en cualquier pantalla: la ayuda, "Limpiar y rehacer", el detalle y la demo de un negocio, ir a
+// Seguimiento con un negocio ya buscado, armar la plantilla de un rubro y ver todo en las listas de lo hecho.
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-tour]');
   if (b) { e.preventDefault(); lanzarTour(b.dataset.tour); }
   if (e.target.closest('[data-limpieza]')) { e.preventDefault(); abrirLimpieza(); }
+  const ver = e.target.closest('[data-ver]');
+  if (ver) { e.preventDefault(); abrirDetalle(ver.dataset.ver); return; }
+  const demo = e.target.closest('[data-ver-demo]');
+  if (demo) {
+    const l = E.leads[demo.dataset.verDemo];
+    // La pestaña se abre ya (si no, el navegador la bloquea) y se lleva a la demo cuando está el link.
+    if (!l) return;
+    const w = window.open('', '_blank');
+    if (w) w.opener = null;
+    linkDemo(l).then((url) => { if (w) w.location.href = verDemo(url); else window.open(verDemo(url), '_blank', 'noopener'); })
+      .catch(() => { w?.close(); aviso('No se pudo armar el link de la demo.'); });
+    return;
+  }
+  const armar = e.target.closest('[data-armar-plantilla]');
+  if (armar) { e.preventDefault(); armarPlantilla(armar.dataset.armarPlantilla); return; }
+  const mas = e.target.closest('[data-traza-mas]');
+  if (mas) { const caja = mas.closest('[data-traza]'); caja.dataset.todos = '1'; filtrarTraza(caja); return; }
+  const enPlanilla = e.target.closest('[data-planilla-buscar]');
+  if (enPlanilla) {
+    const l = E.leads[enPlanilla.dataset.planillaBuscar];
+    if (l) sessionStorage.setItem('radar-planilla', JSON.stringify({ pestana: enPlanilla.dataset.pestanaIr || 'todos', q: l.nombre }));
+    if ($('#detalle').open) $('#detalle').close();
+    if (vistaActual() === 'planilla') { e.preventDefault(); mostrar(); }
+    return;
+  }
+  const bloque = e.target.closest('[data-ir-bloque]');
+  if (bloque) {
+    try { sessionStorage.setItem('radar-ir-bloque', bloque.dataset.irBloque); } catch { /* queda arriba de todo */ }
+    if (vistaActual() === bloque.getAttribute('href')?.slice(1)) { e.preventDefault(); irABloque(); }
+  }
+  // Un link a otra pantalla desde el detalle cierra el detalle.
+  if (e.target.closest('#detalle a[href^="#"]') && $('#detalle').open) $('#detalle').close();
 });
+document.addEventListener('input', (e) => {
+  const q = e.target.closest?.('[data-traza-buscar]');
+  if (q) filtrarTraza(q.closest('[data-traza]'));
+});
+// Después de ir a una pantalla desde un link a una parte de ella (data-ir-bloque), se baja hasta esa parte.
+function irABloque() {
+  let id = null;
+  try { id = sessionStorage.getItem('radar-ir-bloque'); sessionStorage.removeItem('radar-ir-bloque'); } catch { /* sin almacenamiento */ }
+  const el = id && document.getElementById(id);
+  if (el) el.scrollIntoView({ block: 'start' });
+}
 // Se recuerda si cerraste la ayuda de cada paso.
 document.addEventListener('toggle', (e) => {
   const d = e.target;

@@ -17,6 +17,19 @@ límites (`PROCESO` en app.js), y al terminar ofrece el siguiente. El tutorial g
 `TOURS`) arranca solo la primera vez en cada navegador y se vuelve a abrir con "Ver el tutorial" o "Cómo se usa esta
 pantalla".
 
+Trazabilidad (sección "trazabilidad" en [app.js](app.js)): cada paso deja a la vista qué hizo, cuándo, quién y a dónde fue
+cada negocio. Buscar, Revisar webs y Preparar mensajes tienen al pie la lista de lo hecho (lo último primero, con buscador:
+`tablaTraza`) y al terminar muestran la tanda recién hecha. De cada negocio se ve dónde está ahora (`dondeEsta`: en Contactar y
+en qué puesto, en la fila, esperando el batch, debajo de la prioridad mínima o la pestaña de Seguimiento, con link) y, en su
+detalle, el recorrido completo (`recorrido`: encontrado, revisado, preparado, demo cambiada, cambios de etapa, demo abierta).
+Cada mensaje guarda quién lo preparó (`analisis.quien`, igual que `auditoria.quien` y `encontrado_por`) y dice con qué
+plantilla salió su demo (la de su rubro, la de su categoría, la general o la básica) y si está **a su medida** (plantilla de
+su rubro y textos de Claude), **a medias** o es **genérica** (`adaptacion`). Antes de preparar, la vista previa dice qué
+plantilla le toca a cada uno. Los rubros con negocios para contactar sin plantilla propia (`rubrosSinPlantilla`) salen en
+Hoy, en Plantillas (con las instrucciones para la IA de ese rubro) y al elegir rubros en Buscar. Los mensajes sin mandar
+hechos sin Claude se rehacen con Claude desde Preparar mensajes (de a los que se van a mandar pronto, cada uno con su
+plantilla), y Hoy lo propone si el lote del día los tiene. Todos los negocios filtra por paso y ordena por lo más reciente.
+
 Topes para no equivocarse: una búsqueda que no entra en el cupo de Google no se puede empezar; al buscar se revisan solas
 las webs nuevas; Preparar mensajes sugiere cuántos (lo que falta para el lote del día), muestra el costo de Claude antes y
 pide confirmar si pasa de medio dólar; Contactar recuerda marcar como contactado y pregunta antes de pasar el lote del día.

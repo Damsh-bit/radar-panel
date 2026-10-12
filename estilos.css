@@ -434,6 +434,41 @@ table.hoja { border-collapse: separate; border-spacing: 0; font-size: .85rem; wi
 .lista-vistas .tenue { font-size: .84rem; }
 .vio-demo { margin: .2rem 0 .5rem; padding: .35rem .6rem; border-radius: 6px; background: var(--verde-suave); color: #155E3B; font-size: .85rem; font-weight: 600; }
 #elegir-instrucciones { margin: .6rem 0 .2rem; }
+
+/* Trazabilidad: qué se hizo con cada negocio, cuándo, con qué plantilla y dónde quedó */
+.traza td { vertical-align: middle; }
+.traza small, td small.tenue { display: block; color: var(--tinta-2); font-size: .78rem; font-weight: 400; }
+.traza .enlace-chico { margin: 0; font-size: .92rem; text-align: left; }
+.barra-traza { display: flex; flex-wrap: wrap; gap: .75rem; align-items: end; margin-bottom: .7rem; }
+.barra-traza label { flex: 0 1 18rem; }
+.barra-traza .tenue { font-size: .86rem; }
+.traza > p { margin: .6rem 0 0; }
+.fin-tarea .traza { margin-bottom: .8rem; }
+.acciones-fila { display: inline-flex; gap: .35rem; }
+.traza .cuando { white-space: nowrap; }
+.chip.a-medida { background: var(--verde-suave); color: var(--verde); }
+.chip.a-medias { background: #FFF4D6; color: #7A5A00; }
+.chip.generica { background: #F3E3E2; color: var(--rojo); }
+.leyenda .chip { margin-left: .4rem; }
+.leyenda .chip:first-child { margin-left: 0; }
+.donde { margin: .1rem 0 1rem; padding: .5rem .75rem; border-radius: 6px; background: var(--azul-suave); font-size: .9rem; }
+.tarjeta .origen { margin: -.2rem 0 .6rem; font-size: .84rem; color: var(--tinta-2); }
+.aviso-plantilla { padding: .55rem .75rem; border-radius: 6px; background: #FFF8E6; border: 1px solid #F0D99A; font-size: .88rem; }
+.previa { margin-top: .8rem; }
+.previa > p { margin: 0 0 .5rem; font-size: .92rem; }
+.previa details { margin-top: .3rem; }
+.previa summary { cursor: pointer; font-weight: 600; font-size: .9rem; color: var(--azul); }
+.previa .tabla-scroll { margin-top: .5rem; max-height: 22rem; overflow-y: auto; }
+#bloque-rehacer { margin-bottom: 1.25rem; }
+#bloque-rehacer form { flex: 1 1 100%; }
+#bloque-rehacer form > label { flex: 0 1 12rem; }
+#costo-rehacer { flex: 1 1 100%; }
+.recorrido { list-style: none; margin: 0 0 1rem .35rem; padding: 0 0 0 1rem; border-left: 2px solid var(--linea); font-size: .9rem; }
+.recorrido li { position: relative; padding: .2rem 0 .5rem; }
+.recorrido li::before { content: ''; position: absolute; left: calc(-1rem - 6px); top: .5rem; width: .6rem; height: .6rem; border-radius: 50%; background: var(--azul); }
+.recorrido li:last-child::before { background: var(--verde); }
+.recorrido small { display: block; color: var(--tinta-2); font-size: .8rem; }
+#tablero-demos h3 { margin-top: 1.1rem; }
 @media (max-width: 40rem) {
   .barra-fila { grid-template-columns: minmax(0, 1fr) auto; }
   .barra-pista { grid-column: 1 / -1; grid-row: 2; }
