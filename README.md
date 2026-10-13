@@ -89,6 +89,13 @@ los textos que se insertan son los mismos del mensaje.
   `GET /api/plantillas?id=` (pública, con caché de un minuto), la adapta y la muestra en un iframe aislado (sin el origen del
   panel, así sus scripts no leen la contraseña guardada). Los formularios no mandan nada. Si la plantilla no carga, sale la
   demo básica. Las eliminadas siguen respondiendo, así no se rompen las demos ya mandadas; editarla cambia todas sus demos.
+- **Vitrina en Maná**: el sitio del estudio ([Damsh-bit/mana](https://github.com/Damsh-bit/mana)) muestra solas las
+  plantillas activas, por rubro, en la home y en `/rubros/<rubro>` (el link que se le pasa a un cliente). Las saca de
+  `GET /api/plantillas` sin `id` (pública, con CORS y caché de un minuto: lo que se carga o se activa acá aparece allá al
+  rato) y cada página de `GET /api/plantillas?id=…&vitrina`, que solo responde mientras la plantilla está activa. A un
+  rubro le tocan las plantillas que lo nombran y después las de su categoría; las de "cualquier rubro" no salen. Se ven
+  con datos de ejemplo y se adaptan con el mismo `adaptarPlantilla` de las demos. Un borrador (sin "Usarla en las
+  demos") no aparece. No muestra notas, referencias ni quién la cargó.
 - Tabla `radar.plantillas` ([db/esquema.sql](db/esquema.sql)). Ojo con el nombre: `lib/plantillas.js` son los mensajes sin IA,
   no estas páginas.
 - [plantillas/](plantillas/): copia de las plantillas armadas acá, para editarlas y volver a subirlas desde el panel

@@ -1,6 +1,8 @@
 // Plantillas de demo por rubro (pantalla Plantillas del panel). Tabla radar.plantillas (db/esquema.sql).
 // GET ?id=: la página de una plantilla, sin contraseña, para la demo (d/index.html): las demos son públicas.
 // Las eliminadas siguen respondiendo, así no se rompen las demos que ya se mandaron.
+// GET sin id: la vitrina de Maná (el sitio del estudio), las plantillas activas agrupadas por rubro. Con ?id=…&vitrina
+// la página responde solo si la plantilla sigue activa. Las dos se piden desde otro dominio (CORS abierto).
 import { randomBytes } from 'node:crypto';
 import { autorizar, soloPost } from '../lib/auth.js';
 import { UA, decodificar } from '../lib/auditar.js';
@@ -38,16 +40,73 @@ export default async function handler(req, res) {
 }
 
 async function publica(sql, req, res) {
+  res.setHeader('Access-Control-Allow-Origin', '*');
   const id = String(req.query?.id || '');
+  if (!id) return vitrina(sql, res);
+  const soloActivas = 'vitrina' in (req.query || {});
   try {
-    const [p] = sql && ID.test(id) ? await sql`select html, datos->'ejemplo' as ejemplo from radar.plantillas where id = ${id}` : [];
-    if (!p) { res.setHeader('Cache-Control', 'no-store'); return res.status(404).json({ error: 'No existe esa plantilla.' }); }
+    const [p] = sql && ID.test(id) ? await sql`
+      select html, datos->'ejemplo' as ejemplo, (datos->>'activa')::boolean is not false and borrado is null as activa
+      from radar.plantillas where id = ${id}` : [];
+    if (!p || (soloActivas && !p.activa)) { res.setHeader('Cache-Control', 'no-store'); return res.status(404).json({ error: 'No existe esa plantilla.' }); }
     res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=60, stale-while-revalidate=86400');
     return res.json({ html: p.html, ejemplo: p.ejemplo || {} });
   } catch (e) {
     res.setHeader('Cache-Control', 'no-store');
     return res.status(502).json({ error: e.message });
   }
+}
+
+// Vitrina: solo lo que se puede mostrar a un cliente (sin notas, referencias, origen ni quién la cargó). Un rubro tiene
+// las plantillas que lo nombran y, después, las de su categoría, igual que al elegir la demo de un negocio. Las de
+// "cualquier rubro" no salen: son la demo genérica. Cada rubro aparece apenas tiene una plantilla activa.
+async function vitrina(sql, res) {
+  try {
+    if (!sql) throw new Error('Falta DATABASE_URL en Vercel.');
+    const filas = await sql`
+      select id, datos, creado, actualizado from radar.plantillas
+      where borrado is null and (datos->>'activa')::boolean is not false order by creado, id`;
+    res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=60, stale-while-revalidate=86400');
+    return res.json(armarVitrina(filas));
+  } catch (e) {
+    res.setHeader('Cache-Control', 'no-store');
+    return res.status(502).json({ error: e.message });
+  }
+}
+
+const HEX = /^#[0-9a-f]{6}$/i;
+const corto = (t) => String(t || '').split(/:|\s\(/)[0].trim(); // "Interiorismo y reformas (cocinas…)" → "Interiorismo y reformas"
+const lema = (resumen) => String(resumen?.titulo || '').split('|').slice(1).join('|').replace(/\{\{[^}]*\}\}/g, '').trim();
+
+function armarVitrina(filas) {
+  const plantillas = filas.map(({ id, datos: p, creado, actualizado }) => {
+    const rubros = (p.rubros || []).filter((k) => NICHOS[k]);
+    const enfoques = [];
+    for (const r of rubros) {
+      for (const e of p.enfoques || []) {
+        const nombre = corto(NICHOS[r].enfoques?.[e]?.nombre);
+        if (nombre && !enfoques.some((x) => x.clave === e)) enfoques.push({ rubro: r, clave: e, nombre });
+      }
+    }
+    const colores = (p.resumen?.colores || []).filter((c) => HEX.test(c)).slice(0, 6);
+    return {
+      id, nombre: p.nombre || '', lema: lema(p.resumen), idioma: p.idioma === 'en' ? 'en' : 'es', paises: p.paises || [],
+      rubros, categorias: (p.categorias || []).filter((k) => CATEGORIAS[k]), enfoques,
+      color: HEX.test(p.ejemplo?.color || '') ? p.ejemplo.color : colores[0] || '', colores, creado, actualizado,
+    };
+  });
+  const rubros = [];
+  for (const [clave, n] of Object.entries(NICHOS)) {
+    const propias = plantillas.filter((p) => p.rubros.includes(clave));
+    const deCategoria = plantillas.filter((p) => !p.rubros.includes(clave) && p.categorias.includes(n.cat));
+    const ids = [...propias, ...deCategoria].map((p) => p.id);
+    if (ids.length) rubros.push({ clave, nombre: n.nombre, categoria: n.cat, plantillas: ids });
+  }
+  const usadas = new Set(rubros.flatMap((r) => r.plantillas));
+  const categorias = Object.entries(CATEGORIAS).filter(([k]) => rubros.some((r) => r.categoria === k)).map(([clave, nombre]) => ({ clave, nombre }));
+  const lista = plantillas.filter((p) => usadas.has(p.id));
+  const actualizado = lista.reduce((max, p) => (new Date(p.actualizado) > new Date(max) ? p.actualizado : max), lista[0]?.actualizado || null);
+  return { actualizado, categorias, rubros, plantillas: lista };
 }
 
 async function listar(sql) {
