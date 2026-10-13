@@ -48,7 +48,7 @@ pide confirmar si pasa de medio dólar; Contactar recuerda marcar como contactad
    Al preparar, cada negocio queda con su plantilla fija (`analisis.plantilla`) y la versión del pedido (`VERSION_DEMO`).
 5. **Contactar y seguir** (`app.js`): lote del día con links de WhatsApp, seguimientos a los 3 y 7 días y pipeline
    nuevo → contactado → respondió → llamada → propuesta → ganado / perdido / baja.
-6. **Planilla** (`app.js`): el CRM. Los negocios analizados pasan a una tabla con pestañas (Para contactar, Contactados,
+6. **Planilla** (`app.js`): el CRM. Los negocios analizados pasan a una tabla con pestañas (Referidos de Maná, Para contactar, Contactados,
    En conversación, Clientes, Descartados, Todos) donde se edita en la celda el estado, quién lo contactó y cuándo, el
    próximo seguimiento, quién está a cargo, cómo va su web nueva y las notas. Se descarga como CSV para Excel.
 7. **Reporte** (`api/planilla.js`, `planilla/Codigo.gs`): cada cambio se manda solo a una planilla de Google Sheets
@@ -152,6 +152,28 @@ los textos que se insertan son los mismos del mensaje.
       arma piso por piso y se despieza con el scroll, sectores, casos con números y mapa, planta por usos, explorador 3D por
       capas (estructura, losas, núcleo, fachada, instalaciones, mobiliario) con pisos, mapa de ocupación y corte, calculadora
       de oficina con planta orientativa y pedido de propuesta en cuatro pasos por WhatsApp o email.
+
+## Referidos de Maná
+
+Los que escriben solos desde el sitio del estudio ([Damsh-bit/mana](https://github.com/Damsh-bit/mana), el formulario
+"Hablemos" de `assets/js/hablemos.js`) entran como un negocio más, con `fuente: 'mana'` y lo que contaron en `referido`:
+qué proyecto quieren, para qué, qué funciones, qué contenido ya tienen, presupuesto, plazo, por dónde prefieren que les
+escriban, su mensaje y desde qué página (y qué diseño) escribieron.
+
+- **`POST /api/referidos`** ([api/referidos.js](api/referidos.js)): público y sin contraseña, con CORS solo para el sitio
+  de Maná (el publicado, sus vistas previas de Vercel y localhost; un dominio propio va en `MANA_ORIGENES`). Guarda solo
+  las claves conocidas ([lib/referidos.js](lib/referidos.js), que también tiene los textos que muestra el panel: si el
+  formulario suma una opción, va acá), descarta robots (campo trampa y envíos de menos de 4 segundos) y limita los envíos:
+  3 cada 10 minutos y 8 por día por conexión (se guarda una huella de la IP, no la IP) y 150 por día entre todos. Deja
+  también el evento en la actividad.
+- **En el panel**: la pestaña **Referidos de Maná** de Seguimiento (con sus columnas: cuándo llegó, qué quiere,
+  presupuesto y plazo, y los botones para responderle por WhatsApp, email o llamada, primero lo que prefiere y con el
+  saludo ya escrito). En Hoy, "Respondé N referidos de Maná" va antes que todo y hay un bloque con los que esperan
+  respuesta. El detalle muestra "Lo que contó en Maná". Cuando se les cambia el Estado, aparecen también en la pestaña de
+  esa etapa y cuentan en "En conversación" y "Ventas".
+- No entran en la prospección (`leads()` en app.js los deja afuera; `todos()` los incluye): no se revisan, no se les prepara
+  mensaje, no van al lote ni al embudo de "De punta a punta".
+- Funciones de Vercel: con esta son 11 de las 12 que permite el plan Hobby.
 
 ## Stack
 

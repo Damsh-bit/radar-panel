@@ -6,6 +6,7 @@ import { asuntoEmail, contenidoDemo, seguimiento } from '/lib/plantillas.js';
 import { hexNormal } from '/lib/colores.js';
 import { CAMPOS, EJEMPLOS, adaptarPlantilla, analizarPlantilla } from '/lib/demo.js';
 import { instruccionesPlantilla } from '/lib/instrucciones.js';
+import { CONTENIDOS, FUNCIONES, OBJETIVOS, PLAZOS, PREFERENCIAS, PRESUPUESTOS, PROYECTOS, esReferido } from '/lib/referidos.js';
 import { iniciarTour, tourActivo } from '/tour.js';
 
 /* ---------- utilidades ---------- */
@@ -183,7 +184,7 @@ async function bajar() {
 
 async function subir() {
   const cambios = [];
-  for (const l of leads()) { const h = huellaLead(l); if (h !== SYNC.huellas[l.id]) cambios.push([l, h]); }
+  for (const l of todos()) { const h = huellaLead(l); if (h !== SYNC.huellas[l.id]) cambios.push([l, h]); }
   const batches = E.batches.map((b) => [b, huella(estable(b))]).filter(([b, h]) => SYNC.batches[b.id] !== h);
   const aj = ajustesCompartidos();
   const hAj = huella(estable(aj));
@@ -265,7 +266,11 @@ const NOMBRE_ETAPA = { nuevo: 'Nuevo', contactado: 'Contactado', respondio: 'Res
 // Cómo va la web que le hacemos al cliente (después de la venta).
 const ESTADO_WEB_CLIENTE = { '': '—', haciendo: 'En desarrollo', revision: 'En revisión', publicada: 'Publicada' };
 const pipelineNuevo = () => ({ etapa: 'nuevo', intentos: 0, proximo: null, notas: [], responsable: null, actualizado: ahora() });
-const leads = () => Object.values(E.leads);
+// todos(): cada negocio guardado. leads(): los de la prospección. Los referidos de Maná (llegan solos, por el formulario
+// "Hablemos" del sitio: api/referidos.js) no se revisan, no se les prepara mensaje ni entran al lote: se siguen en su
+// pestaña de Seguimiento y, cuando cambian de etapa, también en la de esa etapa.
+const todos = () => Object.values(E.leads);
+const leads = () => todos().filter((l) => !esReferido(l));
 const umbral = () => Number(E.ajustes.umbral) || 45;
 const prioridad = (l) => l.auditoria?.prioridad ?? -1;
 const nombreNicho = nombreRubro;
@@ -273,7 +278,7 @@ const nombreZona = (k) => ZONAS[k]?.nombre || k || '';
 const nombrePais = (l) => PAISES[paisDe(l)].nombre;
 const paisCorto = (l) => PAISES[paisDe(l)].corto;
 // La columna y el filtro de país aparecen recién cuando hay negocios de más de un país.
-const variosPaises = () => new Set(leads().map(paisDe)).size > 1;
+const variosPaises = () => new Set(todos().map(paisDe)).size > 1;
 const localidadCorta = (l) => (l.localidad || '').split(',')[0];
 
 function registrar(texto) {
@@ -327,7 +332,7 @@ function agregarNota(lead, texto) {
 }
 const ultimaNota = (l) => (l.pipeline.notas || []).at(-1);
 function usuarios() {
-  const nombres = [E.ajustes.quien, ...SYNC.usuarios, ...leads().flatMap((l) => [l.pipeline.responsable, l.pipeline.contacto_por])];
+  const nombres = [E.ajustes.quien, ...SYNC.usuarios, ...todos().flatMap((l) => [l.pipeline.responsable, l.pipeline.contacto_por])];
   return [...new Set(nombres.filter(Boolean))].sort((a, b) => a.localeCompare(b));
 }
 
@@ -607,8 +612,8 @@ function filaPlanilla(l) {
     WhatsApp: wa ? `https://wa.me/${wa}` : '',
     Email: a.email_web || l.email || '',
     Web: l.web || '',
-    'Estado web': l.auditoria ? ESTADO_WEB[a.estado_web] || a.estado_web : 'Sin auditar',
-    Problemas: (a.motivos || []).join('; '),
+    'Estado web': esReferido(l) ? 'Referido de Maná' : l.auditoria ? ESTADO_WEB[a.estado_web] || a.estado_web : 'Sin auditar',
+    Problemas: esReferido(l) ? resumenReferido(l) : (a.motivos || []).join('; '),
     Rating: l.rating ?? '',
     Reseñas: l.resenas ?? '',
     'Google Maps': l.maps_url || '',
@@ -650,7 +655,7 @@ function sincronizarPlanilla(forzar = false) {
 async function enviarPlanilla(forzar) {
   const cambios = [];
   await Promise.all(leads().filter((l) => l.analisis).map((l) => linkDemo(l)));
-  for (const l of leads()) {
+  for (const l of todos()) {
     const fila = filaPlanilla(l);
     const h = huella(JSON.stringify(fila));
     if (PLANILLA.huellas[l.id] !== h) cambios.push([fila, h]);
@@ -734,6 +739,7 @@ const contextoTraza = () => ({ cola: colaContactar(), batch: enBatchPendiente() 
 // Dónde está cada negocio ahora: la pantalla donde aparece (href) o la pestaña de Seguimiento (pestana).
 function dondeEsta(l, ctx = contextoTraza()) {
   const p = l.pipeline;
+  if (esReferido(l) && p.etapa === 'nuevo') return { t: 'Referido de Maná: falta responderle', pestana: 'referidos' };
   if (p.etapa === 'nuevo') {
     if (!l.auditoria) return { t: 'Falta revisar su web (paso 2)', href: '#auditar' };
     if (ctx.batch.has(l.id)) return { t: 'Esperando el batch de Claude (paso 3)', href: '#analizar' };
@@ -763,7 +769,7 @@ function recorrido(l) {
   const an = l.analisis;
   const p = l.pipeline;
   const pasos = [];
-  if (l.creado) pasos.push({ f: l.creado, q: l.encontrado_por, t: l.fuente === 'csv' ? 'Importado de un CSV' : `Encontrado en Google Maps${l.busqueda ? ` buscando "${l.busqueda}"` : ''}` });
+  if (l.creado) pasos.push({ f: l.creado, q: l.encontrado_por, t: esReferido(l) ? `Escribió por el formulario de Maná${l.referido?.pagina ? ` (desde ${l.referido.pagina})` : ''}` : l.fuente === 'csv' ? 'Importado de un CSV' : `Encontrado en Google Maps${l.busqueda ? ` buscando "${l.busqueda}"` : ''}` });
   if (a?.auditado) pasos.push({ f: a.auditado, q: a.quien, t: `Web revisada: prioridad ${a.prioridad ?? '–'}${a.prioridad >= umbral() ? ', quedó prioritario' : `, debajo de la mínima (${umbral()})`}` });
   if (an?.creado) {
     const pl = an.plantilla ? PLANTILLAS.lista.find((x) => x.id === an.plantilla) : null;
@@ -946,7 +952,9 @@ function estadoProceso() {
     viejos: listosParaContactar(mios).filter(esViejo).length,
     // Del lote de hoy (lo que muestra Contactar), los que tienen textos base aunque ahora hay Claude.
     baseLote: CONF?.claves.anthropic ? (() => { const cola = colaContactar(); return conTextosBase().filter((l) => (cola.get(l.id) ?? Infinity) < tamanoLote()).length; })() : 0,
-    conversacion: enConversacion(L).length,
+    // Los referidos de Maná también se conversan y se venden: cuentan acá (no en el embudo de la prospección).
+    conversacion: enConversacion(todos()).length,
+    referidos: referidosNuevos().length,
     lote: tamanoLote(),
     u: usoGoogle(),
   };
@@ -956,6 +964,8 @@ function estadoProceso() {
 function siguientePaso(s = estadoProceso()) {
   const faltanHoy = s.lote - s.hechosHoy;
   if (!s.L.length && CONF && !CONF.claves.google) return { id: 'config', titulo: 'Falta la clave de Google', texto: 'Sin ella no se puede buscar. Se carga en Vercel; mientras tanto se puede importar un CSV en Buscar.', boton: 'Ver qué falta' };
+  // Escribieron ellos: esperan respuesta y ya saben qué quieren. Van antes que todo.
+  if (s.referidos) return { id: 'planilla', pestana: 'referidos', titulo: `Respondé ${cuenta(s.referidos, 'referido de Maná', 'referidos de Maná')}`, texto: 'Escribieron por el formulario del sitio de Maná contando qué necesitan. Respondé hoy y por donde prefieren: el botón ya arma el saludo.', boton: 'Ir a Referidos' };
   if (s.viejos && !TAREA) return { id: 'inicio', accion: 'limpieza', titulo: `Rehacé ${cuenta(s.viejos, 'mensaje y demo viejos', 'mensajes y demos viejos')}`, texto: 'Están listos para contactar pero se prepararon antes de las plantillas nuevas. Antes de mandarlos, rehacelos: cada negocio queda con la plantilla de su tipo. Lo ya contactado no se toca.', boton: 'Limpiar y rehacer' };
   if (s.seg) return { id: 'lote', titulo: `Hacé ${cuenta(s.seg, 'seguimiento', 'seguimientos')}`, texto: 'Son negocios que contactaste hace unos días y no respondieron. Van primero: el segundo mensaje suele traer respuestas que el primero no trajo.', boton: 'Ir a Contactar' };
   if (s.baseLote && !TAREA) return { id: 'analizar', bloque: 'bloque-rehacer', titulo: `Rehacé con Claude ${cuenta(s.baseLote, 'mensaje', 'mensajes')} del lote de hoy`, texto: `Están listos para mandar, pero se prepararon sin Claude: ni el mensaje ni la demo dicen algo propio del negocio. Con Claude salen con lo que dice su web (unos USD ${num(costoEstimado(s.baseLote), 2)}).`, boton: 'Ir a rehacerlos' };
@@ -973,7 +983,7 @@ function estadoDePaso(id, s) {
   if (id === 'auditar') return s.sinAuditar ? `${num(s.sinAuditar)} sin revisar` : 'Al día';
   if (id === 'analizar') return s.batch ? 'Hay un batch en proceso' : s.baseLote ? `${num(s.baseLote)} del lote para rehacer con Claude` : s.porPreparar ? `${num(s.porPreparar)} prioritarios sin mensaje` : 'Al día';
   if (id === 'lote') return `${cuenta(s.seg, 'seguimiento', 'seguimientos')} y ${num(s.listos)} listos. Hoy: ${num(s.hechosHoy)} de ${num(s.lote)}`;
-  return `${num(s.conversacion)} en conversación`;
+  return `${num(s.conversacion)} en conversación${s.referidos ? ` y ${cuenta(s.referidos, 'referido nuevo', 'referidos nuevos')}` : ''}`;
 }
 
 // Menú: lo pendiente de cada paso y cuál toca ahora.
@@ -986,7 +996,7 @@ function pintarNav() {
     auditar: s.sinAuditar,
     analizar: s.batch || s.baseLote || Math.min(s.porPreparar, Math.max(0, s.lote - s.listos)),
     lote: s.seg + Math.min(s.listos, Math.max(0, s.lote - s.hechosHoy)),
-    planilla: s.conversacion,
+    planilla: s.conversacion + s.referidos,
   };
   for (const a of $$('.lateral [data-nav]')) {
     const id = a.dataset.nav;
@@ -1008,7 +1018,7 @@ function cabeceraPaso(id, extra = '') {
   const sig = siguientePaso();
   return `
   <div class="cabecera"><div><p class="paso-num">Paso ${numeroPaso(id)} de ${PROCESO.length}</p><h1>${p.t}</h1><p>${p.que}</p></div><div class="cabecera-acciones">${extra}${botonAyuda(id)}</div></div>
-  ${sig.id !== id ? `<p class="banner-proximo">Ahora conviene: <b>${esc(sig.titulo)}</b>. ${sig.accion === 'limpieza' ? `<button type="button" class="enlace-chico" data-limpieza>${esc(sig.boton)} →</button>` : `<a href="#${sig.id}"${sig.bloque ? ` data-ir-bloque="${sig.bloque}"` : ''}>${esc(sig.boton)} →</a>`}</p>` : ''}
+  ${sig.id !== id ? `<p class="banner-proximo">Ahora conviene: <b>${esc(sig.titulo)}</b>. ${sig.accion === 'limpieza' ? `<button type="button" class="enlace-chico" data-limpieza>${esc(sig.boton)} →</button>` : `<a href="#${sig.id}"${sig.bloque ? ` data-ir-bloque="${sig.bloque}"` : ''}${sig.pestana ? ` data-abrir-pestana="${sig.pestana}"` : ''}>${esc(sig.boton)} →</a>`}</p>` : ''}
   <details class="ayuda-paso" data-ayuda="${id}"${ayudaCerrada(id) ? '' : ' open'}>
     <summary>Cuándo usar este paso, cuándo no y sus límites</summary>
     <div class="ayuda-grilla">
@@ -1274,6 +1284,7 @@ function vistaInicio() {
   const L = t.L;
   const etapa = (...e) => L.filter((l) => e.includes(l.pipeline.etapa)).length;
   const contactados = L.filter((l) => l.pipeline.etapa !== 'nuevo').length;
+  const ventas = todos().filter((l) => l.pipeline.etapa === 'ganado').length;
   const u = s.u;
 
   // Lo que no es el próximo paso pero conviene saber: claves que faltan, errores y clientes en curso.
@@ -1282,7 +1293,7 @@ function vistaInicio() {
   if (CONF && !CONF.claves.base) avisos.push('Falta conectar la base de datos: por ahora los datos quedan solo en este navegador. Mirá <a href="#config">Configuración</a>.');
   if (!E.ajustes.marca) avisos.push('Los mensajes firman "de un estudio de diseño web": completá la <b>Marca</b> en <a href="#config">Configuración</a>.');
   if (conBase() && SYNC.error) avisos.push(`No se pudo sincronizar con la base: ${esc(SYNC.error)}`);
-  const enCurso = L.filter((l) => l.pipeline.etapa === 'ganado' && l.pipeline.web !== 'publicada').length;
+  const enCurso = todos().filter((l) => l.pipeline.etapa === 'ganado' && l.pipeline.web !== 'publicada').length;
   if (enCurso) avisos.push(`${cuenta(enCurso, 'cliente tiene', 'clientes tienen')} la web sin publicar. Mirá la pestaña Clientes de <a href="#planilla">Seguimiento</a>.`);
   if (CONF?.claves.planilla && PLANILLA.error) avisos.push(`La planilla no se pudo actualizar: ${esc(PLANILLA.error)}`);
   if (PLANTILLAS.error) avisos.push(`No se pudieron traer las plantillas de demo: ${esc(PLANTILLAS.error)}`);
@@ -1328,7 +1339,7 @@ function vistaInicio() {
     <p class="paso-num">Tu próximo paso${numeroPaso(sig.id) ? ` · paso ${numeroPaso(sig.id)} de ${PROCESO.length}` : ''}</p>
     <h2 id="t-proximo">${esc(sig.titulo)}</h2>
     <p>${esc(sig.texto)}</p>
-    ${sig.accion === 'limpieza' ? `<button type="button" class="boton primario grande" data-limpieza>${esc(sig.boton)} →</button>` : `<a class="boton primario grande" href="#${sig.id}"${sig.bloque ? ` data-ir-bloque="${sig.bloque}"` : ''}>${esc(sig.boton)} →</a>`}
+    ${sig.accion === 'limpieza' ? `<button type="button" class="boton primario grande" data-limpieza>${esc(sig.boton)} →</button>` : `<a class="boton primario grande" href="#${sig.id}"${sig.bloque ? ` data-ir-bloque="${sig.bloque}"` : ''}${sig.pestana ? ` data-abrir-pestana="${sig.pestana}"` : ''}>${esc(sig.boton)} →</a>`}
   </section>
   <ol class="carril" id="carril" aria-label="Los 5 pasos">${PROCESO.map((p, i) => `<li${p.id === sig.id ? ' class="ahora"' : ''}><a href="#${p.id}"><span class="num">${i + 1}</span><b>${p.t}</b><span>${esc(estadoDePaso(p.id, s))}</span></a></li>`).join('')}</ol>
 
@@ -1339,9 +1350,10 @@ function vistaInicio() {
     <div class="kpi"><span>Seguimientos de hoy</span><b>${num(s.seg)}</b><small>tuyos y sin asignar</small></div>
     <div class="kpi"><span>Abrieron su demo</span><b>${num(t.abrieron.length)}</b><small>sin responder todavía</small></div>
     <div class="kpi"><span>En conversación</span><b>${num(s.conversacion)}</b><small>respondieron o hay llamada</small></div>
-    <div class="kpi ganado"><span>Ventas</span><b>${num(etapa('ganado'))}</b><small>${contactados ? `${num((etapa('ganado') / contactados) * 100, 1)}% de los contactados` : 'todavía sin contactos'}</small></div>
+    <div class="kpi ganado"><span>Ventas</span><b>${num(ventas)}</b><small>${contactados ? `${num((etapa('ganado') / contactados) * 100, 1)}% de los contactados${ventas > etapa('ganado') ? `, más ${cuenta(ventas - etapa('ganado'), 'referido', 'referidos')} de Maná` : ''}` : ventas ? `${cuenta(ventas, 'referido', 'referidos')} de Maná` : 'todavía sin contactos'}</small></div>
   </div>
 
+  ${bloqueReferidos()}
   ${tareasDeHoy(s, t)}
   ${preparados.length ? `<section class="bloque" id="ultimos-preparados" aria-labelledby="t-ultimos"><h2 id="t-ultimos">Lo último preparado</h2>
     <p class="tenue">Los últimos mensajes y demos, con la plantilla que usa cada uno y dónde están ahora. Tocá el nombre para ver el mensaje. <a href="#analizar" data-ir-bloque="bloque-preparados">Ver todos</a></p>
@@ -2288,12 +2300,13 @@ async function montarLote() {
 // Los filtros de rubro y país ofrecen solo lo que hay en la lista (y lo elegido, aunque ya no esté).
 const opcionesFiltro = (claves, actual, nombre) => [...new Set([...claves, actual].filter(Boolean))]
   .sort((a, b) => nombre(a).localeCompare(nombre(b))).map((k) => `<option value="${esc(k)}"${k === actual ? ' selected' : ''}>${esc(nombre(k))}</option>`).join('');
-const filtroRubro = (actual) => `<label>Rubro<select name="nicho"><option value="">Todos</option>${opcionesFiltro(leads().map((l) => l.nicho), actual, nombreNicho)}</select></label>`;
-const filtroPais = (actual) => (variosPaises() || actual ? `<label>País<select name="pais"><option value="">Todos</option>${opcionesFiltro(leads().map(paisDe), actual, (k) => PAISES[k]?.nombre || k)}</select></label>` : '');
+const filtroRubro = (actual) => `<label>Rubro<select name="nicho"><option value="">Todos</option>${opcionesFiltro(todos().map((l) => l.nicho), actual, nombreNicho)}</select></label>`;
+const filtroPais = (actual) => (variosPaises() || actual ? `<label>País<select name="pais"><option value="">Todos</option>${opcionesFiltro(todos().map(paisDe), actual, (k) => PAISES[k]?.nombre || k)}</select></label>` : '');
 
 // En qué paso está cada negocio, para filtrar.
 const PASOS_CRM = {
-  sin_revisar: ['Sin revisar su web', (l) => !l.auditoria],
+  referidos: ['Referidos de Maná', esReferido],
+  sin_revisar: ['Sin revisar su web', (l) => !l.auditoria && !esReferido(l)],
   sin_mensaje: ['Prioritarios sin mensaje', (l) => l.auditoria && !l.analisis && l.pipeline.etapa === 'nuevo' && prioridad(l) >= umbral()],
   con_mensaje: ['Con mensaje, sin contactar', (l) => l.analisis && l.pipeline.etapa === 'nuevo'],
   genericas: ['Con demo genérica o a medias', (l) => l.analisis && l.pipeline.etapa === 'nuevo' && adaptacion(l)?.clase !== 'a-medida'],
@@ -2314,11 +2327,11 @@ function vistaCrm() {
   const conPais = variosPaises();
   const paso = PASOS_CRM[f.paso];
   const orden = ORDEN_CRM[f.orden] || ORDEN_CRM.prioridad;
-  const lista = leads().filter((l) => (!f.etapa || l.pipeline.etapa === f.etapa) && (!f.nicho || l.nicho === f.nicho) && (!f.pais || paisDe(l) === f.pais)
+  const lista = todos().filter((l) => (!f.etapa || l.pipeline.etapa === f.etapa) && (!f.nicho || l.nicho === f.nicho) && (!f.pais || paisDe(l) === f.pais)
     && (!paso || paso[1](l)) && (!f.resp || (f.resp === '-' ? !l.pipeline.responsable : l.pipeline.responsable === f.resp))
     && (!texto || `${l.nombre} ${l.localidad} ${l.web || ''}`.toLowerCase().includes(texto)))
     .sort(orden[1]);
-  const responsables = [...new Set(leads().map((l) => l.pipeline.responsable).filter(Boolean))];
+  const responsables = [...new Set(todos().map((l) => l.pipeline.responsable).filter(Boolean))];
   const ctx = contextoTraza();
   const fila = (l) => {
     const an = l.analisis;
@@ -2354,24 +2367,82 @@ function montarCrm() {
   $('#vista').onclick = (e) => { const tr = e.target.closest('tr[data-id]'); if (tr && !e.target.closest('a, button')) abrirDetalle(tr.dataset.id); };
 }
 
+/* ---------- Referidos de Maná: los que escriben solos desde el sitio del estudio ---------- */
+// Lo que contaron en el formulario (claves de lib/referidos.js, guardadas por api/referidos.js).
+const ref = (l) => l.referido || {};
+const textosDe = (claves, dic) => (claves || []).map((k) => dic[k]).filter(Boolean);
+const resumenReferido = (l) => [PROYECTOS[ref(l).proyecto], OBJETIVOS[ref(l).objetivo], PRESUPUESTOS[ref(l).presupuesto], PLAZOS[ref(l).plazo]].filter(Boolean).join(' · ');
+const referidosNuevos = () => todos().filter((l) => esReferido(l) && l.pipeline.etapa === 'nuevo')
+  .sort((a, b) => (ref(b).recibido || '').localeCompare(ref(a).recibido || ''));
+const PARA_SALUDO = { cero: 'una web nueva', rediseno: 'mejorar tu web', landing: 'una landing page', tienda: 'una tienda online', plataforma: 'una plataforma a medida', nose: 'tu web' };
+// Por dónde responderle, primero lo que eligió, con el saludo ya escrito. La videollamada se arregla por WhatsApp o email.
+function contactoReferido(l) {
+  const r = ref(l);
+  const [wa] = numeroWhatsapp(l);
+  const quien = E.ajustes.quien ? `, soy ${E.ajustes.quien}` : '';
+  const empresa = r.empresa && r.empresa !== r.contacto ? ` para ${r.empresa}` : '';
+  const saludo = `Hola ${String(r.contacto || '').split(' ')[0]}${quien} de Maná. Recibimos tu consulta por ${PARA_SALUDO[r.proyecto] || 'tu web'}${empresa}. ¿Te viene bien que lo charlemos?`;
+  const tel = String(l.telefono_intl || l.telefono || '').replace(/[^\d+]/g, '');
+  const opciones = [
+    wa && { id: 'whatsapp', t: 'WhatsApp', href: `https://wa.me/${wa}?text=${encodeURIComponent(saludo)}` },
+    l.email && { id: 'email', t: 'Email', href: `mailto:${l.email}?subject=${encodeURIComponent('Tu consulta en Maná')}&body=${encodeURIComponent(saludo)}` },
+    tel && { id: 'llamada', t: 'Llamar', href: `tel:${tel}` },
+  ].filter(Boolean);
+  const prefiere = r.preferencia === 'video' ? (wa ? 'whatsapp' : 'email') : r.preferencia;
+  return opciones.map((o) => ({ ...o, pref: o.id === prefiere })).sort((a, b) => b.pref - a.pref);
+}
+function detalleReferido(l) {
+  const r = ref(l);
+  const plantilla = r.plantilla && PLANTILLAS.lista.find((p) => p.id === r.plantilla);
+  const desde = [r.pagina, plantilla ? `mirando el diseño ${plantilla.nombre}` : '', r.para ? `con el link para ${r.para}` : ''].filter(Boolean).join(', ');
+  const filas = [
+    ['Contacto', r.contacto], ['Empresa', r.empresa], ['Qué quiere', PROYECTOS[r.proyecto]], ['Para qué', OBJETIVOS[r.objetivo]],
+    ['Lo que necesita', textosDe(r.funciones, FUNCIONES).join(', ')], ['Ya tiene', textosDe(r.contenido, CONTENIDOS).join(', ')],
+    ['Web actual', r.tiene_web === false ? 'No tiene' : ''], ['Presupuesto', PRESUPUESTOS[r.presupuesto]], ['Plazo', PLAZOS[r.plazo]],
+    ['Prefiere', PREFERENCIAS[r.preferencia]], ['Escribió desde', desde],
+  ].filter(([, v]) => v);
+  return `<h3>Lo que contó en Maná</h3>
+    <p class="tenue">Escribió ${esc(cuandoCorto(r.recibido || l.creado, true))} por el formulario "Hablemos" del sitio.</p>
+    <dl>${filas.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
+    ${r.mensaje ? `<blockquote class="mensaje-referido">${esc(r.mensaje)}</blockquote>` : ''}
+    <p class="acciones-referido">${contactoReferido(l).map((o) => `<a class="boton${o.pref ? ' primario' : ''}" href="${esc(o.href)}" target="_blank" rel="noopener">${esc(o.t)}${o.pref ? ' (prefiere)' : ''}</a>`).join(' ')}</p>`;
+}
+// En Hoy: los que esperan respuesta y, si no hay, los últimos que llegaron.
+function bloqueReferidos() {
+  const lista = todos().filter(esReferido).sort((a, b) => (ref(b).recibido || '').localeCompare(ref(a).recibido || ''));
+  if (!lista.length) return '';
+  const nuevos = lista.filter((l) => l.pipeline.etapa === 'nuevo');
+  const ver = (nuevos.length ? nuevos : lista).slice(0, 6);
+  return `<section class="bloque referidos-hoy" id="referidos-hoy" aria-labelledby="t-referidos"><h2 id="t-referidos">Referidos de Maná${nuevos.length ? ` <span class="chip mana">${num(nuevos.length)} sin responder</span>` : ''}</h2>
+    <p class="tenue">${nuevos.length ? 'Escribieron por el sitio del estudio y esperan respuesta.' : 'Todos respondidos. Los últimos que llegaron:'} <a href="#planilla" data-abrir-pestana="referidos">Ver todos</a></p>
+    <ul class="lista-vistas">${ver.map((l) => `<li><span><button type="button" class="enlace-chico" data-detalle="${esc(l.id)}">${esc(l.nombre)}</button> <span class="tenue">${esc(haceCuanto(ref(l).recibido || l.creado))}</span></span>
+      <span class="tenue">${esc(resumenReferido(l) || 'Sin detalles')}</span>
+      ${l.pipeline.etapa === 'nuevo' ? `<span class="responder">${contactoReferido(l).map((o) => `<a href="${esc(o.href)}" target="_blank" rel="noopener"${o.pref ? ' class="pref"' : ''}>${esc(o.t)}</a>`).join('')}</span>` : `<span class="tenue">${esc(NOMBRE_ETAPA[l.pipeline.etapa])}${l.pipeline.responsable ? `, lo tiene ${esc(l.pipeline.responsable)}` : ''}</span>`}</li>`).join('')}</ul>
+  </section>`;
+}
+
 /* ---------- Planilla: el CRM ---------- */
 // Un negocio entra a la planilla cuando se analiza (o si ya se lo contactó). Cada pestaña es un momento del seguimiento
 // y las celdas se editan ahí mismo: el cambio va a la base y el otro lo ve en segundos.
 const PESTANAS = [
-  { id: 'contactar', t: 'Para contactar', f: (l) => l.pipeline.etapa === 'nuevo', orden: ['prioridad', -1] },
+  { id: 'referidos', t: 'Referidos de Maná', f: esReferido, orden: ['recibido', -1], columnas: () => COLUMNAS_REFERIDOS },
+  { id: 'contactar', t: 'Para contactar', f: (l) => l.pipeline.etapa === 'nuevo' && !esReferido(l), orden: ['prioridad', -1] },
   { id: 'contactados', t: 'Contactados', f: (l) => l.pipeline.etapa === 'contactado', orden: ['proximo', 1] },
   { id: 'conversacion', t: 'En conversación', f: (l) => ['respondio', 'llamada', 'propuesta'].includes(l.pipeline.etapa), orden: ['actualizado', -1] },
   { id: 'clientes', t: 'Clientes', f: (l) => l.pipeline.etapa === 'ganado', orden: ['actualizado', -1] },
   { id: 'descartados', t: 'Descartados', f: (l) => ['perdido', 'baja'].includes(l.pipeline.etapa), orden: ['actualizado', -1] },
   { id: 'todos', t: 'Todos', f: () => true, orden: ['actualizado', -1] },
 ];
-const enPlanilla = (l) => Boolean(l.analisis) || l.pipeline.etapa !== 'nuevo';
+const enPlanilla = (l) => esReferido(l) || Boolean(l.analisis) || l.pipeline.etapa !== 'nuevo';
+const PESTANA_INICIAL = 'contactar';
+// A qué pestaña de etapa pasó un negocio (las de Referidos y Todos no son una etapa).
+const pestanaDeEtapa = (l) => PESTANAS.find((x) => !['todos', 'referidos'].includes(x.id) && x.f(l));
 const opciones = (lista, actual) => lista.map(([v, t]) => `<option value="${esc(v)}"${v === (actual || '') ? ' selected' : ''}>${esc(t)}</option>`).join('');
 const opcionesGente = (gente, actual) => opciones([['', '—'], ...[...new Set([...gente, actual].filter(Boolean))].map((n) => [n, n])], actual);
 const fechaCelda = (campo, valor, nombre) => `<input type="date" data-campo="${campo}" value="${esc(valor || '')}" aria-label="${nombre}">`;
 
 const COLUMNAS_PLANILLA = [
-  { id: 'negocio', t: 'Negocio', v: (l) => l.nombre.toLowerCase(), c: (l) => `<button type="button" class="enlace" data-detalle title="Ver detalle">${esc(l.nombre)}</button>` },
+  { id: 'negocio', t: 'Negocio', v: (l) => l.nombre.toLowerCase(), c: (l) => `<button type="button" class="enlace" data-detalle title="Ver detalle">${esc(l.nombre)}</button>${esReferido(l) ? '<small class="de-mana">Referido de Maná</small>' : ''}` },
   { id: 'rubro', t: 'Rubro', v: (l) => nombreNicho(l.nicho), c: (l) => esc(nombreNicho(l.nicho)) },
   { id: 'localidad', t: 'Localidad', v: localidadCorta, c: (l) => esc(localidadCorta(l)) },
   { id: 'pais', t: 'País', soloVarios: true, v: nombrePais, c: (l) => esc(paisCorto(l)) },
@@ -2400,18 +2471,29 @@ const COLUMNAS_PLANILLA = [
   } },
   { id: 'actualizado', t: 'Último cambio', v: (l) => l.pipeline.actualizado || '', c: (l) => `${esc(haceCuanto(l.pipeline.actualizado))}${l.pipeline.actualizado_por ? `<small>${esc(l.pipeline.actualizado_por)}</small>` : ''}` },
 ];
-const ORDEN_DESCENDENTE = ['prioridad', 'preparado', 'nota', 'actualizado'];
+// La pestaña de Referidos de Maná muestra lo que contaron en el formulario en vez de lo de la prospección.
+const COLUMNAS_REFERIDOS = [
+  { id: 'negocio', t: 'Quién', v: (l) => l.nombre.toLowerCase(), c: (l) => `<button type="button" class="enlace" data-detalle title="Ver detalle">${esc(l.nombre)}</button>${ref(l).contacto && ref(l).contacto !== l.nombre ? `<small>${esc(ref(l).contacto)}</small>` : ''}` },
+  { id: 'recibido', t: 'Llegó', v: (l) => ref(l).recibido || l.creado || '', c: (l) => `${esc(cuandoCorto(ref(l).recibido || l.creado))}${l.pipeline.etapa === 'nuevo' ? '<small><span class="chip mana">Sin responder</span></small>' : ''}` },
+  { id: 'proyecto', t: 'Qué quiere', v: (l) => PROYECTOS[ref(l).proyecto] || '', c: (l) => `<b>${esc(PROYECTOS[ref(l).proyecto] || '–')}</b><small>${esc([nombreNicho(l.nicho), OBJETIVOS[ref(l).objetivo]].filter(Boolean).join(' · '))}</small>` },
+  { id: 'presupuesto', t: 'Presupuesto y plazo', v: (l) => Object.keys(PRESUPUESTOS).indexOf(ref(l).presupuesto), c: (l) => `${esc(PRESUPUESTOS[ref(l).presupuesto] || '–')}<small>${esc(PLAZOS[ref(l).plazo] || '')}</small>` },
+  { id: 'responder', t: 'Responderle', v: (l) => PREFERENCIAS[ref(l).preferencia] || '', c: (l) => `<span class="responder">${contactoReferido(l).map((o) => `<a href="${esc(o.href)}" target="_blank" rel="noopener"${o.pref ? ' class="pref" title="Lo que prefiere"' : ''}>${esc(o.t)}</a>`).join('')}</span>` },
+  { id: 'mensaje', t: 'Lo que contó', v: (l) => ref(l).mensaje || '', c: (l) => (ref(l).mensaje ? `<div class="ultima-nota" title="${esc(ref(l).mensaje)}">${esc(ref(l).mensaje)}</div>` : `<span class="tenue">${esc(textosDe(ref(l).funciones, FUNCIONES).join(', ') || '–')}</span>`) },
+  ...['etapa', 'responsable', 'proximo', 'nota', 'actualizado'].map((id) => COLUMNAS_PLANILLA.find((c) => c.id === id)),
+];
+const ORDEN_DESCENDENTE = ['prioridad', 'preparado', 'nota', 'actualizado', 'recibido'];
 const columnasPlanilla = () => (variosPaises() ? COLUMNAS_PLANILLA : COLUMNAS_PLANILLA.filter((c) => !c.soloVarios));
+const columnasDe = (pestana) => (pestana.columnas ? pestana.columnas() : columnasPlanilla());
 
 function filasPlanilla() {
   const f = JSON.parse(sessionStorage.getItem('radar-planilla') || '{}');
-  const pestana = PESTANAS.find((p) => p.id === f.pestana) || PESTANAS[0];
+  const pestana = PESTANAS.find((p) => p.id === f.pestana) || PESTANAS.find((p) => p.id === PESTANA_INICIAL);
   const texto = (f.q || '').toLowerCase();
-  const base = leads().filter((l) => enPlanilla(l) && (!f.pais || paisDe(l) === f.pais)
+  const base = todos().filter((l) => enPlanilla(l) && (!f.pais || paisDe(l) === f.pais)
     && (!f.resp || (f.resp === '-' ? !l.pipeline.responsable : l.pipeline.responsable === f.resp))
     && (!texto || `${l.nombre} ${l.localidad || ''} ${(l.pipeline.notas || []).map((n) => n.texto).join(' ')}`.toLowerCase().includes(texto)));
   const [col, dir] = f.orden || pestana.orden;
-  const c = columnasPlanilla().find((x) => x.id === col) || COLUMNAS_PLANILLA[0];
+  const c = columnasDe(pestana).find((x) => x.id === col) || COLUMNAS_PLANILLA[0];
   const vacio = (v) => v === '' || v == null || v === -1;
   const filas = base.filter(pestana.f).sort((a, b) => {
     const va = c.v(a);
@@ -2425,10 +2507,12 @@ function filasPlanilla() {
 function vistaPlanilla() {
   const { f, pestana, base, filas, col, dir } = filasPlanilla();
   const gente = usuarios();
-  const columnas = columnasPlanilla();
+  const columnas = columnasDe(pestana);
+  const sinResponder = referidosNuevos().length;
   return `
   ${cabeceraPaso('planilla')}
-  <div class="pestanas" role="tablist" aria-label="Momento del seguimiento">${PESTANAS.map((p) => `<button type="button" role="tab" data-pestana="${p.id}" aria-selected="${p === pestana}">${p.t} <span class="cuenta">${num(base.filter(p.f).length)}</span></button>`).join('')}</div>
+  <div class="pestanas" role="tablist" aria-label="Momento del seguimiento">${PESTANAS.map((p) => `<button type="button" role="tab" data-pestana="${p.id}" aria-selected="${p === pestana}"${p.id === 'referidos' && sinResponder ? ` class="hay-nuevos" title="${esc(cuenta(sinResponder, 'referido sin responder', 'referidos sin responder'))}"` : ''}>${p.t} <span class="cuenta">${num(base.filter(p.f).length)}</span></button>`).join('')}</div>
+  ${pestana.id === 'referidos' ? '<p class="tenue nota-referidos">Escribieron por el formulario "Hablemos" del sitio de Maná. Respondé por donde prefieren (el botón resaltado): el saludo ya va escrito. Cuando cambies el Estado, también aparecen en la pestaña de esa etapa.</p>' : ''}
   <form id="filtros-planilla" class="barra-hoja">
     <label>Buscar<input name="q" value="${esc(f.q || '')}" placeholder="Negocio, localidad o nota"></label>
     <label>A cargo<select name="resp"><option value="">Todos</option><option value="-"${f.resp === '-' ? ' selected' : ''}>Sin asignar</option>${gente.map((n) => `<option${f.resp === n ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
@@ -2440,7 +2524,7 @@ function vistaPlanilla() {
     <thead><tr>${columnas.map((c, i) => `<th class="${i ? '' : 'fija'}${c.num ? ' num' : ''}" aria-sort="${c.id === col ? (dir > 0 ? 'ascending' : 'descending') : 'none'}"><button type="button" data-orden="${c.id}">${c.t}${c.id === col ? (dir > 0 ? ' ↑' : ' ↓') : ''}</button></th>`).join('')}</tr></thead>
     <tbody>${filas.map((l) => `<tr data-id="${esc(l.id)}">${columnas.map((c, i) => `<td class="${i ? '' : 'fija'}${c.num ? ' num' : ''}">${c.c(l, gente)}</td>`).join('')}</tr>`).join('')}</tbody>
   </table></div>`
-    : `<p class="vacio">${leads().some(enPlanilla) ? 'No hay negocios en esta pestaña.' : 'Todavía no hay negocios acá: entran cuando se les prepara el mensaje en <a href="#analizar">Preparar mensajes</a>.'}</p>`}
+    : `<p class="vacio">${pestana.id === 'referidos' ? 'Todavía no escribió nadie por el sitio de Maná. Cuando alguien complete "Hablemos", aparece acá en segundos.' : todos().some(enPlanilla) ? 'No hay negocios en esta pestaña.' : 'Todavía no hay negocios acá: entran cuando se les prepara el mensaje en <a href="#analizar">Preparar mensajes</a>.'}</p>`}
   ${pieDePaso('planilla')}`;
 }
 
@@ -2489,7 +2573,7 @@ function montarPlanilla() {
     if (!l) return;
     const pestana = filasPlanilla().pestana;
     if (campo === 'nota') { const texto = e.target.value.trim(); if (!texto) return; agregarNota(l, texto); } else editarCelda(l, campo, e.target.value);
-    if (!pestana.f(l)) aviso(`${l.nombre} pasó a ${PESTANAS.find((x) => x.id !== 'todos' && x.f(l))?.t || 'otra pestaña'}.`);
+    if (!pestana.f(l)) aviso(`${l.nombre} pasó a ${pestanaDeEtapa(l)?.t || 'otra pestaña'}.`);
     mostrar({ conservarScroll: true });
   };
   vista.onkeydown = (e) => { if (e.key === 'Enter' && e.target.dataset?.campo === 'nota') { e.preventDefault(); e.target.blur(); } };
@@ -2506,6 +2590,8 @@ function descargarPlanilla() {
     ['Próximo seguimiento', (l) => l.pipeline.proximo || ''], ['A cargo', (l) => l.pipeline.responsable || ''],
     ['Su web nueva', (l) => (l.pipeline.web ? ESTADO_WEB_CLIENTE[l.pipeline.web] : '')],
     ['Notas', (l) => (l.pipeline.notas || []).map((n) => `${fechaHora(n.fecha)} ${n.quien ? `${n.quien}: ` : ''}${n.texto}`).join(' | ')],
+    ['Origen', (l) => (esReferido(l) ? 'Referido de Maná' : 'Prospección')], ['Email', (l) => l.email || l.auditoria?.email_web || ''],
+    ['Pedido en Maná', (l) => (esReferido(l) ? resumenReferido(l) : '')], ['Lo que contó', (l) => ref(l).mensaje || ''],
   ];
   // Excel toma como fórmula lo que empieza con = + - @: se antepone un apóstrofo.
   const celda = (v) => `"${String(v ?? '').replace(/^[=+\-@]/, "'$&").replaceAll('"', '""')}"`;
@@ -2546,7 +2632,7 @@ async function abrirDetalle(id) {
     <dl>
       <dt>Rubro</dt><dd>${esc(nombreNicho(l.nicho))}${enfoque ? ` <span class="tenue">(${esc(nombreEnfoque(l.nicho, enfoque))})</span>` : ''}</dd>
       <dt>Localidad</dt><dd>${esc(l.localidad || '')}</dd>
-      <dt>País</dt><dd>${esc(nombrePais(l))}${PAISES[paisDe(l)].idiomas.length > 1 || idiomaDe(l) === 'en' ? ` (mensajes en ${idiomaDe(l) === 'en' ? 'inglés' : 'español'})` : ''}</dd>
+      <dt>País</dt><dd>${esc(esReferido(l) && !l.pais ? ref(l).pais_otro || 'Otro país' : nombrePais(l))}${PAISES[paisDe(l)].idiomas.length > 1 || idiomaDe(l) === 'en' ? ` (mensajes en ${idiomaDe(l) === 'en' ? 'inglés' : 'español'})` : ''}</dd>
       <dt>Dirección</dt><dd>${esc(l.direccion || '–')}</dd>
       <dt>Teléfono</dt><dd>${esc(l.telefono || l.telefono_intl || '–')}</dd>
       <dt>Web</dt><dd>${l.web ? `<a href="${esc(l.web)}" target="_blank" rel="noopener">${esc(l.web)}</a>` : '–'}</dd>
@@ -2554,7 +2640,7 @@ async function abrirDetalle(id) {
       <dt>Google</dt><dd>${l.rating ? `${l.rating} (${l.resenas} reseñas)` : '–'}${l.maps_url ? `, <a href="${esc(l.maps_url)}" target="_blank" rel="noopener">ver en Maps</a>` : ''}</dd>
       <dt>Prioridad</dt><dd>${a.prioridad ?? '–'}${a.prioridad != null ? ` (web ${a.score_oportunidad}, negocio ${a.score_valor})` : ''}</dd>
     </dl>
-    ${a.motivos?.length ? `<h3>Problemas detectados</h3><ul>${a.motivos.map((m) => `<li>${esc(m)}</li>`).join('')}</ul>` : ''}
+    ${esReferido(l) ? detalleReferido(l) : `${a.motivos?.length ? `<h3>Problemas detectados</h3><ul>${a.motivos.map((m) => `<li>${esc(m)}</li>`).join('')}</ul>` : ''}
     <h3>Mensaje</h3>
     ${an ? `<p class="tenue">Preparado ${esc(cuandoCorto(an.creado, true))}${an.quien ? ` por <b>${esc(an.quien)}</b>` : ''}${an.via_batch ? ', en batch' : ''}, con ${esc(textos.t)}${textos.ia ? ` (${esc(an.modelo)}${an.costo_usd != null ? `, USD ${num(an.costo_usd, 4)}` : ''})` : ''}.</p>
       <p style="white-space:pre-wrap">${esc((an.mensaje_whatsapp || '').replaceAll('{DEMO_URL}', demo))}</p>
@@ -2587,7 +2673,7 @@ async function abrirDetalle(id) {
       <label id="campo-logo"${logoLink ? '' : ' hidden'}>Link del logo<input type="url" name="logo_link" value="${esc(logoLink)}" placeholder="https://…"></label>
       <button class="boton" type="submit">Guardar demo</button>
     </form>
-    ${a.logo ? `<p class="tenue logo-web">Logo encontrado en su web: <img src="${esc(a.logo)}" alt="" loading="lazy" referrerpolicy="no-referrer"> Fijate que sea el logo y no otra imagen antes de usarlo.</p>` : ''}
+    ${a.logo ? `<p class="tenue logo-web">Logo encontrado en su web: <img src="${esc(a.logo)}" alt="" loading="lazy" referrerpolicy="no-referrer"> Fijate que sea el logo y no otra imagen antes de usarlo.</p>` : ''}`}
     <h3>Recorrido</h3>
     ${pasos.length ? `<ol class="recorrido">${pasos.map((x) => `<li>${esc(x.t)}<small>${esc(x.dia ? new Date(x.f).toLocaleDateString('es-AR') : cuandoCorto(x.f))}${x.q ? `, ${esc(x.q)}` : ''}</small></li>`).join('')}</ol>` : '<p class="tenue">Sin movimientos todavía.</p>'}
     <h3>Seguimiento</h3>
@@ -2605,7 +2691,7 @@ async function abrirDetalle(id) {
     <h3 style="margin-top:1.2rem">Notas</h3>
     <ul class="notas">${(l.pipeline.notas || []).slice().reverse().map((n) => `<li>${esc(n.texto)}<br><small>${new Date(n.fecha).toLocaleString('es-AR')}${n.quien ? `, ${esc(n.quien)}` : ''}</small></li>`).join('') || '<li class="tenue">Sin notas.</li>'}</ul>
     <form id="form-nota" class="fila"><label>Nueva nota<input name="texto" required placeholder="Ej.: pidió presupuesto, llamar el martes 18 h"></label><button class="boton" type="submit">Agregar</button></form>
-    <p style="margin-top:1.2rem"><button class="boton chico" data-reanalizar>Analizar de nuevo</button> <button class="boton chico peligro" data-eliminar>Eliminar negocio</button></p>
+    <p style="margin-top:1.2rem">${esReferido(l) ? '' : '<button class="boton chico" data-reanalizar>Analizar de nuevo</button> '}<button class="boton chico peligro" data-eliminar>Eliminar negocio</button></p>
   </div>`;
   d.showModal();
   d.onclick = async (e) => {
@@ -2641,6 +2727,7 @@ async function abrirDetalle(id) {
     abrirDetalle(id);
   };
   const formDemo = $('#form-demo');
+  if (!formDemo) return; // los referidos de Maná no tienen demo
   formDemo.onchange = (e) => {
     if (e.target.name === 'color') formDemo.modo_color.value = 'elegido';
     if (e.target.name === 'logo') $('#campo-logo').hidden = e.target.value !== 'link';
@@ -3166,7 +3253,7 @@ function vistaConfig() {
       <p class="tenue">${esc(SYNC.error ? `Último intento con error: ${SYNC.error}` : SYNC.ultimo ? `Sincronizado ${haceCuanto(SYNC.ultimo)}.` : 'Todavía no se sincronizó.')}</p>
       <p>Exportar sirve como copia de seguridad. Importar suma un archivo exportado antes a la base, sin pisar lo que ya hay (gana el cambio más reciente de cada negocio).</p>`
     : '<p>Los datos se guardan solo en este navegador porque falta <code>DATABASE_URL</code> en Vercel. Mientras tanto, para compartir la lista exportala y que tu compañero la importe: se combinan sin pisarse (gana el cambio más reciente de cada negocio).</p>'}
-    <p class="tenue">${num(leads().length)} negocios, ${num(E.batches.length)} batches, ${num(E.eventos.length)} eventos.</p>
+    <p class="tenue">${num(todos().length)} negocios, ${num(E.batches.length)} batches, ${num(E.eventos.length)} eventos.</p>
     <div class="fila">
       ${conBase() ? '<button class="boton" id="btn-sync">Sincronizar ahora</button>' : ''}
       <button class="boton" id="btn-exportar">Exportar archivo</button>
@@ -3202,7 +3289,7 @@ function montarConfig() {
     } catch { aviso('El archivo no es válido.'); }
   };
   $('#btn-borrar').onclick = () => {
-    const n = leads().length;
+    const n = todos().length;
     if (!n) return aviso('No hay negocios para borrar.');
     const alcance = conBase() ? 'Se borran de la base, para los dos.' : 'Se borran de este navegador.';
     if (prompt(`Vas a borrar ${num(n)} negocios. ${alcance} Exportá antes si los querés conservar.\n\nPara confirmar escribí BORRAR:`)?.trim().toUpperCase() !== 'BORRAR') return;
@@ -3226,7 +3313,7 @@ function montarConfig() {
     PLANILLA.huellas = {};
     PLANILLA.eventos = '';
     await sincronizarPlanilla(true);
-    aviso(PLANILLA.error || (leads().length ? 'Planilla actualizada.' : 'Planilla conectada. Todavía no hay negocios para mandar.'));
+    aviso(PLANILLA.error || (todos().length ? 'Planilla actualizada.' : 'Planilla conectada. Todavía no hay negocios para mandar.'));
     mostrar();
   };
 }
@@ -3397,6 +3484,11 @@ document.addEventListener('click', (e) => {
     if ($('#detalle').open) $('#detalle').close();
     if (vistaActual() === 'planilla') { e.preventDefault(); mostrar(); }
     return;
+  }
+  const pestanaIr = e.target.closest('[data-abrir-pestana]');
+  if (pestanaIr) {
+    sessionStorage.setItem('radar-planilla', JSON.stringify({ ...JSON.parse(sessionStorage.getItem('radar-planilla') || '{}'), pestana: pestanaIr.dataset.abrirPestana, orden: null, q: '' }));
+    if (vistaActual() === 'planilla') { e.preventDefault(); mostrar(); }
   }
   const bloque = e.target.closest('[data-ir-bloque]');
   if (bloque) {
