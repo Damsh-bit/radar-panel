@@ -24,6 +24,8 @@ const enDias = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return
 const pausa = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const slug = (t) => String(t || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase().slice(0, 48) || 'demo';
 const huella = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
+// Íconos del sprite de index.html (#i-<nombre>).
+const ico = (n) => `<svg class="ico" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 function haceCuanto(iso) {
   if (!iso) return '';
   const min = Math.round((Date.now() - new Date(iso)) / 60000);
@@ -247,6 +249,7 @@ function pintarSync() {
   if (!el) return;
   el.textContent = !conBase() ? 'Datos solo en este navegador'
     : SYNC.error ? 'Sin conexión con la base' : SYNC.ultimo ? `Base al día (${haceCuanto(SYNC.ultimo)})` : 'Conectando con la base…';
+  el.dataset.estado = !conBase() ? 'local' : SYNC.error ? 'error' : SYNC.ultimo ? 'ok' : 'cargando';
   el.classList.toggle('error', Boolean(conBase() && SYNC.error));
 }
 
@@ -863,7 +866,8 @@ function tablaTraza(lista, columnas, { visibles = 15, vacio = 'Todavía no hay n
   if (!lista.length) return `<p class="vacio">${vacio}</p>`;
   const filas = lista.slice(0, 300);
   const th = (k) => `<th${COL_TRAZA[k].num ? ' class="num"' : ''}>${COL_TRAZA[k].t}</th>`;
-  const td = (k, l) => `<td${COL_TRAZA[k].num ? ' class="num"' : ''}>${COL_TRAZA[k].c(l)}</td>`;
+  // data-label: en el celular cada fila es una tarjeta y la celda muestra su título al lado.
+  const td = (k, l) => `<td${COL_TRAZA[k].num ? ' class="num"' : ''} data-col="${k}" data-label="${esc(COL_TRAZA[k].t)}">${COL_TRAZA[k].c(l)}</td>`;
   return `<div class="traza" data-traza>
     ${filas.length > visibles ? `<div class="barra-traza"><label>Buscar un negocio<input type="search" data-traza-buscar placeholder="Nombre, rubro o localidad" autocomplete="off"></label><span class="tenue" data-traza-cuenta>Los ${num(visibles)} más recientes de ${num(filas.length)}.</span></div>` : ''}
     <div class="tabla-scroll"><table><thead><tr>${columnas.map(th).join('')}</tr></thead>
@@ -998,7 +1002,7 @@ function siguientePaso(s = estadoProceso()) {
   return { id: 'buscar', titulo: 'Buscá negocios nuevos', texto: `No quedan prospectos para revisar. Hoy quedan ${cuenta(s.u.restan, 'búsqueda', 'búsquedas')} de Google.`, boton: 'Ir a Buscar' };
 }
 
-// Menú: lo pendiente de cada paso y cuál toca ahora.
+// Menú (el lateral y, en el celular, el de abajo): lo pendiente de cada paso y cuál toca ahora.
 function pintarNav() {
   clearTimeout(pintarNav.t);
   if ($('#app').hidden) return;
@@ -1010,7 +1014,7 @@ function pintarNav() {
     prospectos: s.paraRevisar,
     pipeline: s.listas + s.haciendo + s.elegidos,
   };
-  for (const a of $$('.lateral [data-nav]')) {
+  for (const a of $$('[data-nav]')) {
     const id = a.dataset.nav;
     a.classList.toggle('ahora', id === sig.id);
     const c = a.querySelector('.cuenta-nav');
@@ -1021,18 +1025,21 @@ function pintarNav() {
 }
 const programarNav = () => { clearTimeout(pintarNav.t); pintarNav.t = setTimeout(pintarNav, 300); };
 
-const botonAyuda = (id) => `<button type="button" class="boton chico boton-ayuda" data-tour="${id}">Cómo se usa esta pantalla</button>`;
-const ayudaCerrada = (id) => { try { return localStorage.getItem(`radar-ayuda-${id}`) === 'cerrada'; } catch { return false; } };
+const botonAyuda = (id) => `<button type="button" class="boton chico fantasma boton-ayuda" data-tour="${id}">${ico('ayuda')}<span class="txt-largo">Cómo se usa esta pantalla</span><span class="txt-corto">Ayuda</span></button>`;
+// La ayuda de cada paso arranca cerrada (queda abierta si la abriste la última vez).
+const ayudaCerrada = (id) => { try { return localStorage.getItem(`radar-ayuda2-${id}`) !== 'abierta'; } catch { return true; } };
 // Link al próximo paso: a una pantalla, a una parte de ella o a una pestaña de Prospectos.
 const enlaceSiguiente = (sig, clase = '') => `<a${clase ? ` class="${clase}"` : ''} href="#${sig.id}"${sig.bloque ? ` data-ir-bloque="${sig.bloque}"` : ''}${sig.pestana ? ` data-abrir-pestana="${sig.pestana}"` : ''}>${esc(sig.boton)} →</a>`;
 
+// Cabecera de una pantalla: la ceja (opcional), el título, qué es y sus botones.
+const cabecera = (titulo, texto, acciones = '', ceja = '') => `<header class="cabecera"><div class="cabecera-texto">${ceja ? `<p class="ceja">${ceja}</p>` : ''}<h1>${titulo}</h1>${texto ? `<p>${texto}</p>` : ''}</div>${acciones ? `<div class="cabecera-acciones">${acciones}</div>` : ''}</header>`;
 // Cabecera de cada paso: número, qué hace, qué conviene hacer ahora y cuándo sí, cuándo no y límites.
 function cabeceraPaso(id, extra = '') {
   const p = pasoDe(id);
   const sig = siguientePaso();
   return `
-  <div class="cabecera"><div><p class="paso-num">Paso ${numeroPaso(id)} de ${PROCESO.length}</p><h1>${p.t}</h1><p>${p.que}</p></div><div class="cabecera-acciones">${extra}${botonAyuda(id)}</div></div>
-  ${sig.id !== id ? `<p class="banner-proximo">Ahora conviene: <b>${esc(sig.titulo)}</b>. ${enlaceSiguiente(sig)}</p>` : ''}
+  ${cabecera(p.t, p.que, `${extra}${botonAyuda(id)}`, `Paso ${numeroPaso(id)} de ${PROCESO.length}`)}
+  ${sig.id !== id ? `<p class="banner-proximo"><span>Ahora conviene: <b>${esc(sig.titulo)}</b></span>${enlaceSiguiente(sig)}</p>` : ''}
   <details class="ayuda-paso" data-ayuda="${id}"${ayudaCerrada(id) ? '' : ' open'}>
     <summary>Cuándo usar este paso, cuándo no y sus límites</summary>
     <div class="ayuda-grilla">
@@ -1056,15 +1063,15 @@ function pieDePaso(id) {
 const TOURS = {
   general: [
     { titulo: 'Bienvenidos a Radar', texto: '<p>Radar es nuestro CRM: encuentra negocios con webs flojas, muestra qué le falla a cada una y lleva el seguimiento de cada cliente hasta la venta.</p><p><b>Las demos las hacemos nosotros</b>, a mano: el panel guarda dónde está cada una, a quién se la mandamos, por dónde y qué respondió.</p><p>Avanzá con <b>Siguiente</b> o con las flechas. Podés salir con Esc y volver a verlo cuando quieras.</p>' },
-    { el: '#nav-proceso', titulo: 'Los 4 pasos, en orden', texto: '<p><b>1</b> Buscar negocios, <b>2</b> diagnosticar sus webs, <b>3</b> elegir a cuáles trabajar y <b>4</b> hacerles la demo, contactarlos y seguirlos.</p><p>El número a la derecha es lo pendiente de cada paso. El que conviene hacer ahora aparece marcado.</p>' },
+    { el: '#nav-proceso, #nav-abajo', titulo: 'Los 4 pasos, en orden', texto: '<p><b>1</b> Buscar negocios, <b>2</b> diagnosticar sus webs, <b>3</b> elegir a cuáles trabajar y <b>4</b> hacerles la demo, contactarlos y seguirlos.</p><p>El número a la derecha es lo pendiente de cada paso. El que conviene hacer ahora aparece marcado.</p>' },
     { vista: 'inicio', el: '#proximo-paso', titulo: 'Hoy: tu próximo paso', texto: '<p>Empezá siempre acá. El panel mira cómo está todo y te dice qué hacer ahora: primero responder a los referidos, después los contactos agendados para hoy, las demos listas para mandar, las que estás haciendo y recién al final buscar más.</p>' },
     { vista: 'inicio', el: '#agenda', titulo: 'Tu agenda', texto: '<p>A quién contactar hoy (y quién quedó atrasado), las demos listas para mandar, las que estás haciendo y los elegidos que esperan su demo. Cada uno con el botón para hacerlo.</p>', opcional: true },
     { vista: 'buscar', el: '#donde-buscar', titulo: 'Paso 1: buscar', texto: '<p>Elegí país, zona y de 1 a 3 rubros. Al terminar, el panel diagnostica solo las webs de los nuevos.</p>' },
     { vista: 'buscar', el: '#bloque-manual', titulo: 'O cargalo a mano', texto: '<p>Si encontraste un negocio por tu cuenta (en Instagram, caminando, te lo pasaron), cargalo acá: entra con su diagnóstico y, si querés, directo a Elegidos.</p>' },
     { vista: 'auditar', el: '#form-auditar', titulo: 'Paso 2: diagnosticar', texto: '<p>Revisa cada web y anota qué le falla, con qué gravedad y por qué le importa al dueño. Con PageSpeed suma la velocidad real y una captura del celular: usalo con los que vas a trabajar.</p>' },
     { vista: 'prospectos', el: '.pestanas', titulo: 'Paso 3: elegir', texto: '<p>En "Para revisar" están los diagnosticados con mejor prioridad. Mirá qué le falla a cada uno y tocá <b>Elegir</b> (pasa al tablero para hacerle la demo) o <b>Descartar</b>. Se pueden marcar varios a la vez.</p>' },
-    { vista: 'pipeline', el: '#tablero', titulo: 'Paso 4: el tablero', texto: '<p>Cada tarjeta es un negocio que estás trabajando. Arrastrala a la etapa en la que está: haciendo la demo, demo lista, contactado, en conversación, reunión, propuesta y cliente.</p><p>Tocá el nombre para abrir su <b>ficha</b>: diagnóstico, tu demo (con su link), cada contacto y todo el historial.</p>' },
-    { el: '#btn-tutorial', titulo: 'La ayuda, siempre a mano', texto: '<p>Desde acá volvés a ver este recorrido. Y en cada pantalla, el botón <b>Cómo se usa esta pantalla</b> explica solo esa parte.</p>' },
+    { vista: 'pipeline', el: '#tablero', titulo: 'Paso 4: el tablero', texto: '<p>Cada tarjeta es un negocio que estás trabajando. Arrastrala (o elegí la etapa en su pie) a la etapa en la que está: haciendo la demo, demo lista, contactado, en conversación, reunión, propuesta y cliente.</p><p>Tocá el nombre para abrir su <b>ficha</b>: diagnóstico, tu demo (con su link), cada contacto y todo el historial.</p>' },
+    { el: '#btn-tutorial, #btn-ayuda-movil', titulo: 'La ayuda, siempre a mano', texto: '<p>Desde acá volvés a ver este recorrido. Y en cada pantalla, el botón <b>Cómo se usa esta pantalla</b> (en el celular, <b>Ayuda</b>) explica solo esa parte.</p>' },
     { titulo: 'Listo', texto: '<p>La regla es simple: <b>entrá a Hoy y hacé lo que dice el próximo paso</b>. Y cada vez que contactes a alguien, registralo en su ficha: así los dos sabemos en qué quedó.</p>' },
   ],
   inicio: [
@@ -1097,7 +1104,7 @@ const TOURS = {
   ],
   pipeline: [
     { vista: 'pipeline', el: '#filtros-pipeline', titulo: 'De quién', texto: '<p>"Míos y sin asignar" muestra lo tuyo y lo libre, para no pisarte con tu socio. También se filtra por rubro o se busca uno.</p>' },
-    { vista: 'pipeline', el: '#tablero', titulo: 'Las etapas', texto: '<p>Elegido, haciendo la demo, demo lista, contactado, en conversación, reunión, propuesta y cliente. Arrastrá cada tarjeta a donde está. Al pasarla a Contactado se abre su ficha para registrar cómo.</p>' },
+    { vista: 'pipeline', el: '#tablero', titulo: 'Las etapas', texto: '<p>Elegido, haciendo la demo, demo lista, contactado, en conversación, reunión, propuesta y cliente. Arrastrá cada tarjeta a donde está o elegí la etapa en su pie. Al pasarla a Contactado se abre su ficha para registrar cómo.</p>' },
     { vista: 'pipeline', el: '.carta', titulo: 'Cada tarjeta', texto: '<p>Qué ofrecerle, lo más grave de su web, el link de tu demo, el último contacto y el próximo (en rojo si está atrasado). Tocá el nombre para abrir la ficha.</p>', opcional: true },
   ],
   brecha: [
@@ -1166,7 +1173,7 @@ function montarGuia() {
           <div><b>USD ${num(ventas * v.ticket)}</b><span>por mes en webs</span></div>
           <div><b>USD ${num(ventas * 12 * v.plan / 100 * v.mensual)}</b><span>por mes de planes, al cumplir un año</span></div>
           <div><b>${num(ventas * 12)}</b><span>webs vendidas en un año</span></div>
-        </div><p class="tenue" style="font-size:.85rem;margin-top:.6rem">Las barras están en escala comprimida para que se vean las cuatro.</p>`;
+        </div><p class="tenue nota-embudo">Las barras están en escala comprimida para que se vean las cuatro.</p>`;
   };
   form.addEventListener('input', pintar);
   pintar();
@@ -1287,12 +1294,13 @@ function vistaInicio() {
     { t: 'Descartados o perdidos', n: cuantos(...CERRADAS), href: '#prospectos', pestana: 'cerrados' },
   ];
 
+  const fecha = new Date().toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' });
   return `
-  <div class="cabecera"><div><h1>Hola${E.ajustes.quien ? `, ${esc(E.ajustes.quien)}` : ''}</h1><p>Lo que conviene hacer ahora, tu agenda del día y cómo viene todo.</p></div><div class="cabecera-acciones">${botonAyuda('inicio')}</div></div>
+  ${cabecera(`Hola${E.ajustes.quien ? `, ${esc(E.ajustes.quien)}` : ''}`, 'Lo que conviene hacer ahora, tu agenda del día y cómo viene todo.', botonAyuda('inicio'), esc(fecha))}
   <section class="proximo" id="proximo-paso" aria-labelledby="t-proximo">
     <p class="paso-num">Tu próximo paso${numeroPaso(sig.id) ? ` · paso ${numeroPaso(sig.id)} de ${PROCESO.length}` : ''}</p>
-    <h2 id="t-proximo">${esc(sig.titulo)}</h2>
-    <p>${esc(sig.texto)}</p>
+    <div><h2 id="t-proximo">${esc(sig.titulo)}</h2>
+    <p>${esc(sig.texto)}</p></div>
     ${enlaceSiguiente(sig, 'boton primario grande')}
   </section>
 
@@ -1306,11 +1314,13 @@ function vistaInicio() {
     <div class="kpi ganado"><span>Clientes</span><b>${num(cuantos('ganado'))}</b><small>${contactados ? `${num((respondieron / contactados) * 100)}% de los contactados respondió` : 'todavía sin contactos'}</small></div>
   </div>
 
+  <div class="hoy-grilla">
+  <div class="hoy-principal">
   ${bloqueReferidos()}
 
   <section class="bloque agenda" id="agenda" aria-labelledby="t-agenda">
     <div class="agenda-cabeza"><h2 id="t-agenda">Tu agenda</h2>
-      <label>Mostrar<select id="filtro-agenda">${opcionesResponsable(filtro)}</select></label></div>
+      <label><span class="fuera-movil">Mostrar</span><select id="filtro-agenda" aria-label="De quién">${opcionesResponsable(filtro)}</select></label></div>
     ${grupoAgenda('agenda-hoy', 'Para contactar hoy', vencen, 'contactar', 'Nadie agendado para hoy. Cuando registres un contacto, dejá la fecha del próximo y aparece acá ese día.')}
     ${grupoAgenda('agenda-listas', 'Demos listas para mandar', listas, 'mandar', 'No hay demos listas esperando.')}
     ${grupoAgenda('agenda-haciendo', 'Demos que estás haciendo', haciendo, 'terminar', 'No hay demos en proceso.')}
@@ -1320,22 +1330,22 @@ function vistaInicio() {
 
   ${avisos.length ? `<section class="bloque" id="avisos"><h2>Para tener en cuenta</h2><ul class="acciones-sugeridas">${avisos.map((a) => `<li>${a}</li>`).join('')}</ul></section>` : ''}
 
-  <div class="grilla-tablero">
+  ${abrieron.length ? `<section class="bloque" id="tablero-vistas" aria-labelledby="t-vistas"><h2 id="t-vistas">Abrieron la demo automática</h2>
+    <p class="tenue">Negocios a los que se les mandó una demo armada por Radar antes del CRM y la abrieron: es buen momento para escribirles.</p>
+    <ul class="lista-vistas">${abrieron.slice(0, 12).map((l) => `<li><button type="button" class="enlace-chico" data-ver="${esc(l.id)}">${esc(l.nombre)}</button><span class="tenue">${esc(textoVistas(vistasDe(l)))}</span></li>`).join('')}</ul>
+  </section>` : ''}
+  </div>
+
+  <aside class="hoy-lateral" aria-label="Cómo viene todo">
     <section class="bloque" id="embudo-hoy" aria-labelledby="t-embudo"><h2 id="t-embudo">El embudo</h2>
       <p class="tenue">Cuántos negocios hay en cada etapa, de los dos.</p>
       ${barras(embudo)}
     </section>
     <section class="bloque" aria-labelledby="t-dias"><h2 id="t-dias">Contactos por día</h2>${columnasDias(T)}</section>
-  </div>
-
-  <div class="grilla-tablero">
     <section class="bloque" id="tablero-cupos" aria-labelledby="t-cupos"><h2 id="t-cupos">Cupos y servicios</h2>${cupos}</section>
-    <section class="bloque"><h2>Actividad reciente</h2>${E.eventos.length ? `<ul class="notas">${E.eventos.slice(0, 10).map((e) => `<li>${esc(e.texto)}<br><small>${new Date(e.fecha).toLocaleString('es-AR')}${e.quien ? `, ${esc(e.quien)}` : ''}</small></li>`).join('')}</ul>` : '<p class="tenue">Todavía no hay movimiento.</p>'}</section>
-  </div>
-  ${abrieron.length ? `<section class="bloque" id="tablero-vistas" aria-labelledby="t-vistas"><h2 id="t-vistas">Abrieron la demo automática</h2>
-    <p class="tenue">Negocios a los que se les mandó una demo armada por Radar antes del CRM y la abrieron: es buen momento para escribirles.</p>
-    <ul class="lista-vistas">${abrieron.slice(0, 12).map((l) => `<li><button type="button" class="enlace-chico" data-ver="${esc(l.id)}">${esc(l.nombre)}</button><span class="tenue">${esc(textoVistas(vistasDe(l)))}</span></li>`).join('')}</ul>
-  </section>` : ''}`;
+    <section class="bloque" aria-labelledby="t-actividad"><h2 id="t-actividad">Actividad reciente</h2>${E.eventos.length ? `<ul class="actividad">${E.eventos.slice(0, 8).map((e) => `<li>${esc(e.texto)}<small>${esc(cuandoCorto(e.fecha))}${e.quien ? ` · ${esc(e.quien)}` : ''}</small></li>`).join('')}</ul>` : '<p class="tenue">Todavía no hay movimiento.</p>'}</section>
+  </aside>
+  </div>`;
 }
 function montarInicio() {
   $('#filtro-agenda').onchange = (e) => { sessionStorage.setItem('radar-agenda', e.target.value); mostrar({ conservarScroll: true }); };
@@ -1436,23 +1446,26 @@ function vistaBuscar() {
         <label>Páginas por búsqueda<select name="paginas">${['1', '2', '3'].map((n) => `<option${s.paginas === n ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
       </div>
       <label class="check" id="opcion-revisar"><input type="checkbox" name="revisar"${s.revisar ? ' checked' : ''}> Al terminar, diagnosticar las webs de los negocios nuevos (paso 2, gratis)</label>
-      <p id="resumen-busqueda" class="resumen" aria-live="polite"></p>
-      <div class="fila">
-        <button class="boton primario" type="submit" id="btn-buscar">Buscar</button>
-        <button class="boton" type="button" id="btn-cancelar" hidden>Detener</button>
+      <div class="tarea">${bloqueProgreso('bus')}
+      <div id="bus-fin" class="fin-tarea" hidden></div></div>
+      <div class="acciones-busqueda">
+        <p id="resumen-busqueda" class="resumen" aria-live="polite"></p>
+        <div class="botones">
+          <button class="boton" type="button" id="btn-cancelar" hidden>Detener</button>
+          <button class="boton primario" type="submit" id="btn-buscar">${ico('buscar')}Buscar</button>
+        </div>
       </div>
     </form>
-    ${bloqueProgreso('bus')}
-    <div id="bus-fin" class="fin-tarea" hidden></div>
   </section>
   <section class="bloque" id="bloque-encontrados"><h2>Últimos negocios encontrados</h2>
     <p class="tenue">Los más nuevos primero, con quién los encontró, su diagnóstico y dónde está cada uno ahora. Tocá el nombre para ver su ficha.</p>
     ${tablaTraza(leads().filter((l) => l.creado).sort((a, b) => b.creado.localeCompare(a.creado)), ['encontrado', 'negocio', 'busqueda', 'prioridad', 'diagnostico', 'donde'], { vacio: 'Todavía no se buscó nada.' })}
   </section>
+  <div class="cargas">
   <section class="bloque" id="bloque-manual">
     <h2>Cargar un negocio a mano</h2>
-    <p>Para los que encontrás por tu cuenta: en Instagram, caminando, en un grupo o porque te lo recomendaron. Se diagnostica su web al guardarlo. No gasta búsquedas de Google.</p>
-    <form id="form-manual" class="fila">
+    <p class="tenue">Para los que encontrás por tu cuenta: en Instagram, caminando, en un grupo o porque te lo recomendaron. Se diagnostica su web al guardarlo. No gasta búsquedas de Google.</p>
+    <form id="form-manual" class="form-carga">
       <label>Nombre<input name="nombre" required maxlength="120" placeholder="Ej.: Estudio Pérez Arquitectos"></label>
       <label>Rubro<select name="nicho" required><option value="">Elegí un rubro</option>${opcionesRubro(s.rubros[0])}<option value="${OTRO}">Otro…</option></select></label>
       <label id="campo-otro-manual" hidden>¿Cuál?<input name="otro" maxlength="60" placeholder="Ej.: estudio de tatuajes"></label>
@@ -1463,21 +1476,22 @@ function vistaBuscar() {
       <label>Email<input type="email" name="email" maxlength="120"></label>
       <label>Instagram<input name="instagram" maxlength="200" placeholder="https://instagram.com/…"></label>
       <label>Cómo lo encontraste<input name="como" maxlength="120" placeholder="Ej.: Instagram, recomendado por Juan"></label>
-      <label class="check"><input type="checkbox" name="elegir" checked> Pasarlo directo a Elegidos (para hacerle la demo)</label>
-      <button class="boton primario" type="submit">Cargar</button>
+      <label class="check ancho-total"><input type="checkbox" name="elegir" checked> Pasarlo directo a Elegidos (para hacerle la demo)</label>
+      <button class="boton primario" type="submit">${ico('mas')}Cargar</button>
     </form>
   </section>
   <section class="bloque" id="bloque-csv">
     <h2>Importar un CSV</h2>
-    <p>Sirve para cargar exportaciones de Outscraper, Apify o una planilla propia. Reconoce columnas como name, website, phone, address, rating, reviews y email. No gasta búsquedas de Google.</p>
-    <form id="form-csv" class="fila">
-      <label>Archivo<input type="file" name="archivo" accept=".csv,text/csv" required></label>
+    <p class="tenue">Sirve para cargar exportaciones de Outscraper, Apify o una planilla propia. Reconoce columnas como name, website, phone, address, rating, reviews y email. No gasta búsquedas de Google.</p>
+    <form id="form-csv" class="form-carga">
+      <label class="ancho-total">Archivo<input type="file" name="archivo" accept=".csv,text/csv" required></label>
       <label>País<select name="pais">${opcionesPais(s.pais)}</select></label>
       <label>Rubro<select name="nicho" required><option value="">Elegí un rubro</option>${opcionesRubro(s.rubros[0])}</select></label>
       <label>Zona<select name="zona">${opcionesZona(pais, '', 'Sin zona')}</select></label>
       <button class="boton" type="submit">Importar</button>
     </form>
   </section>
+  </div>
   ${pieDePaso('buscar')}`;
 }
 function montarBuscar() {
@@ -1765,7 +1779,7 @@ function montarAuditar() {
 /* ---------- Brecha ---------- */
 function vistaBrecha() {
   const auditados = leads().filter((l) => l.auditoria);
-  if (!auditados.length) return `<div class="cabecera"><div><h1>Brecha por rubro</h1></div></div><p class="vacio">Todavía no hay webs diagnosticadas. Buscá negocios y diagnosticá sus webs primero.</p>`;
+  if (!auditados.length) return `${cabecera('Brecha por rubro', '')}<p class="vacio">Todavía no hay webs diagnosticadas. Buscá negocios y diagnosticá sus webs primero.</p>`;
   const anioViejo = new Date().getFullYear() - 3;
   // Por país, rubro y zona (o la ciudad escrita a mano, si se buscó fuera de las zonas).
   const grupos = {};
@@ -1794,10 +1808,10 @@ function vistaBrecha() {
   }, {})).sort((a, b) => b.calientes - a.calientes);
   const p = (x) => (x == null ? '–' : `${x}%`);
   return `
-  <div class="cabecera"><div><h1>Brecha por rubro</h1><p>Qué rubro y qué zona tienen peores webs y más negocios prioritarios: sirve para decidir qué buscar la próxima vez. "Problemas serios" es no tener web, usar solo redes, tenerla caída o no adaptada al celular.</p></div><div class="cabecera-acciones">${botonAyuda('brecha')}</div></div>
+  ${cabecera('Brecha por rubro', 'Qué rubro y qué zona tienen peores webs y más negocios prioritarios: sirve para decidir qué buscar la próxima vez. "Problemas serios" es no tener web, usar solo redes, tenerla caída o no adaptada al celular.', botonAyuda('brecha'), 'Consultar')}
   <section class="bloque"><h2>Ranking de rubros</h2>
     <div class="tabla-scroll"><table><thead><tr><th>Rubro</th><th class="num">Auditados</th><th class="num">Con problemas serios</th><th class="num">Prioritarios</th></tr></thead><tbody>
-    ${ranking.map((r) => `<tr><td>${esc(nombreNicho(r.nicho))}</td><td class="num">${num(r.n)}</td><td class="num">${Math.round((r.serios / r.n) * 100)}%</td><td class="num"><b>${num(r.calientes)}</b></td></tr>`).join('')}
+    ${ranking.map((r) => `<tr><td>${esc(nombreNicho(r.nicho))}</td><td class="num">${num(r.n)}</td><td class="num"><span class="porcentaje"><i style="--p:${Math.round((r.serios / r.n) * 100)}%" aria-hidden="true"></i>${Math.round((r.serios / r.n) * 100)}%</span></td><td class="num"><b>${num(r.calientes)}</b></td></tr>`).join('')}
     </tbody></table></div></section>
   <section class="bloque"><h2>Por rubro y zona</h2>
     <div class="tabla-scroll"><table><thead><tr>${conPais ? '<th>País</th>' : ''}<th>Rubro</th><th>Zona</th><th class="num">Auditados</th><th class="num">Sin web</th><th class="num">Solo redes</th><th class="num">Caída</th><th class="num">Sin HTTPS</th><th class="num">No apta celular</th><th class="num">Lenta</th><th class="num">Copyright viejo</th><th class="num">Sin WhatsApp ni form</th><th class="num">Prioritarios</th></tr></thead><tbody>
@@ -1819,7 +1833,7 @@ function carta(l) {
   const uc = ultimoContacto(l);
   const dg = diagDe(l);
   const vence = p.proximo && !CERRADAS.includes(p.etapa) ? (p.proximo < hoy() ? 'atrasado' : p.proximo === hoy() ? 'hoy' : '') : '';
-  const demo = dm.url ? `<a href="${esc(dm.url)}" target="_blank" rel="noopener">Demo ↗</a> <span class="tenue">${esc(ESTADO_DEMO[dm.estado || ''].toLowerCase())}</span>`
+  const demo = dm.url ? `<a href="${esc(dm.url)}" target="_blank" rel="noopener">Ver la demo${ico('externo')}</a> <span class="tenue">${esc(ESTADO_DEMO[dm.estado || ''].toLowerCase())}</span>`
     : ['demo', 'lista'].includes(p.etapa) ? '<span class="tenue">Demo sin link todavía</span>' : '';
   return `<article class="carta${vence ? ` ${vence}` : ''}" draggable="true" data-id="${esc(l.id)}">
     <div class="carta-cabeza"><button type="button" class="carta-nombre" data-ver="${esc(l.id)}">${esc(l.nombre)}</button>${prioridad(l) >= 0 ? `<span class="prio ${prioridad(l) >= 75 ? 'alta' : ''}" title="Prioridad">${prioridad(l)}</span>` : ''}</div>
@@ -1831,8 +1845,16 @@ function carta(l) {
     ${uc ? `<p class="carta-dato tenue">${esc(textoContacto(uc))}</p>` : ''}
     ${p.etapa === 'ganado' ? `<p class="carta-dato">Su web: ${esc(ESTADO_WEB_CLIENTE[p.web || ''])}</p>` : ''}
     ${p.proximo && !CERRADAS.includes(p.etapa) ? `<p class="carta-proximo">${vence === 'atrasado' ? 'Atrasado: ' : ''}${esc(fechaCorta(p.proximo))}${p.proximo_que ? ` · ${esc(p.proximo_que)}` : ''}</p>` : ''}
-    <p class="carta-pie">${p.responsable ? `<span class="avatar" title="A cargo: ${esc(p.responsable)}">${esc(iniciales(p.responsable))}</span>` : '<span class="tenue">Sin asignar</span>'}</p>
+    <p class="carta-pie">${p.responsable ? `<span class="avatar" title="A cargo: ${esc(p.responsable)}">${esc(iniciales(p.responsable))}</span>` : '<span class="tenue">Sin asignar</span>'}${selectorEtapa(l)}</p>
   </article>`;
+}
+// Mover la tarjeta sin arrastrarla (con el dedo en el celular o con el teclado): la etapa en la que está y a cuál pasarla.
+function selectorEtapa(l) {
+  const e = l.pipeline.etapa;
+  const opcion = (x) => `<option value="${x}"${x === e ? ' selected' : ''}>${esc(NOMBRE_ETAPA[x])}</option>`;
+  return `<select class="mover" data-mover="${esc(l.id)}" aria-label="Mover ${esc(l.nombre)} a otra etapa" title="Mover a otra etapa">
+    ${TABLERO.includes(e) ? '' : `<option value="" selected disabled>${esReferido(l) ? 'Sin responder' : esc(NOMBRE_ETAPA[e])}</option>`}
+    ${TABLERO.map(opcion).join('')}<optgroup label="Cerrar">${CERRADAS.map(opcion).join('')}</optgroup></select>`;
 }
 function vistaPipeline() {
   const f = filtroPipeline();
@@ -1863,7 +1885,7 @@ function vistaPipeline() {
       ${cartas.map(carta).join('') || '<p class="columna-vacia">Arrastrá una tarjeta acá</p>'}
     </section>`;
   }).join('')}</div>
-  <p class="tenue">Arrastrá las tarjetas para cambiar la etapa (en el celular, desde la ficha). Al pasar una a Contactado se abre su ficha para registrar cómo lo contactaste. Los descartados y perdidos están en <a href="#prospectos" data-abrir-pestana="cerrados">Prospectos</a>.</p>
+  <p class="tenue">Arrastrá las tarjetas para cambiar la etapa o elegila en el pie de cada tarjeta (en el celular, así). Al pasar una a Contactado se abre su ficha para registrar cómo lo contactaste. Los descartados y perdidos están en <a href="#prospectos" data-abrir-pestana="cerrados">Prospectos</a>.</p>
   ${pieDePaso('pipeline')}`;
 }
 // Mover una tarjeta: a Contactado se registra el contacto en la ficha; a Demo lista sin link, se pide el link.
@@ -1887,6 +1909,14 @@ function montarPipeline() {
   form.q.oninput = () => { clearTimeout(aplicar.t); aplicar.t = setTimeout(aplicar, 400); };
   form.onsubmit = (e) => { e.preventDefault(); aplicar(); };
   const vista = $('#vista');
+  vista.onchange = (e) => {
+    const sel = e.target.closest?.('[data-mover]');
+    if (!sel || !sel.value) return;
+    const l = E.leads[sel.dataset.mover];
+    moverA(l, sel.value);
+    // Si no cambió (por ejemplo, a Contactado se registra en la ficha), vuelve a mostrar dónde está.
+    if (l && sel.isConnected && l.pipeline.etapa !== sel.value) sel.value = TABLERO.includes(l.pipeline.etapa) || CERRADAS.includes(l.pipeline.etapa) ? l.pipeline.etapa : '';
+  };
   vista.ondragstart = (e) => {
     const c = e.target.closest?.('.carta');
     if (!c) return;
@@ -1958,7 +1988,7 @@ const COLUMNAS = {
   resenas: { t: 'Reseñas', num: true, v: (l) => l.resenas || 0, c: (l) => (l.rating ? `${String(l.rating).replace('.', ',')}<small>${num(l.resenas)} reseñas</small>` : '–') },
   oferta: { t: 'Ofrecer', v: (l) => ofertaDe(l), c: (l) => `<select data-campo="oferta" aria-label="Qué ofrecerle">${opciones([['', ofertaSugerida(l) ? `${OFERTAS[ofertaSugerida(l)].t} (sugerido)` : '—'], ...Object.entries(OFERTAS).map(([k, x]) => [k, x.t])], OFERTAS[l.diagnostico?.oferta] ? l.diagnostico.oferta : '')}</select>` },
   etapa: { t: 'Etapa', v: (l) => posicion(l.pipeline.etapa), c: (l) => `<select data-campo="etapa" class="etapa ${l.pipeline.etapa}" aria-label="Etapa">${opciones(ETAPAS.map((e) => [e, NOMBRE_ETAPA[e]]), l.pipeline.etapa)}</select>` },
-  demo: { t: 'Demo', v: (l) => ORDEN_DEMO.indexOf(demoDe(l).estado || ''), c: (l) => { const dm = demoDe(l); return `${esc(ESTADO_DEMO[dm.estado || ''])}${dm.url ? ` <a href="${esc(dm.url)}" target="_blank" rel="noopener" title="Abrir la demo">↗</a>` : ''}${dm.quien ? `<small>${esc(dm.quien)}</small>` : ''}`; } },
+  demo: { t: 'Demo', v: (l) => ORDEN_DEMO.indexOf(demoDe(l).estado || ''), c: (l) => { const dm = demoDe(l); return `${esc(ESTADO_DEMO[dm.estado || ''])}${dm.url ? ` <a href="${esc(dm.url)}" target="_blank" rel="noopener" title="Abrir la demo" aria-label="Abrir la demo">${ico('externo')}</a>` : ''}${dm.quien ? `<small>${esc(dm.quien)}</small>` : ''}`; } },
   contacto: { t: 'Último contacto', v: (l) => ultimoContacto(l)?.fecha || '', c: (l) => { const uc = ultimoContacto(l); return uc ? `${esc(uc.canal ? CANALES[uc.canal] || uc.canal : 'Contactado')}<small>${esc(uc.dia ? fechaCorta(uc.fecha.slice(0, 10)) : cuandoCorto(uc.fecha))}${uc.quien ? `, ${esc(uc.quien)}` : ''}</small>` : '–'; } },
   proximo: { t: 'Próximo contacto', v: (l) => l.pipeline.proximo || '', c: (l) => `${fechaCelda('proximo', l.pipeline.proximo, 'Próximo contacto')}${l.pipeline.proximo_que ? `<small>${esc(l.pipeline.proximo_que)}</small>` : ''}` },
   responsable: { t: 'A cargo', v: (l) => l.pipeline.responsable || '', c: (l, gente) => `<select data-campo="responsable" aria-label="A cargo">${opcionesGente(gente, l.pipeline.responsable)}</select>` },
@@ -2023,6 +2053,8 @@ function vistaProspectos() {
     trabajando: 'No hay negocios en el tablero. Elegí algunos en la pestaña Para revisar.',
     referidos: 'Todavía no escribió nadie por el sitio de Maná. Cuando alguien complete "Hablemos", aparece acá en segundos.',
   }[pestana.id] || 'No hay negocios en esta pestaña con estos filtros.';
+  // En el celular la planilla es una lista de tarjetas, sin títulos para tocar: el orden se elige acá.
+  const ordenables = columnas.filter((c) => !c.sin_orden && c.v).flatMap((c) => [-1, 1].map((d) => `<option value="${c.id}:${d}"${c.id === col && d === dir ? ' selected' : ''}>${esc(c.t)} ${d < 0 ? '↓' : '↑'}</option>`)).join('');
   const th = (c, i) => (c.id === 'sel'
     ? `<th class="sel"><input type="checkbox" data-sel-todos aria-label="Marcar todos los que se ven"${filas.length && filas.slice(0, visibles).every((l) => SELECCION.has(l.id)) ? ' checked' : ''}></th>`
     : `<th class="${i === 1 ? 'fija' : ''}${c.num ? ' num' : ''}" aria-sort="${c.id === col ? (dir > 0 ? 'ascending' : 'descending') : 'none'}">${c.sin_orden ? `<span class="th-texto">${c.t}</span>` : `<button type="button" data-orden="${c.id}">${c.t}${c.id === col ? (dir > 0 ? ' ↑' : ' ↓') : ''}</button>`}</th>`);
@@ -2037,8 +2069,9 @@ function vistaProspectos() {
     <label>Ofrecer<select name="oferta"><option value="">Todo</option>${opciones(Object.entries(OFERTAS).map(([k, x]) => [k, x.t]), f.oferta)}</select></label>
     <label>A cargo<select name="resp"><option value="">Todos</option><option value="-"${f.resp === '-' ? ' selected' : ''}>Sin asignar</option>${gente.map((n) => `<option${f.resp === n ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
     ${filtroPais(f.pais)}
+    <label class="solo-angosto">Ordenar<select name="orden_movil">${ordenables}</select></label>
     <span class="tenue">${cuenta(filas.length, 'negocio', 'negocios')}</span>
-    <button class="boton chico" type="button" id="btn-csv"${filas.length ? '' : ' disabled'}>Descargar para Excel</button>
+    <button class="boton chico" type="button" id="btn-csv"${filas.length ? '' : ' disabled'}>${ico('descargar')}Descargar para Excel</button>
   </form>
   <div class="barra-lote" id="barra-lote" hidden>
     <b id="cuenta-seleccion"></b>
@@ -2052,7 +2085,7 @@ function vistaProspectos() {
   ${bloqueProgreso('pro')}
   ${filas.length ? `<div class="hoja-scroll"><table class="hoja">
     <thead><tr>${columnas.map(th).join('')}</tr></thead>
-    <tbody>${filas.slice(0, visibles).map((l) => `<tr data-id="${esc(l.id)}"${SELECCION.has(l.id) ? ' class="marcada"' : ''}>${columnas.map((c, i) => `<td class="${c.id === 'sel' ? 'sel' : i === 1 ? 'fija' : ''}${c.num ? ' num' : ''}">${c.c(l, gente)}</td>`).join('')}</tr>`).join('')}</tbody>
+    <tbody>${filas.slice(0, visibles).map((l) => `<tr data-id="${esc(l.id)}"${SELECCION.has(l.id) ? ' class="marcada"' : ''}>${columnas.map((c, i) => `<td class="${c.id === 'sel' ? 'sel' : i === 1 ? 'fija' : ''}${c.num ? ' num' : ''}" data-col="${c.id}" data-label="${esc(c.t)}">${c.c(l, gente)}</td>`).join('')}</tr>`).join('')}</tbody>
   </table></div>
   ${filas.length > visibles ? `<p class="mas-filas"><span class="tenue">Se ven ${num(visibles)} de ${num(filas.length)}.</span> <button type="button" class="boton chico" data-mas-filas>Mostrar ${num(Math.min(PAGINA, filas.length - visibles))} más</button></p>` : ''}`
     : `<p class="vacio">${vacio}</p>`}
@@ -2117,12 +2150,13 @@ function montarProspectos() {
   const vista = $('#vista');
   const form = $('#filtros-prospectos');
   const filtro = (cambios) => sessionStorage.setItem('radar-prospectos', JSON.stringify({ ...JSON.parse(sessionStorage.getItem('radar-prospectos') || '{}'), ...cambios }));
-  const aplicar = async (enfocar) => {
-    filtro({ ...Object.fromEntries(new FormData(form)), visibles: null });
+  const aplicar = async (enfocar, conOrden = false) => {
+    const { orden_movil: orden, ...datos } = Object.fromEntries(new FormData(form));
+    filtro({ ...datos, visibles: null, ...(conOrden && orden ? { orden: [orden.split(':')[0], Number(orden.split(':')[1])] } : {}) });
     await mostrar({ conservarScroll: true });
     if (enfocar) { const q = $('#filtros-prospectos [name="q"]'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
   };
-  form.onchange = (e) => { if (e.target.name !== 'q') aplicar(false); };
+  form.onchange = (e) => { if (e.target.name !== 'q') aplicar(false, e.target.name === 'orden_movil'); };
   form.q.oninput = () => { clearTimeout(aplicar.t); aplicar.t = setTimeout(() => aplicar(true), 400); };
   form.onsubmit = (e) => { e.preventDefault(); aplicar(true); };
   pintarSeleccion();
@@ -2296,20 +2330,25 @@ async function abrirDetalle(id, { foco } = {}) {
   const v = vistasDe(l);
   // Lo más probable para el próximo contacto: si ya está conversando, que respondió; si no, que se le escribió.
   const res = [...CONVERSACION, 'ganado'].includes(p.etapa) ? 'respondio' : 'enviado';
-  d.classList.add('ancho', 'ficha');
+  d.className = 'detalle ficha';
+  d.setAttribute('aria-labelledby', 'ficha-titulo');
   d.oncancel = null;
-  d.innerHTML = `<div class="interior">
-    <button class="boton chico cerrar" data-cerrar>Cerrar</button>
-    <p class="ficha-sobre">${esc([nombreNicho(l.nicho) + (enfoque ? ` (${nombreEnfoque(l.nicho, enfoque)})` : ''), l.localidad, esReferido(l) && !l.pais ? ref(l).pais_otro || '' : nombrePais(l)].filter(Boolean).join(' · '))}</p>
-    <h2>${esc(l.nombre)}</h2>
+  d.innerHTML = `<header class="dialogo-cabeza">
+    <div class="dialogo-titulo">
+      <p class="ficha-sobre">${esc([nombreNicho(l.nicho) + (enfoque ? ` (${nombreEnfoque(l.nicho, enfoque)})` : ''), l.localidad, esReferido(l) && !l.pais ? ref(l).pais_otro || '' : nombrePais(l)].filter(Boolean).join(' · '))}</p>
+      <h2 id="ficha-titulo">${esc(l.nombre)}</h2>
+    </div>
+    <button type="button" class="boton-icono" data-cerrar aria-label="Cerrar la ficha">${ico('cerrar')}</button>
+  </header>
+  <div class="interior">
     <p class="ficha-chips">${chipEtapa(l)} ${chipOferta(of)} ${chipNivel(dg)} ${esReferido(l) ? '<span class="chip mana">Referido de Maná</span>' : ''} ${prioridad(l) >= 0 ? `<span class="chip" title="Web ${a.score_oportunidad ?? '–'}, negocio ${a.score_valor ?? '–'}">Prioridad ${prioridad(l)}</span>` : ''} ${l.rating ? `<span class="chip">${String(l.rating).replace('.', ',')} en Google (${num(l.resenas)})</span>` : ''}</p>
     <p class="acciones-rapidas">
-      ${wa ? `<a class="boton chico wa" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}
-      ${tel ? `<a class="boton chico" href="tel:+${esc(tel)}">Llamar</a>` : ''}
-      ${email ? `<a class="boton chico" href="mailto:${esc(email)}">Email</a>` : ''}
-      ${l.web ? `<a class="boton chico" href="${esc(linkDe(l.web) || `https://${l.web}`)}" target="_blank" rel="noopener">Su web ↗</a>` : ''}
-      ${l.maps_url ? `<a class="boton chico" href="${esc(l.maps_url)}" target="_blank" rel="noopener">Google Maps ↗</a>` : ''}
-      ${Object.entries(redes).map(([k, u]) => (linkDe(u) ? `<a class="boton chico" href="${esc(u)}" target="_blank" rel="noopener">${esc(k[0].toUpperCase() + k.slice(1))} ↗</a>` : '')).join('')}
+      ${wa ? `<a class="boton chico wa" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">${ico('whatsapp')}WhatsApp</a>` : ''}
+      ${tel ? `<a class="boton chico" href="tel:+${esc(tel)}">${ico('telefono')}Llamar</a>` : ''}
+      ${email ? `<a class="boton chico" href="mailto:${esc(email)}">${ico('email')}Email</a>` : ''}
+      ${l.web ? `<a class="boton chico" href="${esc(linkDe(l.web) || `https://${l.web}`)}" target="_blank" rel="noopener">Su web${ico('externo')}</a>` : ''}
+      ${l.maps_url ? `<a class="boton chico" href="${esc(l.maps_url)}" target="_blank" rel="noopener">Google Maps${ico('externo')}</a>` : ''}
+      ${Object.entries(redes).map(([k, u]) => (linkDe(u) ? `<a class="boton chico" href="${esc(u)}" target="_blank" rel="noopener">${esc(k[0].toUpperCase() + k.slice(1))}${ico('externo')}</a>` : '')).join('')}
     </p>
     <p class="donde"><b>Dónde está:</b> ${enlaceDonde(l, dondeEsta(l))}${p.responsable ? `. A cargo de <b>${esc(p.responsable)}</b>` : ''}${p.actualizado_por ? `. Último cambio: ${esc(p.actualizado_por)}, ${esc(haceCuanto(p.actualizado))}` : ''}.</p>
 
@@ -2355,7 +2394,7 @@ async function abrirDetalle(id, { foco } = {}) {
             </div>
             <div class="fila">
               <label class="ancho">Link de la demo<input type="url" name="url" value="${esc(dm.url || '')}" placeholder="https://… (Vercel, Netlify, Figma, Drive)"></label>
-              ${dm.url ? `<a class="boton" href="${esc(dm.url)}" target="_blank" rel="noopener">Abrir ↗</a>` : ''}
+              ${dm.url ? `<a class="boton" href="${esc(dm.url)}" target="_blank" rel="noopener">Abrir${ico('externo')}</a>` : ''}
             </div>
             <label>Qué incluye o qué falta<textarea name="notas" rows="2" placeholder="Ej.: home + servicios + turnos por WhatsApp. Falta el logo en alta.">${esc(dm.notas || '')}</textarea></label>
             <div class="fila"><button class="boton" type="submit">Guardar la demo</button>
@@ -2371,9 +2410,9 @@ async function abrirDetalle(id, { foco } = {}) {
           <h3>Contactarlo</h3>
           <label>Mensaje sugerido <span class="tenue">(editalo antes de mandarlo${demoParaMensaje ? '' : '; sin demo todavía, no lleva link'})</span><textarea id="mensaje-ficha" rows="6">${esc(msj.whatsapp)}</textarea></label>
           <p class="fila botones-mensaje">
-            <button type="button" class="boton wa" data-enviar="whatsapp"${wa ? '' : ' disabled'}>Mandar por WhatsApp</button>
-            ${email ? '<button type="button" class="boton" data-enviar="email">Mandar por email</button>' : ''}
-            <button type="button" class="boton" data-enviar="copiar">Copiar</button>
+            <button type="button" class="boton wa" data-enviar="whatsapp"${wa ? '' : ' disabled'}>${ico('whatsapp')}Mandar por WhatsApp</button>
+            ${email ? `<button type="button" class="boton" data-enviar="email">${ico('email')}Mandar por email</button>` : ''}
+            <button type="button" class="boton" data-enviar="copiar">${ico('copiar')}Copiar</button>
             <span class="confianza">${esc(CONFIANZA[wa ? conf : ''])}</span>
           </p>
           <form id="form-contacto" class="registro-contacto">
@@ -2644,11 +2683,10 @@ function vistaPlantillas() {
   const cubiertos = Object.keys(NICHOS).filter((k) => plantillasDelRubro(k, 'es').length).length;
   const filas = Object.entries(CATEGORIAS).map(([kc, nc]) => `<tr class="grupo-fila"><th colspan="5">${esc(nc)}</th></tr>
     ${Object.entries(NICHOS).filter(([, n]) => n.cat === kc).map(([k, n]) => `<tr><td>${esc(n.nombre)}</td><td class="num">${num(pendientes[`${k}|es`] || 0)}${pendientes[`${k}|en`] ? ` / ${num(pendientes[`${k}|en`])} en inglés` : ''}</td><td>${celda(k, 'es')}</td><td>${celda(k, 'en')}</td>
-      <td><button type="button" class="boton chico" data-pl-nueva="${k}">Agregar</button></td></tr>`).join('')}`).join('');
+      <td><button type="button" class="boton chico fantasma" data-pl-nueva="${k}">${ico('mas')}Agregar</button></td></tr>`).join('')}`).join('');
   const sinBase = CONF && !conBase();
   return `
-  <div class="cabecera"><div><h1>Plantillas de la vitrina</h1><p>Páginas completas por rubro que se muestran en el sitio de Maná (en la home y en /rubros/&lt;rubro&gt;) para que el cliente vea el tipo de web que hacemos. Radar ya no arma demos solas con ellas: desde la ficha de un negocio se puede ver la de su rubro con sus datos, como punto de partida de la demo que le hacés.</p></div>
-    <div class="cabecera-acciones"><button type="button" class="boton primario" id="btn-nueva-plantilla"${sinBase ? ' disabled' : ''}>Agregar plantilla</button>${botonAyuda('plantillas')}</div></div>
+  ${cabecera('Plantillas de la vitrina', 'Páginas completas por rubro que se muestran en el sitio de Maná (en la home y en /rubros/&lt;rubro&gt;) para que el cliente vea el tipo de web que hacemos. Radar ya no arma demos solas con ellas: desde la ficha de un negocio se puede ver la de su rubro con sus datos, como punto de partida de la demo que le hacés.', `${botonAyuda('plantillas')}<button type="button" class="boton primario" id="btn-nueva-plantilla"${sinBase ? ' disabled' : ''}>${ico('mas')}Agregar plantilla</button>`, 'Maná')}
   ${sinBase ? '<p class="nota">Las plantillas se guardan en la base de datos compartida y falta <code>DATABASE_URL</code> en Vercel.</p>' : ''}
   ${PLANTILLAS.error ? `<p class="nota">No se pudieron traer las plantillas: ${esc(PLANTILLAS.error)}</p>` : ''}
   <section class="bloque" id="bloque-plantillas"><h2>Plantillas cargadas (${num(lista.length)})</h2>
@@ -2670,7 +2708,7 @@ function vistaPlantillas() {
       <label>Rubro<select id="instr-rubro"><option value="">Cualquiera</option>${opcionesRubro(sessionStorage.getItem('radar-instr-rubro') ?? 'construccion')}</select></label>
       <label>Tipo de negocio<select id="instr-enfoque"></select></label>
     </div>
-    <div class="instrucciones"><pre id="instrucciones-ia"></pre><button type="button" class="boton chico" id="btn-copiar-instrucciones">Copiar instrucciones</button></div>
+    <div class="instrucciones"><pre id="instrucciones-ia"></pre><button type="button" class="boton chico" id="btn-copiar-instrucciones">${ico('copiar')}Copiar instrucciones</button></div>
     <p>Siempre, sin hacer nada: los botones de WhatsApp, de llamar y de email pasan a ser los del negocio, los mapas de Google muestran su dirección, y los formularios no mandan nada (avisan cómo llegarían las consultas). El color principal y sus tonos pasan al de la marca del negocio, si se detectó (o se eligió en su detalle).</p>
     <details><summary>Todos los campos</summary>
       <div class="tabla-scroll"><table><thead><tr><th>Campo</th><th>Qué pone</th></tr></thead><tbody>
@@ -2788,10 +2826,13 @@ async function abrirPlantilla(id, { rubro } = {}) {
     <label class="check toda"><input type="checkbox" name="categoria" value="${kc}"${p.categorias.includes(kc) ? ' checked' : ''}> Toda la categoría</label>
     ${Object.entries(NICHOS).filter(([, n]) => n.cat === kc).map(([k, n]) => `<label class="check" data-texto="${esc(sinTildes([n.nombre, ...n.es, ...n.en].join(' ')))}"><input type="checkbox" name="rubro" value="${k}"${p.rubros.includes(k) ? ' checked' : ''}> ${esc(n.nombre)}</label>`).join('')}
   </fieldset>`).join('');
-  d.classList.add('ancho');
-  d.innerHTML = `<div class="interior">
-    <button type="button" class="boton chico cerrar" data-cerrar-plantilla>Cerrar</button>
-    <h2>${id ? 'Editar plantilla' : 'Nueva plantilla'}</h2>
+  d.className = 'detalle editor';
+  d.setAttribute('aria-labelledby', 'editor-titulo');
+  d.innerHTML = `<header class="dialogo-cabeza">
+    <div class="dialogo-titulo"><p class="ficha-sobre">Plantillas de la vitrina</p><h2 id="editor-titulo">${id ? `Editar ${esc(p.nombre || 'plantilla')}` : 'Nueva plantilla'}</h2></div>
+    <button type="button" class="boton-icono" data-cerrar-plantilla aria-label="Cerrar">${ico('cerrar')}</button>
+  </header>
+  <div class="interior">
     <form id="form-plantilla" class="form-plantilla">
       <div class="fila">
         <label>Nombre<input name="nombre" required maxlength="120" value="${esc(p.nombre)}" placeholder="Ej.: Clínica de implantes premium"></label>
@@ -3010,52 +3051,51 @@ function vistaConfig() {
   const A = E.ajustes;
   const clave = (k, ok) => `<div class="estado-clave"><span class="punto ${ok ? 'ok' : ''}"></span><code>${k}</code>: ${ok ? 'cargada' : 'falta'}</div>`;
   const u = usoGoogle();
+  const tema = temaElegido();
+  const seccion = (id, titulo, texto, cuerpo) => `<section class="bloque ajuste"${id ? ` id="${id}"` : ''}><header><h2>${titulo}</h2>${texto ? `<p>${texto}</p>` : ''}</header><div class="ajuste-cuerpo">${cuerpo}</div></section>`;
   return `
-  <div class="cabecera"><div><h1>Configuración</h1><p>Cómo firmamos los mensajes sugeridos, desde qué prioridad un prospecto vale la pena y las claves del panel.</p></div><div class="cabecera-acciones">${botonAyuda('config')}</div></div>
-  <section class="bloque"><h2>Cómo firmamos</h2>
-    <form id="form-ajustes" class="fila">
+  ${cabecera('Configuración', 'Cómo firmamos los mensajes sugeridos, desde qué prioridad un prospecto vale la pena, cómo se ve el panel y las claves.', botonAyuda('config'), 'Ajustes')}
+  <div class="ajustes">
+  ${seccion('', 'Cómo firmamos', 'Tu nombre, la firma y la marca van en los mensajes sugeridos.', `
+    <form id="form-ajustes" class="campos">
       <label>Tu nombre<input name="quien" value="${esc(A.quien)}" required></label>
       <label>Firma de los mensajes<input name="firma" value="${esc(A.firma)}" placeholder="Si queda vacío, tu nombre"></label>
       <label>Marca<input name="marca" value="${esc(A.marca)}" placeholder="Nombre del estudio"></label>
       <label>Web para la firma<input name="firma_web" value="${esc(A.firma_web)}" placeholder="https://…"></label>
-      <label>Prioridad mínima<input type="number" name="umbral" min="0" max="100" value="${esc(A.umbral)}"></label>
-      <label>Meta de contactos por día<input type="number" name="tamano_lote" min="1" max="60" value="${esc(A.tamano_lote)}"></label>
+      <label>Prioridad mínima<input type="number" name="umbral" min="0" max="100" value="${esc(A.umbral)}"><span class="ayuda-campo">Desde qué puntaje (0 a 100) un prospecto aparece en "Para revisar". 45 es un buen punto de partida.</span></label>
+      <label>Meta de contactos por día<input type="number" name="tamano_lote" min="1" max="60" value="${esc(A.tamano_lote)}"><span class="ayuda-campo">La que muestra Hoy. Más de 30 por día desde un número arriesga que WhatsApp lo suspenda.</span></label>
       <button class="boton primario" type="submit">Guardar</button>
-    </form>
-    <p class="tenue" style="margin-top:.8rem"><b>Prioridad mínima</b>: desde qué puntaje (0 a 100) un prospecto aparece en "Para revisar"; 45 es un buen punto de partida. <b>Meta de contactos por día</b>: la que muestra Hoy; más de 30 mensajes por día desde un mismo número arriesga que WhatsApp lo suspenda.</p>
-  </section>
-  <section class="bloque" id="bloque-limites"><h2>Límites de Google</h2>
-    <p>Búsquedas usadas hoy: <b>${num(u.hoy)} de ${num(u.diario)}</b>. En el mes: <b>${num(u.mes)} de ${num(u.cupoMes)}</b>. ${u.compartido ? 'Se cuentan las de los dos, en la base.' : 'Se cuentan solo las de este navegador (falta la base de datos).'}</p>
-    <p class="tenue">Google da 1.000 búsquedas gratis por mes; el tope de 30 por día reparte el cupo en el mes y evita que una búsqueda grande lo gaste de una. El día de Google arranca a la medianoche de California (4 o 5 de la mañana de Argentina). Para cambiar los topes: <code>PLACES_LIMITE_DIARIO</code> y <code>PLACES_CUPO_MES</code> en Vercel (lo que pase de 1.000 por mes lo cobra Google).</p>
-  </section>
-  <section class="bloque" id="bloque-claves"><h2>Claves en Vercel</h2>
-    ${CONF ? clave('DATABASE_URL (base de datos compartida)', CONF.claves.base) + clave('GOOGLE_MAPS_API_KEY', CONF.claves.google) + clave('PAGESPEED_API_KEY (opcional, usa la de Google si falta)', CONF.claves.pagespeed) : ''}
-    ${CONF ? clave('PLANILLA_URL (reporte en Google Sheets)', CONF.claves.planilla) : ''}
-    <p style="margin-top:1rem">Se cargan en Vercel, no acá: proyecto <b>radar-panel</b>, Settings, Environment Variables. Después de agregarlas hay que hacer Redeploy del último deployment para que tomen efecto.</p>
-    <p>En Google Cloud: habilitar Places API (New) y PageSpeed Insights API, crear una API key restringida a esas dos y, para no pagar nunca, limitar Text Search a 30 llamadas por día (Places API (New), Cuotas, SearchTextRequest por día): así no se pasa de las 1.000 gratis del mes.</p>
-  </section>
-  <section class="bloque"><h2>Reporte en Google Sheets</h2>
-    ${CONF?.claves.planilla ? `<p>Cada cambio del panel se manda solo a la planilla: una fila por negocio en la hoja Leads, el historial en Actividad y los totales en Resumen.</p>
+    </form>`)}
+  ${seccion('bloque-tema', 'Apariencia', 'Claro, oscuro o el que use tu dispositivo. Se recuerda en este navegador.', `
+    <div class="tema-opciones" role="radiogroup" aria-label="Tema">${[['auto', 'Automático'], ['claro', 'Claro'], ['oscuro', 'Oscuro']].map(([k, t]) => `<label><input type="radio" name="tema" value="${k}"${tema === k ? ' checked' : ''}>${t}</label>`).join('')}</div>`)}
+  ${seccion('bloque-limites', 'Límites de Google', 'Google da 1.000 búsquedas gratis por mes; el tope de 30 por día reparte el cupo y evita que una búsqueda grande lo gaste de una.', `
+    ${medidor('Búsquedas de hoy', u.hoy, u.diario, `${num(u.hoy)} de ${num(u.diario)}`)}
+    ${medidor('Búsquedas del mes', u.mes, u.cupoMes, `${num(u.mes)} de ${num(u.cupoMes)}`, u.compartido ? 'Se cuentan las de los dos, en la base.' : 'Se cuentan solo las de este navegador (falta la base de datos).')}
+    <p class="tenue">El día de Google arranca a la medianoche de California (4 o 5 de la mañana de Argentina). Para cambiar los topes: <code>PLACES_LIMITE_DIARIO</code> y <code>PLACES_CUPO_MES</code> en Vercel (lo que pase de 1.000 por mes lo cobra Google).</p>`)}
+  ${seccion('bloque-claves', 'Claves en Vercel', 'Se cargan en Vercel, no acá: proyecto <b>radar-panel</b>, Settings, Environment Variables. Después hay que hacer Redeploy del último deployment.', `
+    ${CONF ? clave('DATABASE_URL (base de datos compartida)', CONF.claves.base) + clave('GOOGLE_MAPS_API_KEY', CONF.claves.google) + clave('PAGESPEED_API_KEY (opcional, usa la de Google si falta)', CONF.claves.pagespeed) + clave('PLANILLA_URL (reporte en Google Sheets)', CONF.claves.planilla) : ''}
+    <p class="tenue">En Google Cloud: habilitar Places API (New) y PageSpeed Insights API, crear una API key restringida a esas dos y, para no pagar nunca, limitar Text Search a 30 llamadas por día (Places API (New), Cuotas, SearchTextRequest por día): así no se pasa de las 1.000 gratis del mes.</p>`)}
+  ${seccion('', 'Reporte en Google Sheets', 'Una fila por negocio en la hoja Leads, el historial en Actividad y los totales en Resumen.', CONF?.claves.planilla ? `<p>Cada cambio del panel se manda solo a la planilla.</p>
       <p class="tenue">${esc(estadoPlanilla())}</p>
-      <div class="fila"><button class="boton" id="btn-planilla">Probar y mandar todo</button>${PLANILLA.url ? `<a class="boton" href="${esc(PLANILLA.url)}" target="_blank" rel="noopener">Abrir planilla</a>` : ''}</div>`
-    : '<p>Todavía no está conectada. En la planilla: Extensiones, Apps Script, pegar el archivo <code>planilla/Codigo.gs</code> del repositorio, implementarlo como aplicación web con acceso "Cualquier usuario" y cargar la URL en Vercel como <code>PLANILLA_URL</code>.</p>'}
-  </section>
-  <section class="bloque" id="bloque-datos"><h2>Datos</h2>
-    ${conBase() ? `<p>Todo se guarda en la base de datos compartida (Supabase): lo que carga uno lo ve el otro en segundos. Este navegador guarda además una copia para abrir rápido y seguir andando si se corta internet (se sube cuando vuelve).</p>
+      <div class="fila"><button class="boton" id="btn-planilla">Probar y mandar todo</button>${PLANILLA.url ? `<a class="boton" href="${esc(PLANILLA.url)}" target="_blank" rel="noopener">Abrir planilla${ico('externo')}</a>` : ''}</div>`
+    : '<p>Todavía no está conectada. En la planilla: Extensiones, Apps Script, pegar el archivo <code>planilla/Codigo.gs</code> del repositorio, implementarlo como aplicación web con acceso "Cualquier usuario" y cargar la URL en Vercel como <code>PLANILLA_URL</code>.</p>')}
+  ${seccion('bloque-datos', 'Datos', conBase() ? 'Todo se guarda en la base compartida (Supabase): lo que carga uno lo ve el otro en segundos.' : 'Los datos se guardan solo en este navegador porque falta <code>DATABASE_URL</code> en Vercel.', `
+    ${conBase() ? `<p>Este navegador guarda además una copia para abrir rápido y seguir andando si se corta internet (se sube cuando vuelve).</p>
       <p class="tenue">${esc(SYNC.error ? `Último intento con error: ${SYNC.error}` : SYNC.ultimo ? `Sincronizado ${haceCuanto(SYNC.ultimo)}.` : 'Todavía no se sincronizó.')}</p>
       <p>Exportar sirve como copia de seguridad. Importar suma un archivo exportado antes a la base, sin pisar lo que ya hay (gana el cambio más reciente de cada negocio).</p>`
-    : '<p>Los datos se guardan solo en este navegador porque falta <code>DATABASE_URL</code> en Vercel. Mientras tanto, para compartir la lista exportala y que tu compañero la importe: se combinan sin pisarse (gana el cambio más reciente de cada negocio).</p>'}
+    : '<p>Para compartir la lista, exportala y que tu compañero la importe: se combinan sin pisarse (gana el cambio más reciente de cada negocio).</p>'}
     <p class="tenue">${num(todos().length)} negocios, ${num(E.eventos.length)} eventos.</p>
     <div class="fila">
       ${conBase() ? '<button class="boton" id="btn-sync">Sincronizar ahora</button>' : ''}
-      <button class="boton" id="btn-exportar">Exportar archivo</button>
-      <label class="boton" style="display:inline-flex">Importar archivo<input type="file" id="archivo-importar" accept=".json,application/json" hidden></label>
+      <button class="boton" id="btn-exportar">${ico('descargar')}Exportar archivo</button>
+      <label class="boton boton-archivo">Importar archivo<input type="file" id="archivo-importar" accept=".json,application/json" hidden></label>
       <button class="boton peligro" id="btn-borrar">Borrar todos los negocios</button>
-      <button class="boton" id="btn-salir">Cerrar sesión</button>
-    </div>
-  </section>`;
+    </div>`)}
+  ${seccion('', 'Sesión', E.ajustes.quien ? `Entraste como <b>${esc(E.ajustes.quien)}</b>.` : '', `<button class="boton" id="btn-salir">${ico('salir')}Cerrar sesión</button>`)}
+  </div>`;
 }
 function montarConfig() {
+  for (const r of $$('input[name="tema"]')) r.onchange = () => aplicarTema(r.value);
   $('#form-ajustes').onsubmit = (e) => {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(e.target));
@@ -3132,6 +3172,7 @@ const VISTAS = {
   prospectos: [vistaProspectos, montarProspectos], pipeline: [vistaPipeline, montarPipeline], brecha: [vistaBrecha],
   plantillas: [vistaPlantillas, montarPlantillas], config: [vistaConfig, montarConfig],
 };
+const TITULOS = { inicio: 'Hoy', buscar: 'Buscar negocios', auditar: 'Diagnosticar webs', prospectos: 'Elegir prospectos', pipeline: 'Demo y contacto', brecha: 'Brecha por rubro', guia: 'Guía y manual', plantillas: 'Plantillas de la vitrina', config: 'Configuración' };
 // Las pantallas de antes del CRM llevan a las que las reemplazan (por si quedó un link o una pestaña abierta).
 const ANTES = { planilla: 'prospectos', crm: 'prospectos', analizar: 'prospectos', lote: 'pipeline' };
 const vistaActual = () => { const h = location.hash.slice(1); return VISTAS[h] ? h : ANTES[h] || 'inicio'; };
@@ -3165,10 +3206,13 @@ async function mostrar({ conservarScroll = false } = {}) {
   window.scrollTo(0, conservarScroll ? y : 0);
   const hojaNueva = $('.hoja-scroll');
   if (conservarScroll && hojaNueva) { hojaNueva.scrollLeft = hx; hojaNueva.scrollTop = hy; }
-  for (const a of $$('.lateral a[href^="#"]')) {
-    if (a.getAttribute('href') === `#${nombre}` && !a.classList.contains('marca')) a.setAttribute('aria-current', 'page');
+  for (const a of $$('[data-nav]')) {
+    if (a.dataset.nav === nombre) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   }
+  document.title = nombre === 'inicio' ? 'Radar' : `${TITULOS[nombre]} · Radar`;
+  $('#titulo-movil').textContent = nombre === 'inicio' ? '' : TITULOS[nombre];
+  menuMovil(false);
   await montar?.();
   pintarNav();
   if (!conservarScroll) irABloque();
@@ -3178,7 +3222,19 @@ function cargarConf() {
   confPromesa ??= api('estado').then((c) => { CONF = c; }).catch((e) => { confPromesa = null; aviso(e.message); });
   return confPromesa;
 }
-function pintarUsuario() { $('#usuario').textContent = E.ajustes.quien ? `Sesión de ${E.ajustes.quien}` : ''; }
+function pintarUsuario() {
+  $('#usuario').textContent = E.ajustes.quien || 'Sin nombre';
+  $('#avatar-usuario').textContent = iniciales(E.ajustes.quien);
+}
+// Tema: automático (el del dispositivo), claro u oscuro. Va en <html data-tema>, que index.html aplica antes de dibujar.
+const temaElegido = () => { try { return localStorage.getItem('radar-tema') || 'auto'; } catch { return 'auto'; } };
+const COLOR_BARRA = { claro: '#F5F5F2', oscuro: '#0E0F12' };
+function aplicarTema(t) {
+  try { if (t === 'auto') localStorage.removeItem('radar-tema'); else localStorage.setItem('radar-tema', t); } catch { /* vale solo por ahora */ }
+  if (t === 'auto') delete document.documentElement.dataset.tema; else document.documentElement.dataset.tema = t;
+  // La barra del navegador del celular acompaña al tema elegido.
+  for (const m of $$('meta[name="theme-color"]')) m.content = COLOR_BARRA[t] || (m.media.includes('dark') ? COLOR_BARRA.oscuro : COLOR_BARRA.claro);
+}
 function salir() {
   localStorage.removeItem('radar-clave');
   $('#app').hidden = true;
@@ -3310,6 +3366,26 @@ document.addEventListener('input', (e) => {
   const q = e.target.closest?.('[data-traza-buscar]');
   if (q) filtrarTraza(q.closest('[data-traza]'));
 });
+// Enter en el buscador de una lista filtra; no manda el formulario en el que esté (en Buscar, empezaría una búsqueda).
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && e.target.closest?.('[data-traza-buscar]')) e.preventDefault();
+  if (e.key === 'Escape' && $('#app').classList.contains('menu-abierto')) menuMovil(false);
+});
+
+// Menú del celular: se desliza desde la izquierda y se cierra con el velo, con Esc, con la cruz o al elegir algo.
+function menuMovil(abrir) {
+  const app = $('#app');
+  if (abrir === app.classList.contains('menu-abierto')) return;
+  app.classList.toggle('menu-abierto', abrir);
+  $('#velo-menu').hidden = !abrir;
+  $('#btn-menu').setAttribute('aria-expanded', String(abrir));
+  if (abrir) ($('#lateral a[aria-current]') || $('#btn-cerrar-menu')).focus({ preventScroll: true });
+  else if ($('#lateral').contains(document.activeElement)) $('#btn-menu').focus({ preventScroll: true });
+}
+$('#btn-menu').onclick = () => menuMovil(true);
+$('#btn-cerrar-menu').onclick = () => menuMovil(false);
+$('#velo-menu').onclick = () => menuMovil(false);
+$('#lateral').addEventListener('click', (e) => { if (e.target.closest('a, [data-tour]')) menuMovil(false); });
 // Después de ir a una pantalla desde un link a una parte de ella (data-ir-bloque), se baja hasta esa parte.
 function irABloque() {
   let id = null;
@@ -3321,7 +3397,7 @@ function irABloque() {
 document.addEventListener('toggle', (e) => {
   const d = e.target;
   if (!d.matches?.('details[data-ayuda]')) return;
-  try { localStorage.setItem(`radar-ayuda-${d.dataset.ayuda}`, d.open ? 'abierta' : 'cerrada'); } catch { /* no se recuerda */ }
+  try { localStorage.setItem(`radar-ayuda2-${d.dataset.ayuda}`, d.open ? 'abierta' : 'cerrada'); } catch { /* no se recuerda */ }
 }, true);
 
 if (localStorage.getItem('radar-clave')) entrar(); else { $('#acceso').hidden = false; $('#quien').value = localStorage.getItem('radar-quien') || ''; }

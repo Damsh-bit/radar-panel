@@ -2,33 +2,78 @@
 <html lang="es-AR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F5F5F2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0E0F12" media="(prefers-color-scheme: dark)">
 <title>Radar</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%233451D1'/%3E%3Cg fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='16' cy='16' r='9.5' opacity='.45'/%3E%3Cpath d='M16 16 22.7 9.3'/%3E%3Cpath d='M16 10.5a5.5 5.5 0 1 0 5.5 5.5'/%3E%3C/g%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Public+Sans:ital,wght@0,400;0,600;0,800;1,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/estilos.css">
+<script>
+  // El tema elegido en Configuración (claro u oscuro) se aplica antes de dibujar, así no parpadea.
+  try { const t = localStorage.getItem('radar-tema'); if (t === 'claro' || t === 'oscuro') document.documentElement.dataset.tema = t; } catch { /* automático */ }
+</script>
 </head>
 <body>
 
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <symbol id="i-radar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" opacity=".45"/><path d="M12 12 17.5 6.5"/><path d="M12 7.5a4.5 4.5 0 1 0 4.5 4.5"/></symbol>
+  <symbol id="i-hoy" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></symbol>
+  <symbol id="i-buscar" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4.5-4.5"/></symbol>
+  <symbol id="i-diagnosticar" viewBox="0 0 24 24"><path d="M22 12h-4l-3 8L9 4l-3 8H2"/></symbol>
+  <symbol id="i-prospectos" viewBox="0 0 24 24"><path d="m3.5 17 2 2 3.5-3.5M3.5 7l2 2L9 5.5M13 6h8M13 12h8M13 18h8"/></symbol>
+  <symbol id="i-tablero" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 7.5v8M12 7.5v4M16 7.5v6"/></symbol>
+  <symbol id="i-brecha" viewBox="0 0 24 24"><path d="M3.5 3.5v17h17"/><path d="M8 16.5v-3M12.5 16.5v-9M17 16.5v-6"/></symbol>
+  <symbol id="i-guia" viewBox="0 0 24 24"><path d="M2.5 4h6a3.5 3.5 0 0 1 3.5 3.5V20a2.5 2.5 0 0 0-2.5-2.5h-7zM21.5 4h-6A3.5 3.5 0 0 0 12 7.5V20a2.5 2.5 0 0 1 2.5-2.5h7z"/></symbol>
+  <symbol id="i-plantillas" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="7" rx="1.5"/><rect x="3" y="14" width="9" height="7" rx="1.5"/><rect x="16" y="14" width="5" height="7" rx="1.5"/></symbol>
+  <symbol id="i-config" viewBox="0 0 24 24"><path d="M20.5 5h-7M9.5 5h-6M20.5 12h-9M7.5 12h-4M20.5 19h-5M11.5 19h-8M13.5 3v4M7.5 10v4M15.5 17v4"/></symbol>
+  <symbol id="i-ayuda" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9.2 9.2a2.9 2.9 0 0 1 5.6 1c0 1.9-2.8 2.7-2.8 2.7"/><path d="M12 17h.01"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-cerrar" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-flecha" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-abajo" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-externo" viewBox="0 0 24 24"><path d="M14 4h6v6M10 14 20 4M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
+  <symbol id="i-whatsapp" viewBox="0 0 24 24"><path d="M3.5 20.5 5 16a8.5 8.5 0 1 1 3 3z"/><path d="M9 8.5c0 3.5 3 6.5 6.5 6.5l1-1.6-2-1-1 .8a4.6 4.6 0 0 1-2.2-2.2l.8-1-1-2z"/></symbol>
+  <symbol id="i-telefono" viewBox="0 0 24 24"><path d="M5 3.5h3.5l1.8 4.5-2.3 1.4a10.5 10.5 0 0 0 6.6 6.6l1.4-2.3 4.5 1.8V19a1.5 1.5 0 0 1-1.5 1.5A16.5 16.5 0 0 1 3.5 5 1.5 1.5 0 0 1 5 3.5z"/></symbol>
+  <symbol id="i-email" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6.5 8.5 6.5 8.5-6.5"/></symbol>
+  <symbol id="i-salir" viewBox="0 0 24 24"><path d="M9 20.5H5.5a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2H9M16 16.5l4.5-4.5L16 7.5M20.5 12H9"/></symbol>
+  <symbol id="i-copiar" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="12" height="12" rx="2"/><path d="M15.5 8.5V5.5a2 2 0 0 0-2-2h-8a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h3"/></symbol>
+  <symbol id="i-mas" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-descargar" viewBox="0 0 24 24"><path d="M12 3.5v12M7 10.5l5 5 5-5M4 20.5h16"/></symbol>
+</svg>
+
 <section id="acceso" class="acceso" hidden>
   <form id="form-acceso" class="acceso-caja">
+    <span class="logo grande" aria-hidden="true"><svg class="ico"><use href="#i-radar"/></svg></span>
     <h1>Radar</h1>
     <p>El CRM para encontrar negocios con webs flojas, diagnosticarlas y llevar a cada uno de prospecto a cliente.</p>
     <label for="clave">Contraseña</label>
     <input id="clave" type="password" autocomplete="current-password" required>
     <label for="quien">Tu nombre</label>
-    <input id="quien" type="text" placeholder="Así sabemos quién contactó a quién" required>
-    <button class="boton primario" type="submit">Entrar</button>
+    <input id="quien" type="text" placeholder="Así sabemos quién contactó a quién" autocomplete="name" required>
+    <button class="boton primario grande" type="submit">Entrar</button>
     <p class="error" id="error-acceso" role="alert"></p>
   </form>
 </section>
 
 <div id="app" class="app" hidden>
-  <nav class="lateral" aria-label="Secciones">
-    <a class="marca" href="#inicio">Radar</a>
-    <a href="#inicio" data-nav="inicio" class="nav-hoy"><span class="txt">Hoy</span><span class="cuenta-nav"></span><span class="marca-ahora">ahora</span></a>
+  <header class="barra-movil">
+    <button type="button" class="boton-icono" id="btn-menu" aria-label="Abrir el menú" aria-controls="lateral" aria-expanded="false"><svg class="ico"><use href="#i-menu"/></svg></button>
+    <a class="marca" href="#inicio"><span class="logo" aria-hidden="true"><svg class="ico"><use href="#i-radar"/></svg></span>Radar</a>
+    <span class="barra-movil-titulo" id="titulo-movil"></span>
+    <button type="button" class="boton-icono" id="btn-ayuda-movil" data-tour="general" aria-label="Ver el tutorial"><svg class="ico"><use href="#i-ayuda"/></svg></button>
+  </header>
+
+  <nav class="lateral" id="lateral" aria-label="Secciones">
+    <div class="lateral-cabeza">
+      <a class="marca" href="#inicio"><span class="logo" aria-hidden="true"><svg class="ico"><use href="#i-radar"/></svg></span>Radar</a>
+      <button type="button" class="boton-icono" id="btn-cerrar-menu" aria-label="Cerrar el menú"><svg class="ico"><use href="#i-cerrar"/></svg></button>
+    </div>
+    <a href="#inicio" data-nav="inicio" class="nav-hoy"><svg class="ico"><use href="#i-hoy"/></svg><span class="txt">Hoy</span><span class="cuenta-nav"></span><span class="marca-ahora">ahora</span></a>
     <p class="grupo">El proceso, en orden</p>
     <ol class="proceso" id="nav-proceso">
       <li><a href="#buscar" data-nav="buscar"><span class="num">1</span><span class="txt">Buscar negocios</span><span class="cuenta-nav"></span><span class="marca-ahora">ahora</span></a></li>
@@ -37,16 +82,27 @@
       <li><a href="#pipeline" data-nav="pipeline"><span class="num">4</span><span class="txt">Demo y contacto</span><span class="cuenta-nav"></span><span class="marca-ahora">ahora</span></a></li>
     </ol>
     <p class="grupo">Consultar</p>
-    <a href="#brecha">Brecha por rubro</a>
-    <a href="#guia">Guía y manual</a>
+    <a href="#brecha" data-nav="brecha"><svg class="ico"><use href="#i-brecha"/></svg><span class="txt">Brecha por rubro</span></a>
+    <a href="#guia" data-nav="guia"><svg class="ico"><use href="#i-guia"/></svg><span class="txt">Guía y manual</span></a>
     <p class="grupo">Maná</p>
-    <a href="#plantillas">Plantillas de la vitrina</a>
-    <p class="grupo">Ajustes</p>
-    <a href="#config" data-nav="config">Configuración<span class="marca-ahora">ahora</span></a>
-    <button type="button" class="boton-tutorial" id="btn-tutorial" data-tour="general">Ver el tutorial</button>
-    <p class="usuario"><span id="usuario"></span><span class="sync" id="estado-sync"></span></p>
+    <a href="#plantillas" data-nav="plantillas"><svg class="ico"><use href="#i-plantillas"/></svg><span class="txt">Plantillas de la vitrina</span></a>
+    <div class="lateral-pie">
+      <a href="#config" data-nav="config"><svg class="ico"><use href="#i-config"/></svg><span class="txt">Configuración</span><span class="marca-ahora">ahora</span></a>
+      <button type="button" class="boton-tutorial" id="btn-tutorial" data-tour="general"><svg class="ico"><use href="#i-ayuda"/></svg>Ver el tutorial</button>
+      <div class="usuario"><span class="avatar" id="avatar-usuario" aria-hidden="true"></span><span class="usuario-texto"><b id="usuario"></b><span class="sync" id="estado-sync"></span></span></div>
+    </div>
   </nav>
+  <div class="velo-menu" id="velo-menu" hidden></div>
+
   <main id="vista" class="vista" tabindex="-1"></main>
+
+  <nav class="nav-abajo" id="nav-abajo" aria-label="Pasos">
+    <a href="#inicio" data-nav="inicio"><span class="nav-abajo-ico"><svg class="ico"><use href="#i-hoy"/></svg><span class="cuenta-nav"></span></span><span class="txt">Hoy</span></a>
+    <a href="#buscar" data-nav="buscar"><span class="nav-abajo-ico"><svg class="ico"><use href="#i-buscar"/></svg><span class="cuenta-nav"></span></span><span class="txt">Buscar</span></a>
+    <a href="#auditar" data-nav="auditar"><span class="nav-abajo-ico"><svg class="ico"><use href="#i-diagnosticar"/></svg><span class="cuenta-nav"></span></span><span class="txt">Diagnosticar</span></a>
+    <a href="#prospectos" data-nav="prospectos"><span class="nav-abajo-ico"><svg class="ico"><use href="#i-prospectos"/></svg><span class="cuenta-nav"></span></span><span class="txt">Prospectos</span></a>
+    <a href="#pipeline" data-nav="pipeline"><span class="nav-abajo-ico"><svg class="ico"><use href="#i-tablero"/></svg><span class="cuenta-nav"></span></span><span class="txt">Tablero</span></a>
+  </nav>
 </div>
 
 <dialog id="detalle" class="detalle"></dialog>
@@ -55,6 +111,7 @@
 <template id="tpl-guia">
 <article class="guia">
   <header class="guia-hero">
+    <p class="ceja">Guía y manual</p>
     <h1>Vendemos webs a negocios que ya tienen clientes, pero no una web que les traiga más.</h1>
     <p class="bajada">Radar busca esos negocios en Google Maps, diagnostica sus webs (qué les falla y por qué les cuesta clientes) y prioriza a los que más les conviene cambiar. Nosotros elegimos a quién trabajar, le hacemos la demo a mano, lo contactamos y lo seguimos hasta la venta: el panel guarda todo eso para los dos.</p>
   </header>

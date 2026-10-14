@@ -1,6 +1,7 @@
 // Tutorial guiado: oscurece la página, ilumina una parte y explica qué es, paso por paso.
 // Cada paso: { vista?, el?, titulo, texto, opcional? }. vista: pantalla a la que hay que ir antes (la abre irA).
-// el: selector de lo que se ilumina; sin el (o si no está en pantalla) el globo aparece centrado.
+// el: selector de lo que se ilumina (con varios separados por coma, el primero que se ve: el menú lateral o el de abajo en el
+// celular); sin el (o si no está en pantalla) el globo aparece centrado.
 // opcional: si el elemento no está, el paso se saltea.
 
 let actual = null;
@@ -45,7 +46,7 @@ async function ir(i, sentido) {
   const p = t.pasos[i];
   if (p.vista) await t.irA(p.vista);
   if (actual !== t) return;
-  const el = p.el ? document.querySelector(p.el) : null;
+  const el = buscar(p.el);
   if (p.el && !visible(el) && p.opcional) { await ir(i + sentido, sentido); return; }
   t.i = i;
   t.el = visible(el) ? el : null;
@@ -72,7 +73,9 @@ async function ir(i, sentido) {
   t.globo.querySelector('[data-tour-accion="siguiente"]').focus({ preventScroll: true });
 }
 
-const visible = (el) => Boolean(el && el.getClientRects().length && el.getBoundingClientRect().width > 0);
+// Se ve: tiene tamaño y no está escondido (el menú del celular, cerrado, queda fuera de la pantalla con visibility: hidden).
+const visible = (el) => Boolean(el && el.getClientRects().length && el.getBoundingClientRect().width > 0 && getComputedStyle(el).visibility !== 'hidden');
+const buscar = (sel) => (sel ? [...document.querySelectorAll(sel)].find(visible) || null : null);
 
 // Pone el foco sobre el elemento y el globo al lado, sin salirse de la pantalla.
 function ubicar() {
@@ -86,8 +89,7 @@ function ubicar() {
   if (!t.el || !t.el.isConnected) {
     // Si la pantalla se volvió a dibujar, se busca de nuevo el elemento.
     const p = t.pasos[t.i];
-    t.el = p.el ? document.querySelector(p.el) : null;
-    if (!visible(t.el)) t.el = null;
+    t.el = buscar(p.el);
   }
   if (!t.el) {
     foco.classList.add('centrado');
