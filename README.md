@@ -16,7 +16,7 @@ haciendo, empezar las de los elegidos, revisar prospectos, diagnosticar webs y r
 **agenda** de cada uno ("Míos y sin asignar" o de todos) con el botón para hacer cada cosa, los próximos 7 días, el embudo
 por etapa, los contactos registrados por día, los cupos (Google Places del día y del mes, espacio de la base) y la
 actividad. El tutorial guiado ([tour.js](tour.js), recorridos en `TOURS`) arranca solo la primera vez en cada navegador
-(`radar-tutorial-crm`) y se vuelve a abrir con "Ver el tutorial" o "Cómo se usa esta pantalla".
+(`radar-tutorial-crm`) y se vuelve a abrir con "Ver el tutorial" o "Cómo se usa esta pantalla" ("Ayuda" en el celular).
 
 1. **Buscar negocios** (`api/buscar.js`, `lib/places.js`): por país, zona y rubro con Google Places, importando un CSV o
    **cargando uno a mano** (`fuente: 'manual'`: lo viste en Instagram, te lo pasaron), que entra diagnosticado y, si se
@@ -37,7 +37,7 @@ actividad. El tutorial guiado ([tour.js](tour.js), recorridos en `TOURS`) arranc
    celda (qué ofrecerle, etapa, próximo contacto, a cargo, su web nueva y notas), casillas para elegir, descartar, cambiar
    de etapa, asignar o diagnosticar varios a la vez, de a 150 filas, y descarga en CSV para Excel.
 4. **Demo y contacto** (`vistaPipeline`): el tablero de los que estamos trabajando, una columna por etapa. Las tarjetas se
-   arrastran entre columnas (en el celular, la etapa se cambia en la ficha); al soltar una en Contactado se abre su ficha
+   arrastran entre columnas o se mueven con el selector de etapa de su pie (así se hace en el celular y con el teclado); al soltar una en Contactado se abre su ficha
    para registrar cómo, y al pasarla a Demo lista sin link se pide el link. Cada tarjeta muestra qué ofrecerle, lo más grave
    de su web, el link de la demo, el último contacto y el próximo (en rojo si está atrasado) y quién la tiene.
 
@@ -182,6 +182,20 @@ escriban, su mensaje y desde qué página (y qué diseño) escribieron.
 - No son prospectos (`leads()` en app.js los deja afuera; `todos()` los incluye): no se diagnostican solos ni aparecen
   en "Para revisar".
 - Funciones de Vercel: con esta son 10 de las 12 que permite el plan Hobby.
+
+## Diseño
+
+[estilos.css](estilos.css) es el sistema de diseño: todos los colores, medidas y sombras son variables, en claro y oscuro
+(automático según el dispositivo, o elegido en Configuración → Apariencia y guardado en `radar-tema`). Tipografía Geist e
+íconos propios (el sprite `#i-*` de [index.html](index.html), `ico()` en app.js). Tres tamaños:
+
+- **Escritorio** (900 px o más): menú lateral fijo; Hoy en dos columnas desde 1200 px.
+- **Celular y tablet chica**: barra arriba con el menú que se desliza, los cinco pasos abajo (con lo pendiente y el que toca
+  ahora), la ficha a pantalla completa y la barra de selección de Prospectos sobre los pasos.
+- **Menos de 720 px**: las listas y la planilla de Prospectos pasan a una tarjeta por negocio (cada celda lleva `data-label`)
+  y el orden se elige en "Ordenar".
+
+La ayuda de cada paso ("Cuándo usar este paso…") arranca cerrada y se recuerda si la abrís (`radar-ayuda2-<paso>`).
 
 ## Stack
 

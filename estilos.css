@@ -631,7 +631,7 @@ select.mover:hover { color: var(--tinta); }
 }
 .kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.25rem, 1fr)); gap: .65rem; margin-bottom: 1.1rem; }
 .kpi { background: var(--superficie); border: 1px solid var(--linea); border-radius: var(--radio); padding: .8rem .95rem .85rem; box-shadow: var(--sombra-1); min-width: 0; }
-.kpi > span { display: block; color: var(--tinta-2); font-size: .8rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kpi > span { display: block; color: var(--tinta-2); font-size: .8rem; font-weight: 500; line-height: 1.3; }
 .kpi b { display: block; font-size: 1.7rem; font-weight: 600; letter-spacing: -.03em; line-height: 1.15; margin: .2rem 0 .1rem; }
 .kpi b small { font-size: .85rem; font-weight: 500; color: var(--tinta-3); letter-spacing: 0; }
 .kpi > small { display: block; color: var(--tinta-3); font-size: .74rem; line-height: 1.35; }
@@ -852,6 +852,7 @@ select.mover:hover { color: var(--tinta); }
 /* ---------- Brecha ---------- */
 .porcentaje { display: inline-flex; align-items: center; gap: .55rem; justify-content: flex-end; min-width: 8rem; }
 .porcentaje i { display: block; width: 4.5rem; height: .45rem; border-radius: 99px; background: linear-gradient(90deg, var(--naranja-tx) var(--p), var(--hundido) var(--p)); }
+@media (max-width: 559.98px) { .porcentaje { min-width: 0; } .porcentaje i { display: none; } }
 
 /* ---------- Configuración ---------- */
 .ajustes { display: grid; gap: 1.1rem; }
@@ -860,6 +861,9 @@ select.mover:hover { color: var(--tinta); }
 .ajuste > header p { margin: 0; font-size: .86rem; color: var(--tinta-2); text-wrap: pretty; }
 .ajuste-cuerpo { min-width: 0; }
 .ajuste-cuerpo > p:last-child { margin-bottom: 0; }
+.ajuste-cuerpo p { font-size: .9rem; }
+.ajuste-cuerpo p.tenue { font-size: .84rem; }
+.ajuste-cuerpo .medidor + p { margin-top: .75rem; }
 .campos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr)); gap: .85rem 1rem; align-items: end; }
 .campos > .boton { justify-self: start; }
 .ayuda-campo { display: block; font-weight: 400; font-size: .76rem; color: var(--tinta-3); }
