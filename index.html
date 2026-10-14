@@ -15,7 +15,7 @@
 <section id="acceso" class="acceso" hidden>
   <form id="form-acceso" class="acceso-caja">
     <h1>Radar</h1>
-    <p>El panel para encontrar negocios con webs flojas, venderles una nueva y llevar cada contacto hasta la venta.</p>
+    <p>El CRM para encontrar negocios con webs flojas, diagnosticarlas y llevar a cada uno de prospecto a cliente.</p>
     <label for="clave">Contraseña</label>
     <input id="clave" type="password" autocomplete="current-password" required>
     <label for="quien">Tu nombre</label>
@@ -28,21 +28,19 @@
 <div id="app" class="app" hidden>
   <nav class="lateral" aria-label="Secciones">
     <a class="marca" href="#inicio">Radar</a>
-    <a href="#inicio" data-nav="inicio" class="nav-hoy">Hoy<span class="marca-ahora">ahora</span></a>
+    <a href="#inicio" data-nav="inicio" class="nav-hoy"><span class="txt">Hoy</span><span class="cuenta-nav"></span><span class="marca-ahora">ahora</span></a>
     <p class="grupo">El proceso, en orden</p>
     <ol class="proceso" id="nav-proceso">
       <li><a href="#buscar" data-nav="buscar"><span class="num">1</span><span class="txt">Buscar negocios</span><span class="cuenta-nav"></span><span class="marca-ahora">ahora</span></a></li>
-      <li><a href="#auditar" data-nav="auditar"><span class="num">2</span><span class="txt">Revisar webs</span><span class="cuenta-nav"></span><span class="marca-ahora">ahora</span></a></li>
-      <li><a href="#analizar" data-nav="analizar"><span class="num">3</span><span class="txt">Preparar mensajes</span><span class="cuenta-nav"></span><span class="marca-ahora">ahora</span></a></li>
-      <li><a href="#lote" data-nav="lote"><span class="num">4</span><span class="txt">Contactar</span><span class="cuenta-nav"></span><span class="marca-ahora">ahora</span></a></li>
-      <li><a href="#planilla" data-nav="planilla"><span class="num">5</span><span class="txt">Seguimiento</span><span class="cuenta-nav"></span><span class="marca-ahora">ahora</span></a></li>
+      <li><a href="#auditar" data-nav="auditar"><span class="num">2</span><span class="txt">Diagnosticar webs</span><span class="cuenta-nav"></span><span class="marca-ahora">ahora</span></a></li>
+      <li><a href="#prospectos" data-nav="prospectos"><span class="num">3</span><span class="txt">Elegir prospectos</span><span class="cuenta-nav"></span><span class="marca-ahora">ahora</span></a></li>
+      <li><a href="#pipeline" data-nav="pipeline"><span class="num">4</span><span class="txt">Demo y contacto</span><span class="cuenta-nav"></span><span class="marca-ahora">ahora</span></a></li>
     </ol>
     <p class="grupo">Consultar</p>
-    <a href="#crm">Todos los negocios</a>
     <a href="#brecha">Brecha por rubro</a>
     <a href="#guia">Guía y manual</a>
-    <p class="grupo">Demos</p>
-    <a href="#plantillas">Plantillas por rubro</a>
+    <p class="grupo">Maná</p>
+    <a href="#plantillas">Plantillas de la vitrina</a>
     <p class="grupo">Ajustes</p>
     <a href="#config" data-nav="config">Configuración<span class="marca-ahora">ahora</span></a>
     <button type="button" class="boton-tutorial" id="btn-tutorial" data-tour="general">Ver el tutorial</button>
@@ -58,24 +56,30 @@
 <article class="guia">
   <header class="guia-hero">
     <h1>Vendemos webs a negocios que ya tienen clientes, pero no una web que les traiga más.</h1>
-    <p class="bajada">Radar busca esos negocios en Google Maps, revisa sus webs, prioriza a los que más les conviene cambiar, les arma una demo y nos deja el mensaje listo. Nosotros hacemos lo que no se automatiza: hablar, vender y entregar.</p>
+    <p class="bajada">Radar busca esos negocios en Google Maps, diagnostica sus webs (qué les falla y por qué les cuesta clientes) y prioriza a los que más les conviene cambiar. Nosotros elegimos a quién trabajar, le hacemos la demo a mano, lo contactamos y lo seguimos hasta la venta: el panel guarda todo eso para los dos.</p>
   </header>
 
   <section id="guia-uso" aria-labelledby="t-uso">
     <h2 id="t-uso">Cómo se usa el panel</h2>
-    <p>Cinco pasos, siempre en este orden. No hace falta acordarse de nada: la pantalla <a href="#inicio">Hoy</a> dice cuál toca y el menú lo marca. Todo lo que gasta plata o cupo avisa antes, y lo que no entra en el cupo no se puede empezar.</p>
+    <p>Cuatro pasos, siempre en este orden. No hace falta acordarse de nada: la pantalla <a href="#inicio">Hoy</a> dice qué toca (y tiene la agenda del día) y el menú lo marca. Lo que gasta cupo avisa antes, y lo que no entra en el cupo no se puede empezar.</p>
     <p><button type="button" class="boton primario" data-tour="general">Ver el tutorial</button></p>
     <div class="pasos-guia" id="guia-pasos"></div>
-    <h3>Límites y costos, en preguntas</h3>
+    <h3>La ficha de cada negocio</h3>
+    <p>Tocando el nombre de un negocio en cualquier lista se abre su ficha, con todo en un solo lugar:</p>
+    <ul>
+      <li><b>Diagnóstico</b>: cada problema de su web con su gravedad (grave, importante o menor) y por qué le importa al dueño, lo que tiene bien, la captura del celular (si se diagnosticó con PageSpeed) y lo que viste vos mirándola. Y qué ofrecerle: web desde cero, rediseño o rebranding.</li>
+      <li><b>La demo</b>: en qué está (sin empezar, haciéndola, lista o enviada), el link donde la publicaste, quién la hace y qué incluye.</li>
+      <li><b>Contactarlo</b>: el mensaje sugerido (con el link de la demo si ya está), para mandarlo por WhatsApp o email, y el registro de cada contacto: por dónde, qué pasó, en qué etapa queda y cuándo volver a escribirle.</li>
+      <li><b>Historial</b>: todo lo que pasó, con fecha y quién lo hizo, y las notas.</li>
+    </ul>
+    <h3>Preguntas</h3>
     <details><summary>¿Cuántas búsquedas de Google podemos hacer?</summary><p>30 por día y 1.000 por mes, contando las de los dos: es lo que Google da gratis y el panel no deja pasarse. Cada localidad por cada búsqueda es una; con 2 o 3 páginas de resultados, cuenta 2 o 3. "Todas las zonas" con varios rubros gasta mucho: mejor una zona y pocos rubros por vez.</p></details>
     <details><summary>¿Cuándo se reinician?</summary><p>El día de Google arranca a la medianoche de California: a las 4 o 5 de la mañana de Argentina (según el horario de verano de allá). El cupo del mes, el día 1.</p></details>
-    <details><summary>¿Qué pasa si se terminan las búsquedas?</summary><p>No se puede empezar una búsqueda nueva hasta el día siguiente. Todo lo demás sigue andando: revisar webs, preparar mensajes, contactar y seguir no usan búsquedas.</p></details>
-    <details><summary>¿Revisar webs tiene límite?</summary><p>No cuesta nada. PageSpeed es gratis hasta 25.000 por día, pero tarda unos 20 segundos por web: usalo solo con los pocos que vas a contactar.</p></details>
-    <details><summary>¿Cuánto cuesta preparar mensajes?</summary><p>Sin clave de Claude, nada: se usan plantillas. Con Claude, alrededor de 1 centavo de dólar por negocio, y la mitad en modo batch. El panel muestra el costo estimado antes de empezar, pide confirmación si pasa de medio dólar y registra el costo real en Hoy.</p></details>
-    <details><summary>¿Cuántos WhatsApp mandamos por día?</summary><p>Hasta 30 por número (el tamaño del lote, en Configuración), a mano y de a uno. Mandar muchos a gente que no te tiene agendado, sobre todo con un número nuevo, hace que algunos te bloqueen o te reporten, y WhatsApp puede suspender el número. El panel pregunta antes de pasarte.</p></details>
-    <details><summary>¿Cómo hacemos demos más completas?</summary><p>Con <a href="#plantillas">Plantillas por rubro</a>: armamos una página completa para un rubro (basada en las mejores webs de la competencia) y Radar la usa para todas las demos de ese rubro, con el nombre, el contacto, la ciudad, los textos y el color de cada negocio. No gasta más con Claude: los textos son los mismos del mensaje. Un rubro puede tener varias: a cada negocio le toca la de su tipo (en constructoras: desarrolladora, viviendas u obras para empresas) y entre las que empatan se turnan. Los rubros sin plantilla siguen con la demo básica.</p></details>
-    <details><summary>¿Cómo sabemos si el negocio vio la demo?</summary><p>Cada demo tiene un link corto propio. Cuando el negocio lo abre, Hoy lo muestra en "Abrieron su demo" y lo suma a la lista de tareas: es el mejor momento para escribirle o llamarlo. Las demos que abrimos desde el panel no cuentan.</p></details>
-    <details><summary>¿Y si los dos le escribimos al mismo negocio?</summary><p>En Contactar, "Míos y sin asignar" muestra solo los tuyos y los libres. Al marcar contactado, el negocio queda a tu cargo. Si tu socio lo tocó mientras tanto, el panel avisa antes de mandar.</p></details>
+    <details><summary>¿Qué pasa si se terminan las búsquedas?</summary><p>No se puede empezar una búsqueda nueva hasta el día siguiente. Todo lo demás sigue andando: cargar negocios a mano, diagnosticar, elegir, hacer demos y contactar no usan búsquedas.</p></details>
+    <details><summary>¿Diagnosticar webs tiene límite?</summary><p>No cuesta nada. PageSpeed es gratis hasta 25.000 por día, pero tarda unos 20 segundos por web: usalo con los que vas a trabajar (desde su ficha, "Con PageSpeed y captura").</p></details>
+    <details><summary>¿Radar arma las demos?</summary><p>No. Antes las armaba solo con una plantilla y textos de Claude; ahora las hacemos nosotros, porque quedan mucho mejor. En la ficha se guarda el link de cada demo y en qué está. Si necesitás una base, la ficha muestra la plantilla de su rubro con sus datos, pero eso no se le manda. Las demos automáticas que ya se mandaron siguen andando.</p></details>
+    <details><summary>¿Cuántos WhatsApp mandamos por día?</summary><p>Hasta 30 por número (la meta, en Configuración), a mano y de a uno. Mandar muchos a gente que no te tiene agendado, sobre todo con un número nuevo, hace que algunos te bloqueen o te reporten, y WhatsApp puede suspender el número.</p></details>
+    <details><summary>¿Y si los dos trabajamos el mismo negocio?</summary><p>Cada negocio tiene uno a cargo: al elegirlo o contactarlo queda a cargo de quien lo hizo. En Hoy y en el tablero, "Míos y sin asignar" muestra solo lo tuyo y lo libre. Lo que registra uno lo ve el otro en segundos.</p></details>
   </section>
 
   <section class="embudo-seccion" aria-labelledby="t-numeros">
@@ -126,19 +130,7 @@
 
   <section aria-labelledby="t-costos">
     <h2 id="t-costos">Cuánto cuesta operar</h2>
-    <p>Se puede operar gratis: sin clave de Anthropic los mensajes salen de plantillas. Con Claude quedan más personalizados, y el único costo que crece con el volumen es ese. Calculalo:</p>
-    <form class="calc-costo" id="calc-costo">
-      <label>Leads analizados por día <input type="number" name="leads" min="1" max="500" value="30"></label>
-      <label>Modelo
-        <select name="modelo">
-          <option value="sonnet">Sonnet 5 (mejor redacción)</option>
-          <option value="haiku">Haiku 4.5 (más barato)</option>
-        </select>
-      </label>
-      <label class="check"><input type="checkbox" name="batch" checked> Usar batch (mitad de precio, respuesta en horas)</label>
-      <p class="resultado-costo" id="resultado-costo" aria-live="polite"></p>
-    </form>
-    <p>Además: Google Places da 1.000 búsquedas gratis por mes (con un límite de 30 por día en Google Cloud nunca se pasa), PageSpeed es gratis con cuota, el reporte en Google Sheets y la base de datos (Supabase) son gratis y este panel corre en Vercel. El plan gratuito de Vercel es para uso personal: cuando esto facture, conviene pasar al plan Pro.</p>
+    <p>Nada: Google Places da 1.000 búsquedas gratis por mes (con un límite de 30 por día en Google Cloud nunca se pasa), PageSpeed es gratis con cuota, el reporte en Google Sheets y la base de datos (Supabase) son gratis y este panel corre en Vercel. El plan gratuito de Vercel es para uso personal: cuando esto facture, conviene pasar al plan Pro. El costo real es nuestro tiempo haciendo cada demo: por eso conviene elegir bien a quién.</p>
   </section>
 
   <section aria-labelledby="t-oferta">
@@ -161,11 +153,11 @@
   <section aria-labelledby="t-contacto">
     <h2 id="t-contacto">Cómo contactamos</h2>
     <ol class="linea-tiempo">
-      <li><strong>Día 0.</strong> WhatsApp (o email si no hay teléfono) con uno o dos problemas concretos de su web y el link a su demo.</li>
+      <li><strong>Día 0.</strong> WhatsApp (o email si no hay teléfono) con uno o dos problemas concretos de su web (los del diagnóstico) y el link a la demo que le hicimos.</li>
       <li><strong>Día 3.</strong> Seguimiento corto: "¿llegaste a verla?" y ofrecer 15 minutos.</li>
       <li><strong>Día 7.</strong> Último mensaje: la demo queda online y ofrecemos no escribir más.</li>
     </ol>
-    <p>Cualquier respuesta saca al contacto de la secuencia y pasa a conversación. Un "no" es baja para siempre. Nunca mentimos: no nos hacemos pasar por clientes y las demos avisan que son una propuesta. Los WhatsApp se mandan a mano, uno por uno, desde un número de WhatsApp Business que no sea el personal.</p>
+    <p>Cada contacto se registra en la ficha con la fecha del próximo: así aparece en la agenda de Hoy ese día. Cualquier respuesta lo pasa a conversación. Un "no" es "No contactar" para siempre. Nunca mentimos: no nos hacemos pasar por clientes y las demos avisan que son una propuesta. Los WhatsApp se mandan a mano, uno por uno, desde un número de WhatsApp Business que no sea el personal.</p>
   </section>
 
   <section aria-labelledby="t-llamada">
@@ -186,16 +178,16 @@
   <section aria-labelledby="t-reparto">
     <h2 id="t-reparto">Cómo nos repartimos</h2>
     <p>Una forma simple: uno se ocupa de buscar, contactar y hacer las llamadas; el otro, de entregar las webs y el plan mensual. En el panel cada contacto tiene un responsable, así nadie le escribe dos veces al mismo negocio.</p>
-    <p class="nota"><strong>Trabajamos sobre la misma lista:</strong> todo se guarda en una base de datos compartida, así que lo que carga uno lo ve el otro en segundos. En <a href="#planilla">Seguimiento</a> queda quién contactó a cada negocio, en qué quedó y cómo va su web. Si el otro ya le escribió a un negocio, Contactar avisa antes de mandarle otro mensaje.</p>
+    <p class="nota"><strong>Trabajamos sobre la misma lista:</strong> todo se guarda en una base de datos compartida, así que lo que carga uno lo ve el otro en segundos. En la ficha de cada negocio queda quién lo tiene, quién hizo su demo, cada contacto y en qué quedó.</p>
   </section>
 
   <section aria-labelledby="t-rutina">
     <h2 id="t-rutina">La rutina</h2>
     <ul>
-      <li><strong>A la mañana:</strong> abrir Hoy y hacer lo que dice el próximo paso: primero los seguimientos, después los nuevos en Contactar.</li>
-      <li><strong>Durante el día:</strong> responder todo el mismo día, hacer las llamadas agendadas y anotar en Seguimiento en qué quedó cada uno.</li>
-      <li><strong>A la noche (con Claude):</strong> preparar en modo batch los mensajes del día siguiente, a mitad de precio.</li>
-      <li><strong>Los viernes:</strong> buscar y auditar una tanda nueva, mirar la Brecha y el Inicio, y decidir qué rubro y qué país acelerar.</li>
+      <li><strong>A la mañana:</strong> abrir Hoy y hacer lo de la agenda: primero los contactos agendados (y los atrasados), después mandar las demos listas.</li>
+      <li><strong>Durante el día:</strong> hacer las demos, responder todo el mismo día y registrar cada contacto en la ficha, con la fecha del próximo.</li>
+      <li><strong>Cuando se vacía el tablero:</strong> revisar prospectos y elegir los próximos, mirando bien qué le falla a cada web.</li>
+      <li><strong>Los viernes:</strong> buscar y diagnosticar una tanda nueva, mirar la Brecha y decidir qué rubro y qué país acelerar.</li>
     </ul>
   </section>
 </article>

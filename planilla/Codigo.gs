@@ -12,7 +12,9 @@
 const HOJA_LEADS = 'Leads';
 const HOJA_ACTIVIDAD = 'Actividad';
 const HOJA_RESUMEN = 'Resumen';
-const ETAPAS = ['Nuevo', 'Contactado', 'Respondió', 'Llamada', 'Propuesta', 'Ganado', 'Perdido', 'Baja'];
+const ETAPAS = ['Prospecto', 'Elegido', 'Haciendo la demo', 'Demo lista', 'Contactado', 'En conversación', 'Reunión', 'Propuesta enviada', 'Cliente', 'Perdido', 'No contactar', 'Descartado'];
+// Las que todavía no se contactaron (o se descartaron sin contactar): no cuentan como contactados.
+const SIN_CONTACTAR = ['Prospecto', 'Elegido', 'Haciendo la demo', 'Demo lista', 'Descartado'];
 const FECHA = /^\d{4}-\d{2}-\d{2}( \d{2}:\d{2}(:\d{2})?)?$/;
 
 function doPost(e) {
@@ -149,7 +151,7 @@ function letra(n) {
   return s;
 }
 
-// Se arma una vez, cuando ya existen las columnas. Para rehacerla, borrá la hoja "Resumen".
+// Se arma una vez, cuando ya existen las columnas. Para rehacerla (por ejemplo, con las etapas del CRM), borrá la hoja "Resumen".
 function armarResumen(libro) {
   if (libro.getSheetByName(HOJA_RESUMEN)) return;
   const leads = libro.getSheetByName(HOJA_LEADS);
@@ -166,26 +168,28 @@ function armarResumen(libro) {
   if (!id || !etapa || !nicho || !proximo) return;
 
   const h = libro.insertSheet(HOJA_RESUMEN, 0);
-  const respondieron = ['Respondió', 'Llamada', 'Propuesta', 'Ganado'].map((e) => `COUNTIF(${etapa},"${e}")`).join('+');
+  const respondieron = ['En conversación', 'Reunión', 'Propuesta enviada', 'Cliente'].map((e) => `COUNTIF(${etapa},"${e}")`).join('+');
+  const sinContactar = SIN_CONTACTAR.map((e) => `-COUNTIF(${etapa},"${e}")`).join('');
+  const sinContactarNicho = SIN_CONTACTAR.map((e) => `-COUNTIFS(${nicho},D2:D,${etapa},"${e}")`).join('');
   const filas = [
     ['Resumen', ''],
     ['Negocios', `=COUNTA(${id})`],
-    ['Contactados', `=COUNTA(${id})-COUNTIF(${etapa},"Nuevo")`],
+    ['Contactados', `=COUNTA(${id})${sinContactar}`],
     ['Respondieron', `=${respondieron}`],
     ['Tasa de respuesta', '=IFERROR(B4/B3,0)'],
-    ['Ventas', `=COUNTIF(${etapa},"Ganado")`],
-    ['Seguimientos para hoy o vencidos', `=COUNTIFS(${etapa},"Contactado",${proximo},"<="&TODAY())`],
+    ['Clientes', `=COUNTIF(${etapa},"Cliente")`],
+    ['Contactos para hoy o atrasados', `=COUNTIFS(${proximo},"<="&TODAY())`],
     ['', ''],
     ['Etapa', 'Negocios'],
     ...ETAPAS.map((e) => [e, `=COUNTIF(${etapa},"${e}")`]),
   ];
   h.getRange(1, 1, filas.length, 2).setValues(filas);
   h.getRange('B5').setNumberFormat('0%');
-  h.getRange(1, 4, 1, 4).setValues([['Nicho', 'Negocios', 'Contactados', 'Ventas']]);
+  h.getRange(1, 4, 1, 4).setValues([['Nicho', 'Negocios', 'Contactados', 'Clientes']]);
   h.getRange('D2').setFormula(`=IFERROR(SORT(UNIQUE(FILTER(${nicho},${nicho}<>""))),"")`);
   h.getRange('E2').setFormula(`=ARRAYFORMULA(IF(D2:D="",,COUNTIF(${nicho},D2:D)))`);
-  h.getRange('F2').setFormula(`=ARRAYFORMULA(IF(D2:D="",,COUNTIF(${nicho},D2:D)-COUNTIFS(${nicho},D2:D,${etapa},"Nuevo")))`);
-  h.getRange('G2').setFormula(`=ARRAYFORMULA(IF(D2:D="",,COUNTIFS(${nicho},D2:D,${etapa},"Ganado")))`);
+  h.getRange('F2').setFormula(`=ARRAYFORMULA(IF(D2:D="",,COUNTIF(${nicho},D2:D)${sinContactarNicho}))`);
+  h.getRange('G2').setFormula(`=ARRAYFORMULA(IF(D2:D="",,COUNTIFS(${nicho},D2:D,${etapa},"Cliente")))`);
   for (const r of ['A1', 'A9:B9', 'D1:G1']) h.getRange(r).setFontWeight('bold');
   h.setColumnWidth(1, 240);
   h.setColumnWidth(4, 260);
