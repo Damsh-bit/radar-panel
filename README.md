@@ -166,6 +166,10 @@ escriban, su mensaje y desde qué página (y qué diseño) escribieron.
   formulario suma una opción, va acá), descarta robots (campo trampa y envíos de menos de 4 segundos) y limita los envíos:
   3 cada 10 minutos y 8 por día por conexión (se guarda una huella de la IP, no la IP) y 150 por día entre todos. Deja
   también el evento en la actividad.
+- **Consentimiento**: sin la casilla de la política de privacidad de Maná marcada (`privacidad.acepta`) no se guarda
+  nada; con ella, `referido.consentimiento` guarda la versión de la política que aceptó y la fecha (la prueba que pide la
+  Ley 25.326). La política dice que una consulta sin trabajo se borra a los 2 años del último contacto y que quien
+  escribió puede pedir verla, corregirla o borrarla: eso se hace a mano desde el panel o en la base.
 - **En el panel**: la pestaña **Referidos de Maná** de Seguimiento (con sus columnas: cuándo llegó, qué quiere,
   presupuesto y plazo, y los botones para responderle por WhatsApp, email o llamada, primero lo que prefiere y con el
   saludo ya escrito). En Hoy, "Respondé N referidos de Maná" va antes que todo y hay un bloque con los que esperan

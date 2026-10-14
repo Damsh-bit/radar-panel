@@ -129,6 +129,8 @@ function armar(b, huella) {
   const preferencia = clave(b.preferencia, PREFERENCIAS) || (tel.telefono ? 'whatsapp' : 'email');
   if (preferencia === 'email' && !email) throw new ErrorUsuario('Elegiste que te escribamos por email: falta tu email.');
   if (preferencia !== 'email' && !tel.telefono) throw new ErrorUsuario('Para hablar por WhatsApp o por teléfono, falta tu número.');
+  // Sin el consentimiento de la Ley 25.326 (la casilla de la política de privacidad del formulario) no se guarda nada.
+  if (b.privacidad?.acepta !== true) throw new ErrorUsuario('Para enviar la consulta, aceptá la política de privacidad.');
   const empresa = texto(b.empresa, 120);
   const creado = new Date().toISOString();
   return {
@@ -166,6 +168,8 @@ function armar(b, huella) {
       plantilla: /^[a-z0-9-]{4,40}$/.test(b.plantilla || '') ? b.plantilla : '',
       para: texto(b.para, 120),
       huella,
+      // La prueba del consentimiento: qué versión de la política de privacidad de Maná aceptó y cuándo.
+      consentimiento: { version: texto(b.privacidad.version, 20), fecha: creado },
     },
   };
 }
