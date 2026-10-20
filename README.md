@@ -156,6 +156,17 @@ datos ("¿Necesitás una base?"), como punto de partida de la demo que le hacemo
       capas (estructura, losas, núcleo, fachada, instalaciones, mobiliario) con pisos, mapa de ocupación y corte, calculadora
       de oficina con planta orientativa y pedido de propuesta en cuatro pasos por WhatsApp o email.
 
+## Demos hechas a mano
+
+[demos/](demos/) guarda las webs que armamos para mostrarle a un prospecto, una carpeta por cliente, publicadas en
+`/demos/<cliente>/` (sin indexar). Son estáticas (HTML, CSS y JS sin dependencias) y todo lo que el visitante pide termina
+en un WhatsApp armado. Cada una tiene su `DISEÑO.md` (no se publica) con lo que se relevó del negocio, las vistas y lo que
+falta confirmar con el dueño. El link va en la ficha del negocio, en la demo.
+
+- [demos/sauzalito/](demos/sauzalito/): Sauzalito · Bodegón del Bajo (San Isidro). Carta real con precios, pedido online,
+  reservas en 4 pasos, pizza mitad y mitad, agenda, mesa grande con presupuesto, el lugar, tarjeta de regalo, trabajá con
+  nosotros y contacto.
+
 ## Referidos de Maná
 
 Los que escriben solos desde el sitio del estudio ([Damsh-bit/mana](https://github.com/Damsh-bit/mana), el formulario
